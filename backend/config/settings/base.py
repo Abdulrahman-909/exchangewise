@@ -155,3 +155,21 @@ REST_FRAMEWORK = {
     ),
     "PAGE_SIZE": 25,
 }
+
+# ==================================================
+# Session and Authentication Security
+# ==================================================
+
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+
+SESSION_COOKIE_AGE = 30 * 60
+
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+SESSION_SAVE_EVERY_REQUEST = True
+
+SESSION_COOKIE_HTTPONLY = True
+
+SESSION_COOKIE_SAMESITE = "Lax"
+
+CSRF_COOKIE_SAMESITE = "Lax"
