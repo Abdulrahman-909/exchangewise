@@ -1,13 +1,15 @@
 
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 
 import Sidebar from '../components/layout/Sidebar'
+import type { UserRole } from '../types/auth'
 
 describe('Sidebar', () => {
   it('renders the ExchangeWise brand', () => {
     render(
       <Sidebar
+        role="owner"
         collapsed={false}
         activePage="dashboard"
         onToggle={vi.fn()}
@@ -23,6 +25,7 @@ describe('Sidebar', () => {
   it('renders the navigation menu', () => {
     render(
       <Sidebar
+        role="owner"
         collapsed={false}
         activePage="dashboard"
         onToggle={vi.fn()}
@@ -42,6 +45,7 @@ describe('Sidebar', () => {
   it('identifies the active page', () => {
     render(
       <Sidebar
+        role="owner"
         collapsed={false}
         activePage="dashboard"
         onToggle={vi.fn()}
@@ -59,6 +63,7 @@ describe('Sidebar', () => {
 
     render(
       <Sidebar
+        role="owner"
         collapsed={false}
         activePage="dashboard"
         onToggle={vi.fn()}
@@ -78,6 +83,7 @@ describe('Sidebar', () => {
 
     render(
       <Sidebar
+        role="owner"
         collapsed={false}
         activePage="dashboard"
         onToggle={onToggle}
@@ -95,6 +101,7 @@ describe('Sidebar', () => {
   it('hides the brand name when collapsed', () => {
     render(
       <Sidebar
+        role="owner"
         collapsed={true}
         activePage="dashboard"
         onToggle={vi.fn()}
@@ -109,5 +116,127 @@ describe('Sidebar', () => {
     expect(
       screen.getByRole('button', { name: 'باز کردن منو' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('Sidebar role-based permissions', () => {
+  const allModules = [
+    'داشبورد',
+    'تبادله اسعار',
+    'حواله‌ها',
+    'خزانه',
+    'صرافان همکار',
+    'مشتریان',
+    'مصارف',
+    'دفتر روزنامه',
+    'گزارشات',
+    'کاربران',
+    'تنظیمات',
+  ]
+
+  const roleCases: {
+    role: UserRole
+    allowed: string[]
+  }[] = [
+    {
+      role: 'owner',
+      allowed: allModules,
+    },
+    {
+      role: 'manager',
+      allowed: [
+        'داشبورد',
+        'تبادله اسعار',
+        'حواله‌ها',
+        'خزانه',
+        'صرافان همکار',
+        'مشتریان',
+        'مصارف',
+        'دفتر روزنامه',
+        'گزارشات',
+      ],
+    },
+    {
+      role: 'accountant',
+      allowed: [
+        'داشبورد',
+        'خزانه',
+        'صرافان همکار',
+        'مشتریان',
+        'مصارف',
+        'دفتر روزنامه',
+        'گزارشات',
+      ],
+    },
+    {
+      role: 'cashier',
+      allowed: [
+        'داشبورد',
+        'تبادله اسعار',
+        'حواله‌ها',
+      ],
+    },
+    {
+      role: 'viewer',
+      allowed: ['داشبورد'],
+    },
+  ]
+
+  it.each(roleCases)(
+    'renders only permitted modules for $role',
+    ({ role, allowed }) => {
+      render(
+        <Sidebar
+          role={role}
+          collapsed={false}
+          activePage="dashboard"
+          onToggle={vi.fn()}
+          onNavigate={vi.fn()}
+        />,
+      )
+
+      const navigation = within(
+        screen.getByRole('navigation', {
+          name: 'منوی اصلی',
+        }),
+      )
+
+      expect(
+        navigation.getAllByRole('button'),
+      ).toHaveLength(allowed.length)
+
+      for (const module of allModules) {
+        const button = navigation.queryByRole('button', {
+          name: module,
+        })
+
+        if (allowed.includes(module)) {
+          expect(button).toBeInTheDocument()
+        } else {
+          expect(button).not.toBeInTheDocument()
+        }
+      }
+    },
+  )
+
+  it('hides all modules when no role is provided', () => {
+    render(
+      <Sidebar
+        collapsed={false}
+        activePage="dashboard"
+        onToggle={vi.fn()}
+        onNavigate={vi.fn()}
+      />,
+    )
+
+    const navigation = within(
+      screen.getByRole('navigation', {
+        name: 'منوی اصلی',
+      }),
+    )
+
+    expect(
+      navigation.queryAllByRole('button'),
+    ).toHaveLength(0)
   })
 })
