@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 
     # ExchangeWise applications
     "apps.accounts.apps.AccountsConfig",
+    "apps.currencies.apps.CurrenciesConfig",
 ]
 
 
