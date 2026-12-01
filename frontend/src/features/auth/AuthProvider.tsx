@@ -9,6 +9,8 @@ import type { ReactNode } from 'react'
 
 import axios from 'axios'
 
+import { useQueryClient } from '@tanstack/react-query'
+
 import { AuthContext } from './AuthContext'
 import { authService } from '../../services/auth'
 
@@ -27,12 +29,23 @@ export default function AuthProvider({
   children,
 }: AuthProviderProps) {
 
+  const queryClient = useQueryClient()
+
   const [user, setUser] = useState<User | null>(null)
 
   const [isLoading, setIsLoading] = useState(true)
 
   const [sessionError, setSessionError] =
     useState<string | null>(null)
+
+
+  const clearSessionCache = useCallback(async () => {
+
+    await queryClient.cancelQueries()
+
+    queryClient.clear()
+
+  }, [queryClient])
 
 
   const refreshUser = useCallback(async () => {
@@ -45,9 +58,13 @@ export default function AuthProvider({
       const currentUser =
         await authService.getCurrentUser()
 
+      await clearSessionCache()
+
       setUser(currentUser)
 
     } catch (error) {
+
+      await clearSessionCache()
 
       setUser(null)
 
@@ -67,7 +84,7 @@ export default function AuthProvider({
 
     }
 
-  }, [])
+  }, [clearSessionCache])
 
 
   useEffect(() => {
@@ -75,15 +92,25 @@ export default function AuthProvider({
     let cancelled = false
 
     authService.getCurrentUser()
-      .then((currentUser) => {
+      .then(async (currentUser) => {
+
+        if (cancelled) return
+
+        await clearSessionCache()
 
         if (!cancelled) {
+
           setUser(currentUser)
           setSessionError(null)
+
         }
 
       })
-      .catch((error: unknown) => {
+      .catch(async (error: unknown) => {
+
+        if (cancelled) return
+
+        await clearSessionCache()
 
         if (cancelled) return
 
@@ -94,9 +121,11 @@ export default function AuthProvider({
           : undefined
 
         if (status !== 401 && status !== 403) {
+
           setSessionError(
             'ارتباط با سرور برقرار نشد.'
           )
+
         }
 
       })
@@ -112,7 +141,7 @@ export default function AuthProvider({
       cancelled = true
     }
 
-  }, [])
+  }, [clearSessionCache])
 
 
   const login = async (
@@ -121,6 +150,8 @@ export default function AuthProvider({
 
     const response =
       await authService.login(credentials)
+
+    await clearSessionCache()
 
     setUser(response.user)
     setSessionError(null)
@@ -131,6 +162,8 @@ export default function AuthProvider({
   const logout = async () => {
 
     await authService.logout()
+
+    await clearSessionCache()
 
     setUser(null)
     setSessionError(null)

@@ -10,4 +10,9 @@ urlpatterns = [
         "api/auth/",
         include("apps.accounts.urls"),
     ),
+
+    path(
+        "api/currencies/",
+        include("apps.currencies.urls"),
+    ),
 ]

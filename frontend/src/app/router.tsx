@@ -1,88 +1,76 @@
-
+import ExchangePage from '../features/exchange/ExchangePage'
 import {
   createBrowserRouter,
   Navigate,
 } from 'react-router-dom'
 
 import MainLayout from '../components/layout/MainLayout'
-
+import PlaceholderPage from '../components/layout/PlaceholderPage'
 import LoginPage from '../features/auth/LoginPage'
 import ProtectedRoute from '../features/auth/ProtectedRoute'
 
-
 export const router = createBrowserRouter([
-
   {
     path: '/login',
     element: <LoginPage />,
   },
-
   {
     element: <ProtectedRoute />,
-
     children: [
-
       {
         path: '/',
         element: <MainLayout />,
+        children: [
+          {
+            index: true,
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'exchange',
+            element: <ExchangePage />,
+          },
+          {
+            path: 'remittances',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'treasury',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'partners',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'customers',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'expenses',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'journal',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'reports',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'users',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: 'settings',
+            element: <PlaceholderPage />,
+          },
+          {
+            path: '*',
+            element: <Navigate to="/" replace />,
+          },
+        ],
       },
-
-      {
-        path: '/exchange',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/remittances',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/treasury',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/partners',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/customers',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/expenses',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/journal',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/reports',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/users',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '/settings',
-        element: <MainLayout />,
-      },
-
-      {
-        path: '*',
-        element: <Navigate to="/" replace />,
-      },
-
     ],
   },
-
 ])
