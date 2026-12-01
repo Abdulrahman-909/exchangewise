@@ -1,0 +1,437 @@
+﻿# ExchangeWise Technical Backlog
+
+## 1. Purpose
+
+This document tracks deferred technical improvements,
+known limitations, security requirements and integration risks.
+
+Every milestone must review its assigned backlog items
+before completion.
+
+Passing automated tests does not certify production readiness.
+
+## 2. Priority Levels
+
+- P0: Production blocker.
+- P1: High priority.
+- P2: Medium priority.
+- P3: Low priority.
+
+## 3. Backlog Items
+
+### TL-01 - Account Hierarchy Concurrency
+
+Priority: P1
+Milestone: M10 or before account management is enabled
+Status: Open
+
+Problem:
+Concurrent account hierarchy changes may cause lock conflicts
+or deadlocks.
+
+Required work:
+- Review parent and child account locking.
+- Establish consistent lock ordering.
+- Protect against concurrent circular relationships.
+- Review direct database operations.
+
+Acceptance criteria:
+- Concurrent hierarchy regression tests pass.
+- Invalid relationships are rejected.
+- Failed operations leave account structures unchanged.
+
+### TL-02 - Database Runtime Permissions
+
+Priority: P0
+Milestone: M12
+Status: Open
+
+Problem:
+The application database role currently owns database objects.
+Database ownership can weaken trigger-based protection.
+
+Required work:
+- Separate migration and runtime database roles.
+- Apply least-privilege permissions.
+- Restrict destructive database operations.
+- Prevent runtime modification of protection triggers.
+
+Acceptance criteria:
+- Normal application operations succeed.
+- Unauthorized DDL and TRUNCATE operations are rejected.
+- Database protection tests pass with runtime permissions.
+
+### TL-03 - Balance List Pagination
+
+Priority: P2
+Milestone: M11
+Status: Open
+
+Problem:
+The balance list endpoint returns an unpaginated result.
+
+Required work:
+- Review reporting and pagination requirements.
+- Introduce bounded responses where appropriate.
+- Preserve complete reporting and export capabilities.
+
+Acceptance criteria:
+- Large account lists remain manageable.
+- Pagination does not duplicate or omit static results.
+- Balance calculations remain accurate.
+
+### TL-04 - Aggregate Decimal Limits
+
+Priority: P2
+Milestone: M11
+Status: Open
+
+Problem:
+Aggregate calculations and API serialization have finite
+decimal precision limits.
+
+Required work:
+- Review maximum supported financial totals.
+- Document numerical limits.
+- Test values near serialization boundaries.
+- Define safe overflow handling.
+
+Acceptance criteria:
+- Supported financial totals remain exact.
+- Unsupported totals fail safely.
+- No silent rounding or truncation occurs.
+
+### TL-05 - Inactive Account Reporting
+
+Priority: P1
+Milestone: M11
+Status: Open
+
+Problem:
+Inactive accounts are excluded from balance lists by default.
+
+Required work:
+- Define inactive account reporting policies.
+- Include relevant historical financial balances.
+- Prevent incomplete financial reports.
+
+Acceptance criteria:
+- Deactivation does not hide financial obligations.
+- Historical and current reports reconcile correctly.
+
+### TL-06 - Historical Account Visibility
+
+Priority: P1
+Milestone: M11
+Status: Open
+
+Problem:
+Historical balance queries use current account metadata
+and current account visibility rules.
+
+Required work:
+- Define historical reporting requirements.
+- Review account activation history.
+- Introduce historical metadata where required.
+
+Acceptance criteria:
+- Historical reports follow documented visibility rules.
+- Account deactivation does not distort historical totals.
+
+### TL-07 - Session Expiration and Polling
+
+Priority: P1
+Milestone: M12
+Status: Open
+
+Problem:
+Background frontend polling may extend authenticated sessions.
+
+Required work:
+- Distinguish user activity from background requests.
+- Define idle and absolute session expiration.
+- Review automatic screen locking.
+
+Acceptance criteria:
+- Background polling cannot indefinitely extend idle sessions.
+- Expired sessions require authentication.
+
+### TL-08 - LAN HTTPS
+
+Priority: P0
+Milestone: M12-M13
+Status: Open
+
+Problem:
+Local network traffic requires transport protection.
+
+Required work:
+- Configure HTTPS for LAN deployment.
+- Review certificate trust.
+- Protect authentication cookies and CSRF tokens.
+- Document offline certificate management.
+
+Acceptance criteria:
+- Authorized LAN clients use trusted HTTPS.
+- Authentication traffic is encrypted.
+- Internet access is not required for normal operation.
+
+### TL-09 - Production Configuration
+
+Priority: P0
+Milestone: M13
+Status: Open
+
+Required work:
+- Configure production host restrictions.
+- Disable debug mode.
+- Secure environment variables.
+- Configure HTTPS enforcement.
+- Review production server configuration.
+
+Acceptance criteria:
+- Django deployment checks are reviewed.
+- Sensitive configuration is not exposed.
+- Unauthorized hosts are rejected.
+
+### TL-10 - Large Database Performance
+
+Priority: P1
+Milestone: M13
+Status: Open
+
+Required work:
+- Generate representative synthetic financial datasets.
+- Benchmark journal and balance queries.
+- Review PostgreSQL query execution plans.
+- Optimize indexes where justified.
+
+Acceptance criteria:
+- Performance targets are documented and measured.
+- Large datasets do not compromise financial accuracy.
+
+### TL-11 - Multi-user Stress Testing
+
+Priority: P1
+Milestone: M13
+Status: Open
+
+Required work:
+- Test simultaneous LAN users.
+- Test shared-account posting.
+- Test duplicate submissions.
+- Test database lock contention.
+- Test interrupted requests and recovery.
+
+Acceptance criteria:
+- No duplicate financial transactions.
+- No lost committed transactions.
+- Temporary database conflicts are handled safely.
+- Financial balances reconcile after stress testing.
+
+### TL-12 - Source Reference Policy
+
+Priority: P1
+Milestone: M04-M09
+Status: Open
+
+Problem:
+The internal posting service permits blank source references.
+
+Required work:
+- Require stable unique references for business operations.
+- Define reference formats for each business module.
+- Preserve references across request retries.
+- Integrate business operations with atomic journal posting.
+
+Acceptance criteria:
+- Repeated business requests cannot post twice.
+- Conflicting requests are rejected.
+- Failed transactions roll back completely.
+
+### TL-13 - Journal Response Consistency
+
+Priority: P2
+Milestone: M10
+Status: Open
+
+Problem:
+A journal may be reversed between transaction completion
+and API response serialization.
+
+Required work:
+- Define expected response consistency.
+- Review post-commit journal retrieval.
+- Test concurrent posting and reversal responses.
+
+Acceptance criteria:
+- Responses accurately represent documented transaction state.
+- Clients handle concurrent status changes correctly.
+
+### TL-14 - Opening Balance Permissions
+
+Priority: P1
+Milestone: M10
+Status: Open
+
+Required work:
+- Define authorized opening balance roles.
+- Review approval requirements.
+- Prevent unauthorized opening balance registration.
+- Record appropriate audit information.
+
+Acceptance criteria:
+- Approved permission matrix is enforced.
+- Unauthorized operations are rejected.
+- Permission regression tests pass.
+
+### TL-15 - Journal Timestamp Immutability
+
+Priority: P2
+Milestone: M12
+Status: Open
+
+Problem:
+The updated_at field has different protection rules
+from immutable financial journal fields.
+
+Required work:
+- Define timestamp modification policy.
+- Review database trigger protection.
+- Integrate timestamp changes with audit logging.
+
+Acceptance criteria:
+- Unauthorized timestamp modifications are rejected
+  according to the approved policy.
+- Legitimate reversals remain functional.
+
+### TL-16 - Frontend Bundle Optimization
+
+Priority: P3
+Milestone: M13
+Status: Open
+
+Current measurement:
+- JavaScript bundle: 586.03 kB.
+- Gzip size: 182.18 kB.
+- Vite warning threshold: 500 kB.
+
+Required work:
+- Introduce route-based lazy loading.
+- Review dynamic imports.
+- Evaluate dependency and chunk sizes.
+- Preserve offline functionality.
+
+Acceptance criteria:
+- Bundle optimization is measured.
+- Frontend tests and production build pass.
+- Offline functionality remains available.
+
+## 4. Future Business Module Concurrency
+
+These are planned integration requirements,
+not confirmed defects in the current accounting engine.
+
+### M04 - Treasury
+
+- Concurrent cash withdrawals.
+- Insufficient balance prevention.
+- Atomic cash and journal updates.
+- Cash reconciliation.
+
+### M05 - Currency Exchange
+
+- Concurrent currency exchange operations.
+- Consistent exchange rate selection.
+- Atomic multi-currency posting.
+- Approved profit and loss calculation policy.
+
+### M06 - Partners
+
+- Concurrent partner balance updates.
+- Settlement consistency.
+- Duplicate settlement prevention.
+
+### M07 - Remittance
+
+- Duplicate remittance payment prevention.
+- Concurrent remittance numbering.
+- Commission calculation consistency.
+- Atomic remittance and journal posting.
+
+### M08 - Customer Accounts
+
+- Concurrent deposits and withdrawals.
+- Insufficient customer balance prevention.
+- Duplicate transaction prevention.
+
+### M09 - Expenses
+
+- Concurrent expense registration.
+- Cash balance protection.
+- Atomic expense and journal posting.
+
+### M10 - Journal Management
+
+- Account hierarchy concurrency.
+- Opening balance permissions.
+- Journal response consistency.
+- Concurrent reversal handling.
+
+### M11 - Reports and Printing
+
+- Historical reporting consistency.
+- Inactive account reporting.
+- Decimal aggregation boundaries.
+- Financial reconciliation.
+- Currency valuation policies.
+
+### M12 - Audit, Security and Backups
+
+- Database least-privilege permissions.
+- Audit trail protection.
+- Session security.
+- Backup and restoration testing.
+- Transport security.
+
+### M13 - Integration and Deployment
+
+- End-to-end integration testing.
+- Multi-user LAN stress testing.
+- Large database performance.
+- Offline operation testing.
+- Production configuration.
+- Frontend optimization.
+
+## 5. Backlog Completion Policy
+
+An item may be closed only when:
+
+- Its requirements are reviewed.
+- The implementation is completed or an alternative is approved.
+- Relevant automated tests pass.
+- Regression testing passes.
+- Documentation is updated.
+- Remaining risks are recorded.
+
+Production blockers must not be silently deferred.
+
+## 6. Current Baseline
+
+Recorded after M03 regression testing:
+
+- Accounting tests: 550 passed.
+- Backend tests: 688 passed.
+- Frontend tests: 135 passed.
+- Total tests: 823 passed.
+- ESLint: passed.
+- Production build: passed.
+- Accounting migrations: 12 applied.
+- Open technical backlog items: 16.
+
+## 7. Production Readiness
+
+ExchangeWise remains a development-stage system.
+
+Independent accounting, security, operational and applicable
+regulatory validation is required before real financial use.
