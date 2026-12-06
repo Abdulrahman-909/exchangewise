@@ -1,4 +1,4 @@
-﻿# ExchangeWise Technical Backlog
+# ExchangeWise Technical Backlog
 
 ## 1. Purpose
 
@@ -435,3 +435,28 @@ ExchangeWise remains a development-stage system.
 
 Independent accounting, security, operational and applicable
 regulatory validation is required before real financial use.
+
+## M04 - Treasury follow-up backlog
+
+Status: Implemented; browser acceptance testing incomplete.
+
+- Fix empty currency account selector in cash count form.
+- Complete browser testing of cash deposits, withdrawals and transfers.
+- Verify opening counts, closing counts and session closure.
+- Implement safe recovery for uncertain transaction outcomes.
+- Review localStorage recovery limitations and cross-tab concurrency.
+- Implement controlled historical session recovery.
+- Review treasury correction and reversal workflows.
+- Verify dedicated ledger account provisioning for multiple registers.
+- Review balance consistency and concurrent operations.
+- Complete Dari and English translations.
+- Support dynamic RTL and LTR layouts.
+- Improve treasury UI and responsive design.
+- Complete multi-user LAN acceptance testing.
+
+Validation completed before the final session filter patch:
+- Backend: 1416 tests passed.
+- Frontend: 165 tests passed.
+
+Production readiness: Not approved.
+Financial integrity, security and acceptance testing remain required.

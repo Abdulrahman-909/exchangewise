@@ -256,6 +256,11 @@ describe('ProtectedRoute authorized access', () => {
       page: 'Remittances Page',
     },
     {
+      role: 'cashier',
+      path: '/treasury',
+      page: 'Treasury Page',
+    },
+    {
       role: 'viewer',
       path: '/',
       page: 'Dashboard Page',
@@ -308,7 +313,7 @@ describe('ProtectedRoute unauthorized access', () => {
       page: 'Exchange Page',
     },
     {
-      role: 'cashier',
+      role: 'viewer',
       path: '/treasury',
       page: 'Treasury Page',
     },
