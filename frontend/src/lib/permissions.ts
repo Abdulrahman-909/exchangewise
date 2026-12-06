@@ -45,6 +45,7 @@ export const modulePermissions: Record<
     'owner',
     'manager',
     'accountant',
+    'cashier',
   ],
 
   partners: [

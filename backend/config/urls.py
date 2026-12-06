@@ -1,8 +1,10 @@
-﻿from django.contrib import admin
+from django.contrib import admin
 from django.urls import include, path
 
 
 urlpatterns = [
+    path("api/treasury/", include("apps.treasury.urls")),
+
     path("admin/", admin.site.urls),
 
     path(

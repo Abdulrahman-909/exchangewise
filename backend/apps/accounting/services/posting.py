@@ -40,7 +40,6 @@ ZERO = Decimal("0")
 MAX_JOURNAL_LINES = 1000
 
 
-@transaction.atomic
 def post_journal_entry(
     *,
     user,
@@ -51,7 +50,30 @@ def post_journal_entry(
     source_reference="",
 ):
 
-    validate_posting_user(user)
+    return _post_journal_entry(
+        user=user,
+        description=description,
+        lines=lines,
+        entry_date=entry_date,
+        source_type=source_type,
+        source_reference=source_reference,
+        permission_validator=validate_posting_user,
+    )
+
+
+@transaction.atomic
+def _post_journal_entry(
+    *,
+    user,
+    description,
+    lines,
+    entry_date=None,
+    source_type=JournalEntry.SourceType.MANUAL,
+    source_reference="",
+    permission_validator=validate_posting_user,
+):
+
+    permission_validator(user)
 
     try:
 
@@ -67,7 +89,7 @@ def post_journal_entry(
             "Posting user does not exist."
         )
 
-    validate_posting_user(user)
+    permission_validator(user)
 
     requested_entry_date = entry_date
 

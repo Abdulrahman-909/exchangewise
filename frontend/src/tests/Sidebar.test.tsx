@@ -174,6 +174,7 @@ describe('Sidebar role-based permissions', () => {
         'داشبورد',
         'تبادله اسعار',
         'حواله‌ها',
+        'خزانه',
       ],
     },
     {

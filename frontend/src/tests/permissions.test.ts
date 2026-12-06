@@ -52,6 +52,7 @@ const expectedPermissions: Record<UserRole, ModuleId[]> = {
     'dashboard',
     'exchange',
     'remittances',
+    'treasury',
   ],
 
   viewer: [

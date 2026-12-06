@@ -1,3 +1,4 @@
+import TreasuryPage from '../features/treasury/TreasuryPage'
 import ExchangePage from '../features/exchange/ExchangePage'
 import {
   createBrowserRouter,
@@ -35,7 +36,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'treasury',
-            element: <PlaceholderPage />,
+            element: <TreasuryPage />,
           },
           {
             path: 'partners',
