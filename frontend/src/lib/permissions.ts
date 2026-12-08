@@ -32,6 +32,7 @@ export const modulePermissions: Record<
   exchange: [
     'owner',
     'manager',
+    'accountant',
     'cashier',
   ],
 
