@@ -159,6 +159,7 @@ describe('Sidebar role-based permissions', () => {
     {
       role: 'accountant',
       allowed: [
+        'تبادله اسعار',
         'داشبورد',
         'خزانه',
         'صرافان همکار',

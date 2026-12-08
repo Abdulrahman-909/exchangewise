@@ -460,3 +460,24 @@ Validation completed before the final session filter patch:
 
 Production readiness: Not approved.
 Financial integrity, security and acceptance testing remain required.
+
+## M05 - Currency Exchange Follow-up
+
+- Implement exchange gain/loss valuation and reporting.
+- Improve pending transaction recovery and cross-tab coordination.
+- Reject direct FX clearing account usage in public treasury APIs.
+- Add exchange recovery and concurrency regression tests.
+- Improve current exchange rate pagination.
+- Complete Dari localization and RTL layout.
+- Optimize frontend bundle size during M13.
+- Complete independent accounting and security validation before production use.
+
+### M05 Validation
+
+- Backend regression: 1447 tests passed.
+- Frontend tests: 165 tests passed.
+- Production build: passed.
+- Browser buy/sell integration: passed.
+- Treasury balance verification: passed.
+- Accounting journal verification: passed.
+- Read-only API role permissions: passed.

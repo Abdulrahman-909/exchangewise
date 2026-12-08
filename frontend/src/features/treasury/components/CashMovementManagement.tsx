@@ -276,7 +276,9 @@ function CashMovementForm({
 
             !mappedLedgerIds.has(account.id) &&
 
-            account.parent_code !== '1100'
+            account.parent_code !== '1100' &&
+            account.parent_code !== '1400' &&
+            !account.code.startsWith('1400-')
         );
 
     const balance = useRegisterAccountBalance(

@@ -1,3 +1,5 @@
+import ExchangeTransactionForm from './components/ExchangeTransactionForm'
+import ExchangeTransactionHistory from './components/ExchangeTransactionHistory'
 import ExchangeRateHistory from './components/ExchangeRateHistory'
 import ExchangeRateForm from './components/ExchangeRateForm'
 import { useAuth } from '../../hooks/useAuth'
@@ -91,6 +93,22 @@ export default function ExchangePage() {
         <CurrencyOverview darkMode={darkMode} />
 
       </section>
+
+      {canCreateRate && (
+        <section
+          className={`rounded-2xl border p-6 ${panelClass}`}
+        >
+          <ExchangeTransactionForm darkMode={darkMode} />
+        </section>
+      )}
+
+      <section
+        className={`rounded-2xl border p-6 ${panelClass}`}
+      >
+        <ExchangeTransactionHistory darkMode={darkMode} />
+      </section>
+
+
 
 
 
