@@ -481,3 +481,28 @@ Financial integrity, security and acceptance testing remain required.
 - Treasury balance verification: passed.
 - Accounting journal verification: passed.
 - Read-only API role permissions: passed.
+
+## M06 - Partner Management Follow-up
+
+- Implement authorized partner ledger posting during M07.
+- Protect general partner receivable and payable accounts.
+- Implement partner settlement and reconciliation workflows.
+- Add partner account concurrency regression tests.
+- Improve duplicate currency filtering across pagination.
+- Add dedicated partner frontend component tests.
+- Complete browser editing and search verification.
+- Improve Dari localization and RTL layout.
+- Complete independent accounting and security validation before production use.
+
+### M06 Validation
+
+- Backend regression: 1463 tests passed.
+- Frontend regression: 165 tests passed.
+- TypeScript compilation: passed.
+- ESLint: passed.
+- Production build: passed.
+- Browser partner creation: passed.
+- Dedicated currency account creation: passed.
+- Partner balance calculations: passed.
+- Direct ledger posting protection: passed.
+- Test data rollback: passed.
