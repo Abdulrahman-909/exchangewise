@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.accounting.apps.AccountingConfig",
     "apps.treasury.apps.TreasuryConfig",
     "apps.exchange.apps.ExchangeConfig",
+    "apps.partners.apps.PartnersConfig",
 ]
 
 
