@@ -506,3 +506,56 @@ Financial integrity, security and acceptance testing remain required.
 - Partner balance calculations: passed.
 - Direct ledger posting protection: passed.
 - Test data rollback: passed.
+
+## M07 - Remittance Management Follow-up
+
+- Implement partner settlement and reconciliation workflows.
+- Resolve stale treasury sessions that cannot complete required cash counts after their business date.
+- Add server-backed commission preview locking or version verification.
+- Improve unresolved transaction recovery after browser reload.
+- Strengthen cross-tab operation coordination.
+- Extend frontend coverage for concurrent requests and interrupted connections.
+- Complete Dari localization and RTL layout for remittance screens.
+- Add printable remittance receipts during the reporting and printing milestone.
+- Optimize frontend bundle size through code splitting.
+- Use the remaining M07 development test records for verification only.
+- Complete independent accounting and security validation before production use.
+
+### M07 Validation
+
+- Backend regression: 1543 tests passed.
+- Frontend regression: 204 tests passed across 10 test files.
+- Dedicated remittance frontend tests: 39 passed.
+- TypeScript compilation: passed.
+- ESLint: passed.
+- Production build: passed.
+- Django system check: passed.
+- Migration consistency: passed.
+- Commission rule creation and calculation: passed.
+- Independent incoming and outgoing numbering: passed.
+- Incoming registration and payout: passed.
+- Incoming cancellation and accounting reversal: passed.
+- Outgoing registration and confirmation: passed.
+- Outgoing cancellation and full refund: passed.
+- Treasury balance verification: passed.
+- Partner receivable and payable verification: passed.
+- Journal and allocation reversal verification: passed.
+- Recovery storage and verification tests: passed.
+- Kabul business-date tests: passed.
+- Financial component permission and operation guards: passed.
+- Recorded remittance status refresh component test: passed.
+
+### M07 Browser Test Results
+
+- Incoming AFN cancellation restored partner balance to zero.
+- Incoming USD payout recorded 98 USD cash out.
+- Outgoing USD registration recorded 102 USD cash in.
+- Outgoing confirmation preserved the recorded payment.
+- Outgoing cancellation refunded the full 102 USD.
+- Final USD treasury balance: 1004 USD.
+- Final USD partner receivable: 99 USD.
+- Final USD partner payable: 101 USD.
+- Final USD partner net balance: -2 USD.
+
+These results were obtained using development test data.
+They do not constitute production financial certification.

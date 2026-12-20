@@ -39,6 +39,7 @@ export const modulePermissions: Record<
   remittances: [
     'owner',
     'manager',
+    'accountant',
     'cashier',
   ],
 

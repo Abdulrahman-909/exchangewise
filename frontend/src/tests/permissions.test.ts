@@ -40,6 +40,7 @@ const expectedPermissions: Record<UserRole, ModuleId[]> = {
 
   accountant: [
     'exchange',
+    'remittances',
     'dashboard',
     'treasury',
     'partners',
