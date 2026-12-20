@@ -1,3 +1,4 @@
+import RemittancesPage from '../features/remittances/RemittancesPage'
 import PartnersPage from '../features/partners/PartnersPage'
 import TreasuryPage from '../features/treasury/TreasuryPage'
 import ExchangePage from '../features/exchange/ExchangePage'
@@ -33,7 +34,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'remittances',
-            element: <PlaceholderPage />,
+            element: <RemittancesPage />,
           },
           {
             path: 'treasury',

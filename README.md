@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M00 - Project Foundation
+Milestone: M07 - Remittance Management
 
 Not yet approved for production financial operations.
 

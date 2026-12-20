@@ -1,4 +1,4 @@
-﻿from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.accounting.models import Account
@@ -19,6 +19,7 @@ ACCOUNT_GROUPS = [
     ("1200", "Partner Receivables", "طلب از صرافان", "1000"),
     ("1300", "Customer Receivables", "طلب از مشتریان", "1000"),
     ("1400", "FX Clearing", "حساب واسط اسعار", "1000"),
+    ("1500", "Remittance Clearing", "حساب واسط حواله", "1000"),
 
     ("2100", "Customer Deposits", "امانت مشتریان", "2000"),
     ("2200", "Partner Payables", "بدهی به صرافان", "2000"),
