@@ -1,4 +1,4 @@
-﻿from decimal import Decimal
+from decimal import Decimal
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -22,7 +22,7 @@ from apps.treasury.services.counts import record_opening_count
 from apps.treasury.services.transactions import cash_in, cash_out
 
 
-class IncomeExpenseProtectionTests(TestCase):
+class IncomeExpenseFixture(TestCase):
 
     @classmethod
     def setUpTestData(cls):
@@ -237,6 +237,8 @@ class IncomeExpenseProtectionTests(TestCase):
             with transaction.atomic():
 
                 action()
+
+class IncomeExpenseProtectionTests(IncomeExpenseFixture):
 
     def test_valid_income_record(self):
 
