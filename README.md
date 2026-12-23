@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M07 - Remittance Management
+Milestone: M08 - Customer Management
 
 Not yet approved for production financial operations.
 

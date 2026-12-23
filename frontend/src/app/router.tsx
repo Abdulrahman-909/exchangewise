@@ -1,3 +1,4 @@
+import CustomersPage from '../features/customers/CustomersPage'
 import RemittancesPage from '../features/remittances/RemittancesPage'
 import PartnersPage from '../features/partners/PartnersPage'
 import TreasuryPage from '../features/treasury/TreasuryPage'
@@ -46,7 +47,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'customers',
-            element: <PlaceholderPage />,
+            element: <CustomersPage />,
           },
           {
             path: 'expenses',
