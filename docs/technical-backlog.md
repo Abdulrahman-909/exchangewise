@@ -559,3 +559,49 @@ Financial integrity, security and acceptance testing remain required.
 
 These results were obtained using development test data.
 They do not constitute production financial certification.
+
+## M08 - Customer Management Follow-up
+
+- Add customer and customer currency account activation and deactivation workflows.
+- Improve duplicate currency filtering across pagination.
+- Add broader customer management browser and concurrency tests.
+- Evaluate loan maturity dates and historical outstanding balance reporting.
+- Extend customer transaction recovery and multi-tab coordination.
+- Provide an authorized recovery workflow for outdated treasury sessions.
+- Complete Dari localization and RTL layout improvements.
+- Complete independent accounting and security validation before production use.
+
+### M08 Validation
+
+- Backend regression: 1636 tests passed.
+- Frontend regression: 239 tests passed.
+- Dedicated customer backend tests: 93 passed.
+- Dedicated customer frontend tests: 35 passed.
+- Customer registration: passed.
+- Dedicated currency account creation: passed.
+- Customer deposits: passed.
+- Customer withdrawals: passed.
+- Loan issuance: passed.
+- Partial loan repayment: passed.
+- Transaction reversal: passed.
+- Original transaction preservation: passed.
+- Customer balance verification: passed.
+- Accounting journal integration: passed.
+- Treasury cash movement verification: passed.
+- Development cash session reconciliation and closing: passed.
+
+### Development Test Results
+
+- Customer: M08TEST.
+- Currency: EUR.
+- Deposit: 500 EUR.
+- Withdrawal: 100 EUR.
+- Loan: 200 EUR.
+- Repayment: 50 EUR.
+- Repayment reversal: 50 EUR.
+- Final customer deposits: 400 EUR.
+- Final receivables: 200 EUR.
+- Final treasury balance: 200 EUR.
+- Closing discrepancy: 0 EUR.
+- Test session closed successfully.
+- Development transaction records preserved for audit.

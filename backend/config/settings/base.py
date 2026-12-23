@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.exchange.apps.ExchangeConfig",
     "apps.partners.apps.PartnersConfig",
     "apps.remittances.apps.RemittancesConfig",
+    "apps.customers.apps.CustomersConfig",
 ]
 
 

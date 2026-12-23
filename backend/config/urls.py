@@ -7,6 +7,7 @@ urlpatterns = [
     path("api/exchange/", include("apps.exchange.urls")),
     path("api/partners/", include("apps.partners.urls")),
     path("api/remittances/", include("apps.remittances.urls")),
+    path("api/customers/", include("apps.customers.urls")),
 
     path("admin/", admin.site.urls),
 
