@@ -1,3 +1,4 @@
+import ExpenseFinancialForm from './components/ExpenseFinancialForm';
 import { useOutletContext } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
 
@@ -83,6 +84,16 @@ function ExpensesContent({
                     </div>
 
                 </div>
+
+            </section>
+
+            <section
+                className={`rounded-2xl border p-6 ${panelClass}`}
+            >
+
+                <ExpenseFinancialForm
+                    darkMode={darkMode}
+                />
 
             </section>
 
