@@ -1,3 +1,4 @@
+import ExpenseReversalForm from './ExpenseReversalForm';
 import { useState } from 'react';
 
 import {
@@ -752,9 +753,19 @@ export default function ExpenseTransactionHistory({
 
                     {detail.data && (
 
-                        <ExpenseTransactionDetails
-                            transaction={detail.data}
-                        />
+                        <>
+
+                            <ExpenseTransactionDetails
+                                transaction={detail.data}
+                            />
+
+                            <ExpenseReversalForm
+                                key={detail.data.id}
+                                transaction={detail.data}
+                                darkMode={darkMode}
+                            />
+
+                        </>
 
                     )}
 
