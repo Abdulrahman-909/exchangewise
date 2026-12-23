@@ -30,6 +30,7 @@ ACCOUNT_GROUPS = [
 
     ("4100", "Commission Income", "عواید کمیشن", "4000"),
     ("4200", "Exchange Gain", "مفاد تبادله اسعار", "4000"),
+    ("4300", "Other Income", "سایر عواید", "4000"),
 
     ("5100", "Operating Expenses", "مصارف عملیاتی", "5000"),
     ("5200", "Commission Expenses", "مصارف کمیشن", "5000"),
