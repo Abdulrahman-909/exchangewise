@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M08 - Customer Management
+Milestone: M09 - Income and Expense Management
 
 Not yet approved for production financial operations.
 

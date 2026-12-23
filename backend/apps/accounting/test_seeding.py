@@ -38,13 +38,13 @@ class AccountSeedingTests(TestCase):
 
         return output.getvalue()
 
-    def test_seed_creates_80_accounts(self):
+    def test_seed_creates_85_accounts(self):
 
         self.seed_accounts()
 
         self.assertEqual(
             Account.objects.count(),
-            80,
+            85,
         )
 
     def test_seed_creates_five_root_accounts(self):
@@ -58,7 +58,7 @@ class AccountSeedingTests(TestCase):
             5,
         )
 
-    def test_seed_creates_15_account_groups(self):
+    def test_seed_creates_16_account_groups(self):
 
         self.seed_accounts()
 
@@ -67,10 +67,10 @@ class AccountSeedingTests(TestCase):
                 parent__isnull=False,
                 is_postable=False,
             ).count(),
-            15,
+            16,
         )
 
-    def test_seed_creates_60_postable_accounts(self):
+    def test_seed_creates_64_postable_accounts(self):
 
         self.seed_accounts()
 
@@ -78,10 +78,10 @@ class AccountSeedingTests(TestCase):
             Account.objects.filter(
                 is_postable=True
             ).count(),
-            60,
+            64,
         )
 
-    def test_seed_creates_20_non_postable_accounts(self):
+    def test_seed_creates_21_non_postable_accounts(self):
 
         self.seed_accounts()
 
@@ -89,7 +89,7 @@ class AccountSeedingTests(TestCase):
             Account.objects.filter(
                 is_postable=False
             ).count(),
-            20,
+            21,
         )
 
     def test_seed_is_idempotent(self):
@@ -115,7 +115,7 @@ class AccountSeedingTests(TestCase):
 
         self.assertEqual(
             Account.objects.count(),
-            80,
+            85,
         )
 
     def test_all_seeded_accounts_are_system_accounts(self):
@@ -233,7 +233,7 @@ class AccountSeedingTests(TestCase):
 
         self.assertEqual(
             Account.objects.count(),
-            65,
+            69,
         )
 
         self.assertFalse(
@@ -258,14 +258,14 @@ class AccountSeedingTests(TestCase):
 
         self.assertEqual(
             Account.objects.count(),
-            95,
+            101,
         )
 
         self.assertEqual(
             Account.objects.filter(
                 currency__code="GBP"
             ).count(),
-            15,
+            16,
         )
 
     def test_no_active_currencies_raises_error(self):
@@ -337,7 +337,7 @@ class AccountSeedingTests(TestCase):
 
         self.assertEqual(
             Account.objects.count(),
-            80,
+            85,
         )
 
     def test_seeding_rolls_back_on_conflict(self):
@@ -412,3 +412,49 @@ class AccountSeedingTests(TestCase):
                 self.assertTrue(account.is_postable)
                 self.assertTrue(account.is_system)
                 self.assertTrue(account.is_active)
+
+
+    def test_other_income_group_configuration(self):
+
+        self.seed_accounts()
+
+        group = Account.objects.get(code="4300")
+
+        self.assertEqual(group.account_type, Account.AccountType.REVENUE)
+
+        self.assertEqual(group.parent.code, "4000")
+
+        self.assertIsNone(group.currency_id)
+
+        self.assertFalse(group.is_postable)
+
+        self.assertTrue(group.is_system)
+
+        self.assertTrue(group.is_active)
+
+
+    def test_other_income_currency_accounts(self):
+
+        self.seed_accounts()
+
+        for code in ("AFN", "USD", "EUR", "PKR"):
+
+            with self.subTest(currency=code):
+
+                account = Account.objects.get(code=f"4300-{code}")
+
+                self.assertEqual(
+                    account.account_type,
+                    Account.AccountType.REVENUE,
+                )
+
+                self.assertEqual(account.parent.code, "4300")
+
+                self.assertEqual(account.currency.code, code)
+
+                self.assertTrue(account.is_postable)
+
+                self.assertTrue(account.is_system)
+
+                self.assertTrue(account.is_active)
+
