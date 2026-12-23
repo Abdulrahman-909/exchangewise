@@ -605,3 +605,65 @@ They do not constitute production financial certification.
 - Closing discrepancy: 0 EUR.
 - Test session closed successfully.
 - Development transaction records preserved for audit.
+
+## M09 - Income and Expense Management
+
+### Implemented
+
+- Configurable income and expense categories.
+- English and Dari category names.
+- Category activation and deactivation.
+- Multi-currency cash income and expense registration.
+- Atomic treasury and accounting integration.
+- Other income ledger accounts under group 4300.
+- Operating expense ledger integration under group 5100.
+- Immutable financial records and separate reversing transactions.
+- Database-level financial integrity protections.
+- Transaction reference idempotency.
+- Current Kabul business-date validation.
+- Opening and closing cash-count requirements.
+- Cash availability validation.
+- Role-based REST API permissions.
+- Frontend transaction recovery and safe retry.
+- Transaction history, filters, pagination and details.
+- Light and dark mode compatibility.
+
+### Validation
+
+- Full backend regression suite: 1732 tests passed.
+- Full frontend regression suite: 285 tests passed.
+- Total automated tests: 2017 passed.
+- Dedicated M09 frontend tests: 46 passed.
+- TypeScript compilation: passed.
+- ESLint: passed.
+- Production build: passed.
+- Django system check: passed.
+- Migration consistency: passed.
+- Browser income and expense registration: passed.
+- Browser income and expense reversals: passed.
+- Treasury balance reconciliation: passed.
+- All four test journals posted and balanced.
+- Original financial records preserved.
+
+### Remaining technical backlog
+
+- Independent accounting and security review before production use.
+- Extend end-to-end browser tests for network failures,
+  concurrent operators and recovery workflows.
+- Browser recovery storage is not an atomic cross-tab lock.
+  Backend idempotency remains authoritative for matching references.
+- Unresolved recovery records after page reload require
+  verification or an authorized reconciliation procedure.
+- Improve operator-facing recovery diagnostics and
+  administrative recovery tools.
+- Consolidate duplicated financial form and recovery logic.
+- Improve frontend bundle size through route-level code splitting.
+- Complete Dari localization and accessibility review.
+- Include comprehensive income and expense reporting
+  in the reporting milestone.
+- Distinguish categorized M09 transactions from complete
+  ledger-level income and expense totals.
+- Existing operating expense ledger postings outside M09
+  remain supported and must be included in financial reports.
+- Review direct managed-income posting error messages
+  for improved operator feedback.
