@@ -17,10 +17,29 @@ from .user_management_views import (
     ManagedUserStatusView,
 )
 
+
+from .password_management_views import (
+    ManagedUserPasswordResetView,
+    ChangeOwnPasswordView,
+)
+
 app_name = "accounts"
 
 
 urlpatterns = [
+
+    path(
+        "users/<int:user_id>/reset-password/",
+        ManagedUserPasswordResetView.as_view(),
+        name="user-reset-password",
+    ),
+
+    path(
+        "change-password/",
+        ChangeOwnPasswordView.as_view(),
+        name="change-password",
+    ),
+
 
     path(
         "users/",

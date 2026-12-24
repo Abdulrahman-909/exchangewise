@@ -230,3 +230,26 @@ class ChangeManagedUserRoleSerializer(StrictInputSerializer):
 class ChangeManagedUserStatusSerializer(StrictInputSerializer):
 
     is_active = StrictBooleanField()
+
+class ResetManagedUserPasswordSerializer(StrictInputSerializer):
+
+    new_password = StrictCharField(
+        max_length=256,
+        trim_whitespace=False,
+        write_only=True,
+    )
+
+
+class ChangeOwnPasswordSerializer(StrictInputSerializer):
+
+    current_password = StrictCharField(
+        max_length=4096,
+        trim_whitespace=False,
+        write_only=True,
+    )
+
+    new_password = StrictCharField(
+        max_length=256,
+        trim_whitespace=False,
+        write_only=True,
+    )

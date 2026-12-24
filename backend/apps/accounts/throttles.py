@@ -1,5 +1,5 @@
 
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 
 class LoginRateThrottle(SimpleRateThrottle):
@@ -15,3 +15,17 @@ class LoginRateThrottle(SimpleRateThrottle):
             "scope": self.scope,
             "ident": ident,
         }
+
+
+class PasswordChangeThrottle(UserRateThrottle):
+
+    scope = "password_change"
+
+    rate = "5/min"
+
+
+class PasswordResetThrottle(UserRateThrottle):
+
+    scope = "password_reset"
+
+    rate = "10/min"
