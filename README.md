@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M10 - Accounting Journal and Ledger
+Milestone: M11 - Financial Reports
 
 Not yet approved for production financial operations.
 
