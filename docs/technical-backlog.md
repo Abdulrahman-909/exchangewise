@@ -667,3 +667,57 @@ They do not constitute production financial certification.
   remain supported and must be included in financial reports.
 - Review direct managed-income posting error messages
   for improved operator feedback.
+
+## M10 - Accounting Journal and Ledger
+
+### Completed implementation
+
+- Read-only General Journal interface.
+- Journal search, filtering, ordering and pagination.
+- Journal entry details and individual accounting lines.
+- Exact decimal journal totals calculated independently per currency.
+- Original journal navigation for linked accounting reversals.
+- Chart of Accounts with account hierarchy, currency and status filters.
+- Current and historical balances for individual posting accounts.
+- General Ledger statements with inclusive date-range filtering.
+- Opening balances, period debits, credits and net movements.
+- Running balances preserved across pagination.
+- Closing balances and full-period totals.
+- Historical inspection of inactive posting accounts.
+- Exclusion of draft entries from financial ledger balances.
+- Role-based API and frontend access controls.
+- Read-only access to existing financial records.
+
+### Validation completed
+
+- Full backend regression suite: 1770 tests passed.
+- Full frontend regression suite: 328 tests passed.
+- Total automated tests: 2098 passed.
+- Dedicated M10 backend tests: 38 passed.
+- Dedicated M10 frontend tests: 43 passed.
+- Django system check: passed.
+- Migration consistency: passed.
+- TypeScript compilation: passed.
+- ESLint: passed.
+- Production build: passed.
+- Browser journal filtering and account balance validation: passed.
+- PKR ledger movements and running balances: verified.
+- EUR historical opening and closing balances: verified.
+
+### Remaining technical backlog
+
+- Investigate route-level code splitting and frontend bundle optimization.
+- Improve searchable account selection for large charts of accounts.
+- Evaluate snapshot consistency across separate paginated requests
+  during concurrent financial posting.
+- Benchmark ledger queries using large production-like datasets.
+- Preserve currency separation in future consolidated reports.
+- Improve source-module navigation for treasury-generated journals.
+- Add localized Arabic-script and Dari accounting terminology.
+- Implement financial reporting and export functionality in M11.
+- Manual accounting adjustments remain outside the M10 frontend scope.
+- Complete independent accounting correctness and security reviews
+  before production deployment.
+
+M10 is implementation-complete and regression-tested.
+Production readiness remains subject to independent validation.
