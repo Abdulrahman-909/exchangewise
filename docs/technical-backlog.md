@@ -721,3 +721,57 @@ They do not constitute production financial certification.
 
 M10 is implementation-complete and regression-tested.
 Production readiness remains subject to independent validation.
+
+## M11 - Financial Reports
+
+### Implementation completed
+
+- Multi-currency trial balance with historical reporting.
+- Period-based profit and loss statements.
+- Historical balance sheets and equity reconciliation.
+- Daily financial reports and cash ledger reconciliation.
+- Read-only accounting-based report generation.
+- Secure REST APIs with role-based permissions.
+- Strict report parameter validation.
+- Currency-specific reporting without cross-currency aggregation.
+- Historical reporting for inactive currencies and accounts.
+- Typed frontend API services and report query hooks.
+- Unified financial reporting interface.
+- Currency and date filters.
+- Optional inclusion of unused accounts.
+- Printable financial statements and browser-based PDF saving.
+- CSV export with decimal precision preservation.
+- CSV spreadsheet formula-injection protection.
+- Loading, validation, error and retry handling.
+- User-specific report state isolation.
+
+### Validation completed
+
+- 18 trial balance service tests.
+- 18 profit and loss service tests.
+- 19 balance sheet service tests.
+- 18 daily financial report service tests.
+- 24 financial reporting API tests.
+- 33 CSV export and security tests.
+- 28 financial reporting interface tests.
+- Manual verification of financial reports.
+- Manual verification of CSV export and PDF printing.
+- Full backend regression: 1,867 tests passed.
+- Full frontend regression: 389 tests passed.
+- Combined automated tests: 2,256 passed.
+- Production build and ESLint passed.
+- Django system check passed.
+- No pending model migrations.
+
+### Technical backlog and limitations
+
+- Consolidated reporting with exchange-rate conversion remains outside M11.
+- Historical reports use current account and currency metadata.
+- Formal accounting period closing and year-end procedures remain outside M11.
+- Daily cash reports represent ledger balances, not physical cash counts.
+- Browser print settings may affect PDF orientation and page formatting.
+- CSV files preserve raw decimal strings, but spreadsheet applications may
+  automatically change formatting or precision when opening them.
+- Exported financial information must be handled securely by users.
+- Frontend bundle optimization and route-level code splitting remain pending.
+- Independent accounting review and production acceptance testing remain required.
