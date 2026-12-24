@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 
 import { BookOpen } from 'lucide-react';
@@ -9,6 +10,7 @@ import {
 } from '../../hooks/useAccounting';
 
 import JournalHistory from './components/JournalHistory';
+import ChartOfAccounts from './components/ChartOfAccounts';
 
 
 interface LayoutContext {
@@ -62,6 +64,9 @@ function AccountingContent({
     darkMode: boolean;
 }) {
 
+    const [tab, setTab] =
+        useState<'journal' | 'accounts'>('journal');
+
     const panelClass = darkMode
 
         ? 'border-slate-700 bg-slate-900'
@@ -109,7 +114,46 @@ function AccountingContent({
                 className={`rounded-2xl border p-6 ${panelClass}`}
             >
 
-                <JournalHistory darkMode={darkMode} />
+                <div className="space-y-6">
+
+                    <div className="flex flex-wrap gap-3 border-b border-slate-500/30 pb-4">
+
+                        {([
+                            ['journal', 'General Journal'],
+                            ['accounts', 'Chart of Accounts'],
+                        ] as const).map(([value, label]) => (
+
+                            <button
+                                key={value}
+                                type="button"
+                                aria-pressed={tab === value}
+                                className={`rounded-lg px-4 py-2 ${
+                                    tab === value
+                                        ? 'bg-blue-600 text-white'
+                                        : 'border border-slate-500/40'
+                                }`}
+                                onClick={() => setTab(value)}
+                            >
+
+                                {label}
+
+                            </button>
+
+                        ))}
+
+                    </div>
+
+                    {tab === 'journal' ? (
+
+                        <JournalHistory darkMode={darkMode} />
+
+                    ) : (
+
+                        <ChartOfAccounts darkMode={darkMode} />
+
+                    )}
+
+                </div>
 
             </section>
 
