@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M09 - Income and Expense Management
+Milestone: M10 - Accounting Journal and Ledger
 
 Not yet approved for production financial operations.
 

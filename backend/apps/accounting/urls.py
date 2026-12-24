@@ -1,4 +1,6 @@
-﻿from django.urls import path
+from apps.accounting.ledger_views import AccountStatementView
+
+from django.urls import path
 
 from apps.accounting.views import (
     AccountListView,
@@ -32,6 +34,12 @@ urlpatterns = [
         "accounts/<int:pk>/balance/",
         AccountBalanceView.as_view(),
         name="account-balance",
+    ),
+
+    path(
+        "accounts/<int:pk>/statement/",
+        AccountStatementView.as_view(),
+        name="account-statement",
     ),
 
     path(
