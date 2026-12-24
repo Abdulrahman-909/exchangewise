@@ -1,3 +1,10 @@
+from apps.accounting.report_views import (
+    TrialBalanceReportView,
+    ProfitLossReportView,
+    BalanceSheetReportView,
+    DailyFinancialReportView,
+)
+
 from apps.accounting.ledger_views import AccountStatementView
 
 from django.urls import path
@@ -17,6 +24,31 @@ app_name = "accounting"
 
 
 urlpatterns = [
+
+    path(
+        "reports/trial-balance/",
+        TrialBalanceReportView.as_view(),
+        name="report-trial-balance",
+    ),
+
+    path(
+        "reports/profit-and-loss/",
+        ProfitLossReportView.as_view(),
+        name="report-profit-and-loss",
+    ),
+
+    path(
+        "reports/balance-sheet/",
+        BalanceSheetReportView.as_view(),
+        name="report-balance-sheet",
+    ),
+
+    path(
+        "reports/daily/",
+        DailyFinancialReportView.as_view(),
+        name="report-daily",
+    ),
+
 
     path(
         "accounts/",
