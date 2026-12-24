@@ -775,3 +775,54 @@ Production readiness remains subject to independent validation.
 - Exported financial information must be handled securely by users.
 - Frontend bundle optimization and route-level code splitting remain pending.
 - Independent accounting review and production acceptance testing remain required.
+
+## M12 - User Management
+
+Status: Implemented and validated.
+
+### Implemented functionality
+
+- Owner-authorized user directory and account registration.
+- User search, filtering, pagination and profile editing.
+- Role management for owner, manager, accountant, cashier and viewer.
+- Account activation and deactivation.
+- Administrative password reset.
+- Self-service password changes for active users.
+- Password validation and rate-limited password management APIs.
+- Session revision protection and session invalidation.
+- Protection against modifying privileged Django administrative accounts.
+- Prevention of unsafe self-administration operations.
+- Protected frontend queries and CSRF-protected API requests.
+- Duplicate submission protection and credential field clearing.
+- Reauthentication following personal password changes.
+- Persistent browser theme preferences.
+- Dari account-menu compatibility.
+
+### Validation
+
+- Full backend regression suite: 2,008 tests passed.
+- Full frontend regression suite: 447 tests passed across 21 test files.
+- Total automated tests: 2,455 passed.
+- New M12 backend tests: 141.
+- New M12 frontend tests: 58.
+- Django system checks passed.
+- Migration consistency checks passed.
+- TypeScript and Vite production build passed.
+- ESLint passed.
+- Manual user management and password workflows verified.
+
+### Technical backlog and operational considerations
+
+- Introduce dedicated user-management audit event records.
+- Review production password policies and administrative reset procedures.
+- Consider mandatory password changes after administrative resets.
+- Review distributed rate-limiting requirements for future deployments.
+- Session revocation takes effect on subsequent authenticated requests;
+  already-running requests are not automatically interrupted.
+- Direct database and Django administrative changes require separate
+  operational controls.
+- Theme preferences are stored per browser, not per user account.
+- Complete Dari localization of remaining English interfaces.
+- Review HTTPS and secure cookie settings before production deployment.
+- Address frontend bundle size through route-level code splitting.
+- Complete production backup, recovery and deployment validation.

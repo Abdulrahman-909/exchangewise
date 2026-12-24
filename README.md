@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M11 - Financial Reports
+Milestone: M12 - User Management
 
 Not yet approved for production financial operations.
 

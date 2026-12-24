@@ -9,6 +9,7 @@ import {
   UserRound,
   ChevronDown,
   ShieldCheck,
+  KeyRound,
   LogOut,
   LoaderCircle,
   AlertCircle,
@@ -16,6 +17,7 @@ import {
 
 import { useAuth } from '../../hooks/useAuth'
 import type { UserRole } from '../../types/auth'
+import ChangePasswordDialog from '../../features/users/components/ChangePasswordDialog'
 
 
 interface HeaderProps {
@@ -43,6 +45,9 @@ export default function Header({
   const { user, logout } = useAuth()
 
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const [passwordDialogOpen, setPasswordDialogOpen] =
+    useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
@@ -324,6 +329,36 @@ export default function Header({
                 <div className="border-t border-slate-500/20" />
 
 
+                {user?.is_active && (
+
+                  <div className="border-b border-slate-500/20 p-3">
+
+                    <button
+                      type="button"
+                      disabled={isLoggingOut}
+                      onClick={() => {
+
+                        setMenuOpen(false)
+                        setPasswordDialogOpen(true)
+
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition hover:bg-slate-500/10 disabled:opacity-50"
+                    >
+
+                      <KeyRound
+                        size={19}
+                        className="text-blue-500"
+                      />
+
+                      <span>تغییر رمز عبور</span>
+
+                    </button>
+
+                  </div>
+
+                )}
+
+
                 {/* Logout */}
 
                 <div className="p-3">
@@ -386,6 +421,16 @@ export default function Header({
         </div>
 
       </div>
+
+      {passwordDialogOpen && user?.is_active && (
+
+        <ChangePasswordDialog
+          key={user.id}
+          darkMode={darkMode}
+          onClose={() => setPasswordDialogOpen(false)}
+        />
+
+      )}
 
     </header>
 
