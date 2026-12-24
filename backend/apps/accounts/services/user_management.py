@@ -1,4 +1,4 @@
-﻿from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
@@ -320,3 +320,96 @@ def update_managed_user_profile(
         )
 
     return user
+
+
+@transaction.atomic
+def change_managed_user_role(
+    *,
+    actor_id,
+    user_id,
+    role,
+):
+
+    actor, user = _lock_owner_and_target(
+        actor_id,
+        user_id,
+    )
+
+    _require_manageable_target(user)
+
+    role = _validate_role(role)
+
+    if actor.pk == user.pk:
+
+        raise PermissionDenied(
+            "You cannot change your own role."
+        )
+
+    if user.role == role:
+
+        return user
+
+    user.role = role
+
+    user.session_revision += 1
+
+    user.full_clean(
+        exclude=["password"],
+    )
+
+    user.save(
+        update_fields=[
+            "role",
+            "session_revision",
+            "updated_at",
+        ],
+    )
+
+    return user
+
+
+@transaction.atomic
+def set_managed_user_active(
+    *,
+    actor_id,
+    user_id,
+    is_active,
+):
+
+    actor, user = _lock_owner_and_target(
+        actor_id,
+        user_id,
+    )
+
+    _require_manageable_target(user)
+
+    if type(is_active) is not bool:
+
+        raise ValidationError({
+            "is_active": "A boolean value is required.",
+        })
+
+    if actor.pk == user.pk and not is_active:
+
+        raise PermissionDenied(
+            "You cannot deactivate your own account."
+        )
+
+    if user.is_active == is_active:
+
+        return user
+
+    user.is_active = is_active
+
+    user.session_revision += 1
+
+    user.save(
+        update_fields=[
+            "is_active",
+            "session_revision",
+            "updated_at",
+        ],
+    )
+
+    return user
+
