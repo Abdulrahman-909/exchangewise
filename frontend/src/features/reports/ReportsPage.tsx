@@ -24,6 +24,11 @@ import ReportDocument from './components/ReportDocument';
 
 import { reportTitles } from './reportTitles';
 
+import {
+    downloadFinancialReportCsv,
+    printFinancialReport,
+} from './components/reportExport';
+
 
 const reportTypes: ReportType[] = [
     'trial_balance',
@@ -120,6 +125,9 @@ function ReportsContent({
     const [request, setRequest] =
         useState<ReportRequest | null>(null);
 
+    const [exportError, setExportError] =
+        useState('');
+
     const [validationError, setValidationError] =
         useState('');
 
@@ -154,6 +162,7 @@ function ReportsContent({
             return;
         }
 
+        setExportError('');
         setReportType(type);
         setRequest(null);
         setValidationError('');
@@ -162,6 +171,7 @@ function ReportsContent({
 
     function generateReport() {
 
+        setExportError('');
         setValidationError('');
 
         const commonFilters = {
@@ -271,7 +281,49 @@ function ReportsContent({
     }
 
 
+    function exportReport(
+        action: 'print' | 'csv',
+    ) {
+
+        setExportError('');
+
+        const report = reportQuery.data;
+
+        if (
+            !request ||
+            !report ||
+            reportQuery.isFetching ||
+            reportQuery.isError
+        ) {
+
+            return;
+        }
+
+        try {
+
+            if (action === 'print') {
+
+                printFinancialReport(report);
+
+            } else {
+
+                downloadFinancialReportCsv(report);
+            }
+
+        } catch (error) {
+
+            setExportError(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to export financial report.',
+            );
+        }
+    }
+
+
     function resetFilters() {
+
+        setExportError('');
 
         const today = kabulToday();
 
@@ -646,6 +698,37 @@ function ReportsContent({
                 !reportQuery.isFetching && (
 
                 <section className={`rounded-2xl border p-6 ${panel}`}>
+
+                    <div className="mb-5 flex flex-wrap gap-3">
+
+                        <button
+                            type="button"
+                            className={buttonClass}
+                            onClick={() => exportReport('print')}
+                        >
+                            Print / Save PDF
+                        </button>
+
+                        <button
+                            type="button"
+                            className={buttonClass}
+                            onClick={() => exportReport('csv')}
+                        >
+                            Export CSV
+                        </button>
+
+                    </div>
+
+                    {exportError && (
+
+                        <p
+                            role="alert"
+                            className="mb-4 text-sm text-red-500"
+                        >
+                            {exportError}
+                        </p>
+
+                    )}
 
                     <ReportDocument report={reportQuery.data} />
 
