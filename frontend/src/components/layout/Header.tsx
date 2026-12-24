@@ -350,7 +350,7 @@ export default function Header({
                         className="text-blue-500"
                       />
 
-                      <span>????? ??? ????</span>
+                      <span>تغییر رمز عبور</span>
 
                     </button>
 
