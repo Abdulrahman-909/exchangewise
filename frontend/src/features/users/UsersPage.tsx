@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 
 import type { FormEvent } from 'react';
 
@@ -25,6 +25,7 @@ import type {
 } from '../../types/users';
 
 import UserForm from './components/UserForm';
+import UserAccessActions from './components/UserAccessActions';
 
 import {
     userRoles,
@@ -129,6 +130,8 @@ function UsersContent({
         useState<number | null>(null);
 
     const [editing, setEditing] = useState(false);
+
+    const [accessPending, setAccessPending] = useState(false);
 
     const [notice, setNotice] = useState('');
 
@@ -315,6 +318,7 @@ function UsersContent({
                         <button
                             type="button"
                             onClick={closeDetails}
+                            disabled={accessPending}
                             className={buttonClass}
                         >
                             Back to users
@@ -357,6 +361,31 @@ function UsersContent({
                                 isCurrentUser={selectedId === actorId}
                             />
 
+                            {!editing && (
+                                <>
+                                    <button
+                                        type="button"
+                                        disabled={accessPending || detailQuery.isFetching}
+                                        onClick={() => void detailQuery.refetch()}
+                                        className={buttonClass}
+                                    >
+                                        Refresh details
+                                    </button>
+
+                                    <UserAccessActions
+                                        key={`${detailQuery.data.id}-${detailQuery.data.updated_at}`}
+                                        user={detailQuery.data}
+                                        actorId={actorId}
+                                        darkMode={darkMode}
+                                        onBusyChange={setAccessPending}
+                                        onChanged={message => {
+                                            setNotice(message);
+                                            void refresh();
+                                        }}
+                                    />
+                                </>
+                            )}
+
                             {editing ? (
 
                                 <UserForm
@@ -372,6 +401,7 @@ function UsersContent({
                                 <button
                                     type="button"
                                     onClick={() => setEditing(true)}
+                                    disabled={accessPending}
                                     className={buttonClass}
                                 >
                                     Edit profile
