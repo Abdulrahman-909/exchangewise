@@ -413,3 +413,110 @@ def set_managed_user_active(
 
     return user
 
+
+def _save_new_password(user, new_password):
+
+    _validate_new_password(
+        new_password,
+        user,
+    )
+
+    if user.check_password(new_password):
+
+        raise ValidationError({
+            "password": (
+                "The new password must differ "
+                "from the current password."
+            ),
+        })
+
+    user.set_password(new_password)
+
+    user.session_revision += 1
+
+    user.save(
+        update_fields=[
+            "password",
+            "session_revision",
+            "updated_at",
+        ],
+    )
+
+    return user
+
+
+@transaction.atomic
+def reset_managed_user_password(
+    *,
+    actor_id,
+    user_id,
+    new_password,
+):
+
+    actor, user = _lock_owner_and_target(
+        actor_id,
+        user_id,
+    )
+
+    _require_manageable_target(user)
+
+    if actor.pk == user.pk:
+
+        raise PermissionDenied(
+            "Use the change password operation "
+            "to change your own password."
+        )
+
+    return _save_new_password(
+        user,
+        new_password,
+    )
+
+
+@transaction.atomic
+def change_own_password(
+    *,
+    actor_id,
+    current_password,
+    new_password,
+):
+
+    user = (
+        User.objects.select_for_update()
+        .filter(pk=actor_id)
+        .first()
+    )
+
+    if user is None or not user.is_active:
+
+        raise PermissionDenied(
+            "An active user account is required."
+        )
+
+    if (
+        not isinstance(current_password, str)
+        or not current_password
+        or len(current_password) > 4096
+    ):
+
+        raise ValidationError({
+            "current_password": (
+                "Provide your current password."
+            ),
+        })
+
+    if not user.check_password(
+        current_password,
+    ):
+
+        raise ValidationError({
+            "current_password": (
+                "The current password is incorrect."
+            ),
+        })
+
+    return _save_new_password(
+        user,
+        new_password,
+    )
+
