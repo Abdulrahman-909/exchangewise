@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   Outlet,
@@ -46,7 +46,36 @@ export default function MainLayout() {
 
   const [collapsed, setCollapsed] = useState(false)
 
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(() => {
+
+    try {
+
+      return localStorage.getItem('exchangewise-theme') === 'dark'
+
+    } catch {
+
+      return false
+
+    }
+
+  })
+
+  useEffect(() => {
+
+    try {
+
+      localStorage.setItem(
+        'exchangewise-theme',
+        darkMode ? 'dark' : 'light',
+      )
+
+    } catch {
+
+      // Theme switching remains available if storage is unavailable.
+
+    }
+
+  }, [darkMode])
 
   const location = useLocation()
 
