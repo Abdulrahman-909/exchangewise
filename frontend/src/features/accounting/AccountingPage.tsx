@@ -1,3 +1,4 @@
+import GeneralLedger from './components/GeneralLedger';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 
@@ -65,7 +66,7 @@ function AccountingContent({
 }) {
 
     const [tab, setTab] =
-        useState<'journal' | 'accounts'>('journal');
+        useState<'journal' | 'accounts' | 'ledger'>('journal');
 
     const panelClass = darkMode
 
@@ -121,6 +122,7 @@ function AccountingContent({
                         {([
                             ['journal', 'General Journal'],
                             ['accounts', 'Chart of Accounts'],
+                            ['ledger', 'General Ledger'],
                         ] as const).map(([value, label]) => (
 
                             <button
@@ -147,9 +149,13 @@ function AccountingContent({
 
                         <JournalHistory darkMode={darkMode} />
 
-                    ) : (
+                    ) : tab === 'accounts' ? (
 
                         <ChartOfAccounts darkMode={darkMode} />
+
+                    ) : (
+
+                        <GeneralLedger darkMode={darkMode} />
 
                     )}
 
