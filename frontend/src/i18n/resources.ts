@@ -1,3 +1,4 @@
+import { treasuryMovementResources } from './treasuryMovementResources';
 import { treasurySessionResources } from './treasurySessionResources';
 import { treasuryRegisterResources } from './treasuryRegisterResources';
 import { treasuryOverviewResources } from './treasuryOverviewResources';
@@ -13,6 +14,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...treasuryMovementResources.en,
             ...treasurySessionResources.en,
             ...treasuryRegisterResources.en,
             ...treasuryOverviewResources.en,
@@ -66,6 +68,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...treasuryMovementResources.fa,
             ...treasurySessionResources.fa,
             ...treasuryRegisterResources.fa,
             ...treasuryOverviewResources.fa,
