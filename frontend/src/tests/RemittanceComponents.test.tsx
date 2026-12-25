@@ -637,6 +637,217 @@ describe('Remittance registration component', () => {
 
 describe('Remittance operations component', () => {
 
+    it('preserves cancellation information and refund safeguards during language switching', async () => {
+
+        render(
+            <RemittanceActions
+                darkMode={false}
+                detail={{ ...detail, direction: 'outgoing' }}
+            />,
+        );
+
+        const user = userEvent.setup();
+
+        await user.selectOptions(
+            screen.getByLabelText('Operation'),
+            'cancel',
+        );
+
+        await user.selectOptions(
+            screen.getByLabelText('Open cash session'),
+            '2',
+        );
+
+        await user.type(
+            screen.getByLabelText('Cancellation reason'),
+            'Test refund',
+        );
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'Confirm cancellation',
+            }),
+        );
+
+        expect(
+            await screen.findByText(
+                'Confirm that the partner has not paid the recipient.',
+            ),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByLabelText('عملیات'),
+        ).toHaveValue('cancel');
+
+        expect(
+            screen.getByLabelText('جلسه باز صندوق'),
+        ).toHaveValue('2');
+
+        expect(
+            screen.getByLabelText('دلیل لغو'),
+        ).toHaveValue('Test refund');
+
+        expect(
+            screen.getByText(
+                'تأیید کنید که صراف همکار به گیرنده پول پرداخت نکرده است.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('checkbox'),
+        ).not.toBeChecked();
+
+        expect(mocks.cancel).not.toHaveBeenCalled();
+
+        await user.click(
+            screen.getByRole('checkbox'),
+        );
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('checkbox'),
+        ).toBeChecked();
+
+        expect(
+            screen.getByLabelText('Cancellation reason'),
+        ).toHaveValue('Test refund');
+
+        expect(mocks.cancel).not.toHaveBeenCalled();
+    });
+
+
+    it('confirms an outgoing remittance in Dari without changing the request payload', async () => {
+
+        mocks.confirm.mockResolvedValue({
+            ...detail,
+            direction: 'outgoing',
+            status: 'paid',
+        });
+
+        render(
+            <RemittanceActions
+                darkMode={false}
+                detail={{ ...detail, direction: 'outgoing' }}
+            />,
+        );
+
+        const user = userEvent.setup();
+
+        await user.type(
+            screen.getByLabelText('Partner confirmation'),
+            'Partner confirms payment',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByLabelText('تأییدیه صراف همکار'),
+        ).toHaveValue('Partner confirms payment');
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'تأیید پرداخت',
+            }),
+        );
+
+        expect(
+            await screen.findByText(
+                'حواله با موفقیت پرداخت شد.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(mocks.confirm).toHaveBeenCalledTimes(1);
+
+        expect(mocks.confirm).toHaveBeenCalledWith({
+            id: 1,
+            data: {
+                confirmation: 'Partner confirms payment',
+            },
+        });
+
+        expect(loadPendingRemittance(1)).toBeNull();
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText(
+                'Remittance paid successfully.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(mocks.confirm).toHaveBeenCalledTimes(1);
+    });
+
+
+    it('preserves unresolved operation locks in both languages', async () => {
+
+        savePendingRemittance(1, {
+            action: 'confirm',
+            remittanceId: 1,
+        });
+
+        render(
+            <RemittanceActions
+                darkMode={false}
+                detail={{ ...detail, direction: 'outgoing' }}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Confirm payout',
+            }),
+        ).toBeDisabled();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText(
+                'یک عملیات نیاز به بررسی دارد. قبل از ادامه، بخش بازیابی بالا را بررسی کنید.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'تأیید پرداخت',
+            }),
+        ).toBeDisabled();
+
+        expect(loadPendingRemittance(1)).toEqual({
+            action: 'confirm',
+            remittanceId: 1,
+        });
+
+        expect(mocks.confirm).not.toHaveBeenCalled();
+        expect(mocks.payout).not.toHaveBeenCalled();
+        expect(mocks.cancel).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Confirm payout',
+            }),
+        ).toBeDisabled();
+    });
+
+
+
     it('hides financial operations from cashiers', () => {
 
         setRole('cashier');
