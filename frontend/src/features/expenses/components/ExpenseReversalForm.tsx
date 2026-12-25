@@ -7,6 +7,10 @@ import {
 
 import type { FormEvent } from 'react';
 
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { expenseFinancialErrorKeys } from '../../../i18n/expenseFinancialResources';
+import { expenseReversalErrorKeys } from '../../../i18n/expenseReversalResources';
+
 import { isAxiosError } from 'axios';
 
 import { useAuth } from '../../../hooks/useAuth';
@@ -132,6 +136,37 @@ function ReversalContent({
     darkMode: boolean;
 }) {
 
+    const {
+        t,
+        language,
+        direction,
+        date,
+        errorText,
+    } = useExchangeLocalization();
+
+    function localizedError(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                expenseReversalErrorKeys,
+                message,
+            )
+        ) {
+            return t(expenseReversalErrorKeys[message]);
+        }
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                expenseFinancialErrorKeys,
+                message,
+            )
+        ) {
+            return t(expenseFinancialErrorKeys[message]);
+        }
+
+        return errorText(message);
+    }
+
     const [expanded, setExpanded] =
         useState(false);
 
@@ -148,7 +183,10 @@ function ReversalContent({
         useState('');
 
     const [message, setMessage] =
-        useState('');
+        useState<{
+            id: number;
+            journal: string;
+        } | null>(null);
 
     const [originalPayload, setOriginalPayload] =
         useState<ExpenseTransactionReverse | null>(null);
@@ -342,7 +380,7 @@ function ReversalContent({
 
         setError('');
 
-        setMessage('');
+        setMessage(null);
     }
 
 
@@ -361,7 +399,7 @@ function ReversalContent({
 
         setError('');
 
-        setMessage('');
+        setMessage(null);
 
         let saved = false;
 
@@ -443,14 +481,10 @@ function ReversalContent({
 
             setExpanded(false);
 
-            setMessage(
-
-                `Transaction reversed successfully. ` +
-
-                `Reversal #${result.id}. ` +
-
-                `Journal: ${result.journal_number}`,
-            );
+            setMessage({
+                id: result.id,
+                journal: result.journal_number,
+            });
 
         } catch (err) {
 
@@ -551,14 +585,11 @@ function ReversalContent({
             }
 
             const confirmed = window.confirm(
-
-                `Reverse transaction #${transaction.id} ` +
-
-                `for ${transaction.amount} ` +
-
-                `${transaction.currency_code}? ` +
-
-                'The original record will be preserved.',
+                t('expense.reversal.confirm', {
+                    id: transaction.id,
+                    amount: transaction.amount,
+                    currency: transaction.currency_code,
+                }),
             );
 
             if (!confirmed) {
@@ -589,16 +620,19 @@ function ReversalContent({
 
     return (
 
-        <section className="space-y-4 rounded-xl border border-slate-500/30 p-4">
+        <section dir={direction} className="space-y-4 rounded-xl border border-slate-500/30 p-4">
 
             <h3 className="font-bold">
-                Transaction Reversal
+                {t('expense.reversal.title')}
             </h3>
 
             {message && (
 
                 <p role="status" className="text-emerald-500">
-                    {message}
+                    {t('expense.reversal.success', {
+                        id: message.id,
+                        journal: message.journal,
+                    })}
                 </p>
 
             )}
@@ -606,7 +640,7 @@ function ReversalContent({
             {error && (
 
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {localizedError(error)}
                 </p>
 
             )}
@@ -615,9 +649,9 @@ function ReversalContent({
 
                 <p>
 
-                    This transaction has already been reversed.
-
-                    {' '}Reversal #{transaction.reversal_transaction_id}.
+                    {t('expense.reversal.alreadyReversed', {
+                        id: transaction.reversal_transaction_id,
+                    })}
 
                 </p>
 
@@ -629,10 +663,7 @@ function ReversalContent({
 
                     <p className="text-amber-500">
 
-                        A financial transaction requires verification.
-
-                        Use Verify Transaction in the Income and
-                        Expense Operations section above.
+                        {t('expense.reversal.recoveryRequired')}
 
                     </p>
 
@@ -646,7 +677,7 @@ function ReversalContent({
                             onClick={() => {
 
                                 if (window.confirm(
-                                    'Retry the original reversal with the same reference?',
+                                    t('expense.reversal.retryConfirm'),
                                 )) {
 
                                     void send(
@@ -656,7 +687,7 @@ function ReversalContent({
                                 }
                             }}
                         >
-                            Retry Original Reversal
+                            {t('expense.reversal.retry')}
                         </button>
 
                     )}
@@ -673,7 +704,7 @@ function ReversalContent({
                     disabled={disabled}
                     onClick={openForm}
                 >
-                    Reverse Transaction
+                    {t('expense.reversal.reverse')}
                 </button>
 
             )}
@@ -694,41 +725,50 @@ function ReversalContent({
 
                             <h4 className="font-bold">
 
-                                Reverse transaction #{transaction.id}
+                                {t('expense.reversal.reverseTitle', { id: transaction.id })}
 
                             </h4>
 
                             <p>
 
-                                Original operation: {transaction.operation}
+                                {t('expense.reversal.originalOperation', {
+                                    operation: t(
+                                        'expense.categories.' + transaction.operation,
+                                        { defaultValue: transaction.operation },
+                                    ),
+                                })}
 
                             </p>
 
                             <p>
 
-                                Category: {transaction.category_name_en}
+                                {t('expense.reversal.category', {
+                                    category:
+                                        language === 'fa' && transaction.category_name_fa
+                                            ? transaction.category_name_fa
+                                            : transaction.category_name_en,
+                                })}
 
                             </p>
 
                             <p>
 
-                                Original journal: {transaction.journal_number}
+                                {t('expense.reversal.originalJournal', { journal: transaction.journal_number })}
 
                             </p>
 
                             <p className="text-lg font-bold">
 
-                                Amount: {formatMoney(transaction.amount)}
-
-                                {' '}{transaction.currency_code}
+                                {t('expense.reversal.amount', {
+                                    amount: formatMoney(transaction.amount),
+                                    currency: transaction.currency_code,
+                                })}
 
                             </p>
 
                             <p className="text-sm opacity-70">
 
-                                The original record will be preserved.
-                                A separate reversing transaction
-                                will be recorded.
+                                {t('expense.reversal.preserveOriginal')}
 
                             </p>
 
@@ -736,7 +776,7 @@ function ReversalContent({
 
                         <label className="block space-y-1">
 
-                            <span>Open cash session</span>
+                            <span>{t('expense.financial.cashSession')}</span>
 
                             <select
                                 className={inputClass}
@@ -750,7 +790,7 @@ function ReversalContent({
                             >
 
                                 <option value="">
-                                    Select cash session
+                                    {t('expense.financial.selectSession')}
                                 </option>
 
                                 {eligibleSessions.map(session => (
@@ -759,7 +799,7 @@ function ReversalContent({
                                         key={session.id}
                                         value={session.id}
                                     >
-                                        {session.register_code} - {session.business_date}
+                                        {session.register_code} - {date(session.business_date)}
                                     </option>
 
                                 ))}
@@ -774,8 +814,7 @@ function ReversalContent({
 
                             <p className="text-amber-500">
 
-                                No current open cash session
-                                supports this currency.
+                                {t('expense.reversal.noSessions')}
 
                             </p>
 
@@ -787,7 +826,7 @@ function ReversalContent({
 
                             <p className="text-amber-500">
 
-                                Record the opening cash count first.
+                                {t('expense.financial.openingRequired')}
 
                             </p>
 
@@ -797,8 +836,7 @@ function ReversalContent({
 
                             <p className="text-amber-500">
 
-                                A closing cash count has already
-                                been recorded.
+                                {t('expense.reversal.closingRecorded')}
 
                             </p>
 
@@ -808,8 +846,7 @@ function ReversalContent({
 
                             <p role="alert" className="text-red-500">
 
-                                Required financial information
-                                could not be loaded.
+                                {t('expense.reversal.queryFailed')}
 
                             </p>
 
@@ -819,11 +856,11 @@ function ReversalContent({
 
                             <p className="text-sm opacity-70">
 
-                                Available register cash
+                                {t('expense.financial.availableCash')}
 
                             </p>
 
-                            <p className="mt-2 text-xl font-bold">
+                            <p dir="ltr" className="mt-2 text-xl font-bold">
 
                                 {balance.data
                                     ? formatMoney(balance.data.balance)
@@ -837,7 +874,7 @@ function ReversalContent({
 
                         <label className="block space-y-1">
 
-                            <span>Reversal reason</span>
+                            <span>{t('expense.reversal.reason')}</span>
 
                             <textarea
                                 className={inputClass}
@@ -856,10 +893,9 @@ function ReversalContent({
 
                         <p className="rounded-lg border border-slate-500/30 p-3 text-sm">
 
-                            {cashOut ? 'Cash out' : 'Cash in'}
+                            {cashOut ? t('expense.reversal.cashOut') : t('expense.reversal.cashIn')}
 
-                            {' '}- A reversing accounting journal
-                            will be created automatically.
+                            {' '}{t('expense.reversal.automaticJournal')}
 
                         </p>
 
@@ -871,8 +907,8 @@ function ReversalContent({
                                 disabled={!ready}
                             >
                                 {busy
-                                    ? 'Reversing...'
-                                    : 'Confirm Reversal'}
+                                    ? t('expense.reversal.reversing')
+                                    : t('expense.reversal.confirmReversal')}
                             </button>
 
                             <button
@@ -883,7 +919,7 @@ function ReversalContent({
                                     setExpanded(false)
                                 }
                             >
-                                Cancel
+                                {t('expense.reversal.cancel')}
                             </button>
 
                         </div>

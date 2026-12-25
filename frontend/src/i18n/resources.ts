@@ -1,3 +1,4 @@
+import { expenseReversalResources } from './expenseReversalResources';
 import { expenseFinancialResources } from './expenseFinancialResources';
 import { expenseCategoryResources } from './expenseCategoryResources';
 import { customerHistoryResources } from './customerHistoryResources';
@@ -28,6 +29,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...expenseReversalResources.en,
             ...expenseFinancialResources.en,
             ...expenseCategoryResources.en,
             ...customerHistoryResources.en,
@@ -96,6 +98,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...expenseReversalResources.fa,
             ...expenseFinancialResources.fa,
             ...expenseCategoryResources.fa,
             ...customerHistoryResources.fa,
