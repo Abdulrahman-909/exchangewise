@@ -1,5 +1,6 @@
-﻿import { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import type { FormEvent } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import {
     ClipboardCheck,
@@ -28,7 +29,23 @@ import {
 
 import type {
     CashCountType,
+    DifferenceStatus,
 } from '../../../types/treasury';
+
+
+type CountSuccess =
+    | {
+        kind: 'count';
+        id: number;
+        difference: string;
+        currency: string;
+        status: DifferenceStatus;
+    }
+    | {
+        kind: 'closure';
+        id: number;
+        code: string;
+    };
 
 
 interface Props {
@@ -69,6 +86,36 @@ export default function CashCountManagement({
     darkMode,
 }: Props) {
 
+    const {
+        t,
+        direction,
+        date,
+        errorText,
+    } = useExchangeLocalization();
+
+
+    function localizedError(message: string): string {
+
+        if (message === 'Enter a valid non-negative cash amount.') {
+            return t('treasury.count.invalidAmount');
+        }
+
+        if (message === 'Amount exceeds the supported limit.') {
+            return t('treasury.count.limit');
+        }
+
+        const precision = /^This currency supports (\d+) decimal places\.$/.exec(message);
+
+        if (precision) {
+            return t('treasury.count.precision', {
+                places: precision[1],
+            });
+        }
+
+        return errorText(message);
+    }
+
+
     const permissions = useTreasuryPermissions();
 
     const sessions = useCashSessions({
@@ -93,7 +140,7 @@ export default function CashCountManagement({
         useState(false);
 
     const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
+    const [success, setSuccess] = useState<CountSuccess | null>(null);
 
     const submissionLock = useRef(false);
 
@@ -246,7 +293,7 @@ export default function CashCountManagement({
         setReason('');
         setConfirmClose(false);
         setError('');
-        setSuccess('');
+        setSuccess(null);
     }
 
 
@@ -272,7 +319,7 @@ export default function CashCountManagement({
         submissionLock.current = true;
 
         setError('');
-        setSuccess('');
+        setSuccess(null);
         setConfirmClose(false);
 
         try {
@@ -297,11 +344,13 @@ export default function CashCountManagement({
             setAmount('');
             setNotes('');
 
-            setSuccess(
-                `Cash count #${result.id} recorded. ` +
-                `Difference: ${formatMoney(result.difference)} ` +
-                `${result.currency} (${result.difference_status}).`
-            );
+            setSuccess({
+                kind: 'count',
+                id: result.id,
+                difference: result.difference,
+                currency: result.currency,
+                status: result.difference_status,
+            });
 
         } catch (error) {
 
@@ -333,7 +382,7 @@ export default function CashCountManagement({
         submissionLock.current = true;
 
         setError('');
-        setSuccess('');
+        setSuccess(null);
 
         try {
 
@@ -348,10 +397,11 @@ export default function CashCountManagement({
             setSessionId('');
             resetForm();
 
-            setSuccess(
-                `Session #${result.id} for ` +
-                `${result.register_code} closed successfully.`
-            );
+            setSuccess({
+                kind: 'closure',
+                id: result.id,
+                code: result.register_code,
+            });
 
         } catch (error) {
 
@@ -373,6 +423,7 @@ export default function CashCountManagement({
     return (
 
         <section
+            dir={direction}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
@@ -388,11 +439,11 @@ export default function CashCountManagement({
                     <div>
 
                         <h2 className="text-lg font-bold">
-                            Cash Counts and Session Closing
+                            {t('treasury.count.title')}
                         </h2>
 
                         <p className={`mt-1 text-sm ${mutedClass}`}>
-                            Reconcile physical cash with ledger balances.
+                            {t('treasury.count.description')}
                         </p>
 
                     </div>
@@ -406,7 +457,7 @@ export default function CashCountManagement({
                     className={buttonClass}
                 >
                     <RefreshCw size={16} />
-                    Refresh
+                    {t('treasury.count.refresh')}
                 </button>
 
             </div>
@@ -418,7 +469,7 @@ export default function CashCountManagement({
                     role="alert"
                     className="rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
                 >
-                    {error}
+                    {localizedError(error)}
                 </p>
 
             )}
@@ -430,7 +481,19 @@ export default function CashCountManagement({
                     role="status"
                     className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-600"
                 >
-                    {success}
+                    {success.kind === 'count'
+                        ? t('treasury.count.countSuccess', {
+                            id: success.id,
+                            difference: formatMoney(success.difference),
+                            currency: success.currency,
+                            status: t(
+                                'treasury.count.difference.' + success.status
+                            ),
+                        })
+                        : t('treasury.count.closeSuccess', {
+                            id: success.id,
+                            code: success.code,
+                        })}
                 </p>
 
             )}
@@ -438,7 +501,7 @@ export default function CashCountManagement({
 
             <label className="block space-y-1 text-sm">
 
-                <span>Select cash session</span>
+                <span>{t('treasury.count.session')}</span>
 
                 <select
                     value={sessionId}
@@ -452,7 +515,7 @@ export default function CashCountManagement({
                 >
 
                     <option value="">
-                        Select open session
+                        {t('treasury.count.openSession')}
                     </option>
 
                     {(sessions.data ?? []).map(session => (
@@ -462,7 +525,7 @@ export default function CashCountManagement({
                             value={session.id}
                         >
                             {session.register_code}
-                            {' - '}{session.business_date}
+                            {' - '}{date(session.business_date)}
                         </option>
 
                     ))}
@@ -478,8 +541,7 @@ export default function CashCountManagement({
               balance.isError) && (
 
                 <p role="alert" className="text-sm text-red-500">
-                    Financial data could not be loaded.
-                    Refresh before continuing.
+                    {t('treasury.count.loadError')}
                 </p>
 
             )}
@@ -488,7 +550,7 @@ export default function CashCountManagement({
             {selectedSession && !ready && (
 
                 <p className={`text-sm ${mutedClass}`}>
-                    Waiting for session information...
+                    {t('treasury.count.waiting')}
                 </p>
 
             )}
@@ -501,7 +563,7 @@ export default function CashCountManagement({
                     <div className="overflow-x-auto">
 
                         <h3 className="mb-3 font-semibold">
-                            Count Completion
+                            {t('treasury.count.completion')}
                         </h3>
 
                         <table className="w-full whitespace-nowrap text-sm">
@@ -511,10 +573,10 @@ export default function CashCountManagement({
                                 <tr>
 
                                     {[
-                                        'Currency',
-                                        'Ledger account',
-                                        'Opening count',
-                                        'Closing count',
+                                        'treasury.count.currency',
+                                        'treasury.count.ledger',
+                                        'treasury.count.opening',
+                                        'treasury.count.closing',
                                     ].map(label => (
 
                                         <th
@@ -522,7 +584,7 @@ export default function CashCountManagement({
                                             scope="col"
                                             className="p-3 text-start"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -563,8 +625,8 @@ export default function CashCountManagement({
                                                     count.register_account_id === account.id &&
                                                     count.count_type === type
                                                 )
-                                                    ? 'Recorded'
-                                                    : 'Pending'}
+                                                    ? t('treasury.count.recorded')
+                                                    : t('treasury.count.pending')}
 
                                             </td>
 
@@ -589,7 +651,7 @@ export default function CashCountManagement({
                         >
 
                             <h3 className="font-semibold">
-                                Record Physical Cash Count
+                                {t('treasury.count.recordTitle')}
                             </h3>
 
                             <fieldset
@@ -599,7 +661,7 @@ export default function CashCountManagement({
 
                                 <label className="space-y-1 text-sm">
 
-                                    <span>Count type</span>
+                                    <span>{t('treasury.count.countType')}</span>
 
                                     <select
                                         value={countType}
@@ -615,11 +677,11 @@ export default function CashCountManagement({
                                     >
 
                                         <option value="opening">
-                                            Opening count
+                                            {t('treasury.count.opening')}
                                         </option>
 
                                         <option value="closing">
-                                            Closing count
+                                            {t('treasury.count.closing')}
                                         </option>
 
                                     </select>
@@ -629,7 +691,7 @@ export default function CashCountManagement({
 
                                 <label className="space-y-1 text-sm">
 
-                                    <span>Currency account</span>
+                                    <span>{t('treasury.count.account')}</span>
 
                                     <select
                                         required
@@ -644,7 +706,7 @@ export default function CashCountManagement({
                                     >
 
                                         <option value="">
-                                            Select currency account
+                                            {t('treasury.count.selectAccount')}
                                         </option>
 
                                         {eligibleAccounts.map(account => (
@@ -666,7 +728,7 @@ export default function CashCountManagement({
 
                                 <label className="space-y-1 text-sm">
 
-                                    <span>Physical cash amount</span>
+                                    <span>{t('treasury.count.amount')}</span>
 
                                     <input
                                         required
@@ -687,10 +749,10 @@ export default function CashCountManagement({
                                 <div className={`rounded-lg border p-3 ${panelClass}`}>
 
                                     <p className={`text-xs ${mutedClass}`}>
-                                        Expected ledger amount
+                                        {t('treasury.count.expectedAmount')}
                                     </p>
 
-                                    <p className="mt-2 break-all text-xl font-bold">
+                                    <p dir="ltr" className="mt-2 break-all text-xl font-bold">
 
                                         {balance.isSuccess &&
                                          !balance.isError
@@ -708,7 +770,7 @@ export default function CashCountManagement({
 
                                 <label className="space-y-1 text-sm md:col-span-2">
 
-                                    <span>Count notes</span>
+                                    <span>{t('treasury.count.notes')}</span>
 
                                     <textarea
                                         rows={2}
@@ -728,7 +790,7 @@ export default function CashCountManagement({
                             {eligibleAccounts.length === 0 && (
 
                                 <p className={`text-sm ${mutedClass}`}>
-                                    No accounts are eligible for this count type.
+                                    {t('treasury.count.noEligible')}
                                 </p>
 
                             )}
@@ -749,8 +811,8 @@ export default function CashCountManagement({
                                 <ClipboardCheck size={16} />
 
                                 {busy
-                                    ? 'Processing...'
-                                    : 'Record Cash Count'}
+                                    ? t('treasury.count.processing')
+                                    : t('treasury.count.record')}
 
                             </button>
 
@@ -762,7 +824,7 @@ export default function CashCountManagement({
                     <div className="overflow-x-auto">
 
                         <h3 className="mb-3 font-semibold">
-                            Recorded Cash Counts
+                            {t('treasury.count.recordedTitle')}
                         </h3>
 
                         <table className="w-full whitespace-nowrap text-sm">
@@ -772,13 +834,13 @@ export default function CashCountManagement({
                                 <tr>
 
                                     {[
-                                        'Currency',
-                                        'Type',
-                                        'Expected',
-                                        'Counted',
-                                        'Difference',
-                                        'Status',
-                                        'Counted by',
+                                        'treasury.count.currency',
+                                        'treasury.count.type',
+                                        'treasury.count.expected',
+                                        'treasury.count.counted',
+                                        'treasury.count.difference',
+                                        'treasury.count.status',
+                                        'treasury.count.countedBy',
                                     ].map(label => (
 
                                         <th
@@ -786,7 +848,7 @@ export default function CashCountManagement({
                                             scope="col"
                                             className="p-3 text-start"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -813,18 +875,18 @@ export default function CashCountManagement({
                                         </td>
 
                                         <td className="p-3">
-                                            {count.count_type}
+                                            {t('treasury.count.' + count.count_type)}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {formatMoney(count.expected_amount)}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {formatMoney(count.counted_amount)}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {formatMoney(count.difference)}
                                         </td>
 
@@ -833,7 +895,7 @@ export default function CashCountManagement({
                                                 ? 'text-emerald-600'
                                                 : 'text-amber-600'
                                         }`}>
-                                            {count.difference_status}
+                                            {t('treasury.count.difference.' + count.difference_status)}
                                         </td>
 
                                         <td className="p-3">
@@ -851,7 +913,7 @@ export default function CashCountManagement({
                         {countList.length === 0 && (
 
                             <p className={`p-3 text-sm ${mutedClass}`}>
-                                No cash counts recorded.
+                                {t('treasury.count.noCounts')}
                             </p>
 
                         )}
@@ -871,7 +933,7 @@ export default function CashCountManagement({
                                 <Lock size={20} />
 
                                 <h3 className="font-semibold">
-                                    Close Cash Session
+                                    {t('treasury.count.close')}
                                 </h3>
 
                             </div>
@@ -880,8 +942,7 @@ export default function CashCountManagement({
                             {!allCountsComplete && (
 
                                 <p className="text-sm text-amber-600">
-                                    All required opening and closing
-                                    counts must be completed first.
+                                    {t('treasury.count.requiredCounts')}
                                 </p>
 
                             )}
@@ -892,16 +953,16 @@ export default function CashCountManagement({
                                 <div className="space-y-3">
 
                                     <p className="text-sm text-amber-600">
-                                        {discrepancies.length} cash count(s)
-                                        contain discrepancies.
-                                        Management approval is required.
+                                        {t('treasury.count.discrepancies', {
+                                            count: discrepancies.length,
+                                        })}
                                     </p>
 
                                     {permissions.canApproveDiscrepancy ? (
 
                                         <label className="block space-y-1 text-sm">
 
-                                            <span>Discrepancy explanation</span>
+                                            <span>{t('treasury.count.reason')}</span>
 
                                             <textarea
                                                 required
@@ -922,8 +983,7 @@ export default function CashCountManagement({
                                     ) : (
 
                                         <p className={`text-sm ${mutedClass}`}>
-                                            An owner or manager must
-                                            review and close this session.
+                                            {t('treasury.count.manager')}
                                         </p>
 
                                     )}
@@ -947,8 +1007,7 @@ export default function CashCountManagement({
                                     />
 
                                     <span>
-                                        I have reviewed the cash counts
-                                        and confirm permanent session closure.
+                                        {t('treasury.count.confirmation')}
                                     </span>
 
                                 </label>
@@ -969,8 +1028,8 @@ export default function CashCountManagement({
                                 <Lock size={16} />
 
                                 {closeSession.isPending
-                                    ? 'Closing...'
-                                    : 'Close Cash Session'}
+                                    ? t('treasury.count.closingNow')
+                                    : t('treasury.count.close')}
 
                             </button>
 
