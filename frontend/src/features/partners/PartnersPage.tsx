@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
+import { useExchangeLocalization } from '../../i18n/useExchangeLocalization';
 import { useOutletContext } from 'react-router-dom';
 import { UsersRound } from 'lucide-react';
 
@@ -21,6 +22,8 @@ interface LayoutContext {
 
 export default function PartnersPage() {
 
+    const { t } = useExchangeLocalization();
+
     const { darkMode } =
         useOutletContext<LayoutContext>();
 
@@ -31,7 +34,7 @@ export default function PartnersPage() {
 
         return (
             <p role="alert">
-                You do not have permission to view partners.
+                {t('partner.management.denied')}
             </p>
         );
     }
@@ -50,6 +53,8 @@ function PartnersContent({
     darkMode: boolean;
 }) {
 
+    const { t, direction, errorText } = useExchangeLocalization();
+
     const [selectedId, setSelectedId] = useState(0);
 
     const partner = usePartner(selectedId);
@@ -63,7 +68,7 @@ function PartnersContent({
         : 'text-slate-500';
 
     return (
-        <div className="space-y-6">
+        <div dir={direction} className="space-y-6">
 
             <section
                 className={`rounded-2xl border p-6 ${panelClass}`}
@@ -76,12 +81,11 @@ function PartnersContent({
 
                     <div>
                         <h1 className="text-2xl font-bold">
-                            Partner Management
+                            {t('partner.management.title')}
                         </h1>
 
                         <p className={`mt-2 ${mutedClass}`}>
-                            Manage exchange partners, currency accounts,
-                            balances and account statements.
+                            {t('partner.management.description')}
                         </p>
                     </div>
 
@@ -104,12 +108,12 @@ function PartnersContent({
                 >
 
                     {partner.isPending && (
-                        <p>Loading selected partner...</p>
+                        <p>{t('partner.management.loadingSelected')}</p>
                     )}
 
                     {partner.isError && (
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(partner.error)}
+                            {errorText(getApiErrorMessage(partner.error))}
                         </p>
                     )}
 
@@ -129,8 +133,7 @@ function PartnersContent({
                     className={`rounded-2xl border p-6 ${panelClass}`}
                 >
                     <p className={mutedClass}>
-                        Select a partner to view currency accounts,
-                        balances and statements.
+                        {t('partner.management.selectPartner')}
                     </p>
                 </section>
             )}
