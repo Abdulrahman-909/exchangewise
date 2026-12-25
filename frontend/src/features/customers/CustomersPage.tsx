@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useExchangeLocalization } from '../../i18n/useExchangeLocalization';
 import { useOutletContext } from 'react-router-dom';
 import { UsersRound } from 'lucide-react';
 
@@ -21,6 +22,8 @@ interface LayoutContext {
 
 export default function CustomersPage() {
 
+    const { t } = useExchangeLocalization();
+
     const { darkMode } =
         useOutletContext<LayoutContext>();
 
@@ -31,7 +34,7 @@ export default function CustomersPage() {
 
         return (
             <p role="alert">
-                You do not have permission to view customers.
+                {t('customer.management.denied')}
             </p>
         );
     }
@@ -50,6 +53,8 @@ function CustomersContent({
     darkMode: boolean;
 }) {
 
+    const { t, direction, errorText } = useExchangeLocalization();
+
     const [selectedId, setSelectedId] = useState(0);
 
     const customer = useCustomer(selectedId);
@@ -63,7 +68,7 @@ function CustomersContent({
         : 'text-slate-500';
 
     return (
-        <div className="space-y-6">
+        <div dir={direction} className="space-y-6">
 
             <section
                 className={`rounded-2xl border p-6 ${panelClass}`}
@@ -76,12 +81,11 @@ function CustomersContent({
 
                     <div>
                         <h1 className="text-2xl font-bold">
-                            Customer Management
+                            {t('customer.management.title')}
                         </h1>
 
                         <p className={`mt-2 ${mutedClass}`}>
-                            Manage customers, multi-currency accounts,
-                            balances and account statements.
+                            {t('customer.management.description')}
                         </p>
                     </div>
 
@@ -104,12 +108,12 @@ function CustomersContent({
                 >
 
                     {customer.isPending && (
-                        <p>Loading selected customer...</p>
+                        <p>{t('customer.management.loadingSelected')}</p>
                     )}
 
                     {customer.isError && (
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(customer.error)}
+                            {errorText(getApiErrorMessage(customer.error))}
                         </p>
                     )}
 
@@ -129,8 +133,7 @@ function CustomersContent({
                     className={`rounded-2xl border p-6 ${panelClass}`}
                 >
                     <p className={mutedClass}>
-                        Select a customer to view currency accounts,
-                        balances and statements.
+                        {t('customer.management.selectCustomer')}
                     </p>
                 </section>
             )}
