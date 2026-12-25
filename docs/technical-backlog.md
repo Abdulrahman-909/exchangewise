@@ -826,3 +826,56 @@ Status: Implemented and validated.
 - Review HTTPS and secure cookie settings before production deployment.
 - Address frontend bundle size through route-level code splitting.
 - Complete production backup, recovery and deployment validation.
+
+## M13 - System Settings
+
+Status: Implemented and validated.
+
+### Implemented functionality
+
+- Singleton system configuration with database constraints.
+- English and Dari business names.
+- Business address and contact information.
+- Configurable receipt footer.
+- Optional default currency preference.
+- Owner-only configuration management.
+- Atomic configuration updates.
+- Database-level concurrent update protection.
+- Revision-based optimistic concurrency control.
+- Last-modified user and timestamp tracking.
+- Strict JSON validation and CSRF-protected REST API.
+- Decimal revision strings to preserve integer precision.
+- Paginated active currency selection.
+- Unsaved changes detection.
+- Confirmation before discarding or reloading edits.
+- Conflict recovery and duplicate submission protection.
+- Light and dark mode compatibility.
+
+### Validation
+
+- Model tests: 20 passed.
+- Configuration service tests: 34 passed.
+- REST API tests: 35 passed.
+- Frontend settings tests: 32 passed.
+- Total new M13 tests: 121.
+- Full backend regression suite: 2,097 tests passed.
+- Full frontend regression suite: 479 tests passed.
+- Total automated tests: 2,576 passed.
+- Django system checks passed.
+- Migration consistency checks passed.
+- Production build and ESLint passed.
+- Manual Settings interface testing completed.
+
+### Technical backlog
+
+- Integrate saved business identity and receipt footer into receipt templates.
+- Integrate default currency preferences into relevant transaction forms.
+- Add internal route-navigation protection for unsaved settings changes.
+- Consider dedicated configuration change audit history.
+- Review inactive default currency handling across future integrations.
+- Complete Dari localization.
+- Implement route-level frontend code splitting.
+- Complete production deployment, backup and recovery verification.
+
+System settings are business preferences and do not modify
+existing financial transactions, accounting balances or ledger records.
