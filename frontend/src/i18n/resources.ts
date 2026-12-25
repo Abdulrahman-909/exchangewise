@@ -1,3 +1,4 @@
+import { customerStatementResources } from './customerStatementResources';
 import { customerBalanceResources } from './customerBalanceResources';
 import { customerFinancialResources } from './customerFinancialResources';
 import { customerAccountResources } from './customerAccountResources';
@@ -24,6 +25,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...customerStatementResources.en,
             ...customerBalanceResources.en,
             ...customerFinancialResources.en,
             ...customerAccountResources.en,
@@ -88,6 +90,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...customerStatementResources.fa,
             ...customerBalanceResources.fa,
             ...customerFinancialResources.fa,
             ...customerAccountResources.fa,
