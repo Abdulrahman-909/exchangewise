@@ -879,3 +879,72 @@ Status: Implemented and validated.
 
 System settings are business preferences and do not modify
 existing financial transactions, accounting balances or ledger records.
+
+## M14 - Dashboard
+
+Status: Implemented and validated.
+
+### Implemented functionality
+
+- Read-only dashboard application.
+- Multi-currency financial aggregation.
+- Treasury ledger balances by currency.
+- Open and closed cash session statistics.
+- Earlier open cash session warnings.
+- Daily exchange activity by currency pair.
+- Buy and sell transaction summaries.
+- Daily remittance registration summaries.
+- Outstanding remittance statistics.
+- Customer receivable and payable balances.
+- Partner receivable and payable balances.
+- Daily revenue, expenses and net profit.
+- Seven-day currency-specific financial trends.
+- Recent treasury, exchange and remittance activity.
+- Secure dashboard REST API.
+- PostgreSQL repeatable-read and read-only snapshots.
+- Server-side module permission enforcement.
+- Session revision protection.
+- Exact monetary decimal serialization.
+- Private and non-cacheable API responses.
+- Protected frontend query hooks.
+- Responsive financial cards and tables.
+- Currency-selectable financial charts.
+- Manual refresh and connection recovery.
+- Light and dark mode compatibility.
+
+### Validation
+
+- Dashboard service tests: 22 passed.
+- Transaction integration tests: 10 passed.
+- REST API tests: 23 passed.
+- Frontend dashboard tests: 31 passed.
+- Total new M14 tests: 86.
+- Full backend regression suite: 2,152 tests passed.
+- Full frontend regression suite: 510 tests passed.
+- Total automated tests: 2,662 passed.
+- Django system checks passed.
+- Migration consistency checks passed.
+- Production build and ESLint passed.
+- Manual dashboard inspection completed.
+
+### Technical backlog
+
+- Complete Dari localization.
+- Improve dashboard accessibility and visual refinement.
+- Consider historical dashboard filtering.
+- Optimize aggregation performance for large datasets.
+- Consider configurable chart periods.
+- Implement route-level frontend code splitting.
+- Complete business identity and receipt integration.
+- Complete production deployment and backup verification.
+
+Dashboard financial amounts remain separated by currency.
+
+Treasury balances represent accounting ledger balances,
+not physical cash counts.
+
+Remittance summaries use current transaction statuses.
+Recent activity is limited to ten records per module.
+
+The dashboard does not create or modify financial
+transactions, accounting records or ledger balances.
