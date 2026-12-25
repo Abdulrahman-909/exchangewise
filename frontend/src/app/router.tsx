@@ -1,3 +1,4 @@
+import DashboardPage from '../features/dashboard/DashboardPage'
 import SettingsPage from '../features/settings/SettingsPage'
 import UsersPage from '../features/users/UsersPage'
 import ReportsPage from '../features/reports/ReportsPage'
@@ -14,7 +15,6 @@ import {
 } from 'react-router-dom'
 
 import MainLayout from '../components/layout/MainLayout'
-import PlaceholderPage from '../components/layout/PlaceholderPage'
 import LoginPage from '../features/auth/LoginPage'
 import ProtectedRoute from '../features/auth/ProtectedRoute'
 
@@ -32,7 +32,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <PlaceholderPage />,
+            element: <DashboardPage />,
           },
           {
             path: 'exchange',
