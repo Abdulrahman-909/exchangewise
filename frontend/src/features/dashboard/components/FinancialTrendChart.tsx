@@ -1,4 +1,6 @@
-﻿import { useState } from 'react';
+import { formatBusinessDate, formatBusinessDateShort, getDariCurrencyName } from '../../../lib/localization';
+
+import { useState } from 'react';
 
 import type {
     DashboardFinancialTrend,
@@ -19,17 +21,17 @@ interface Props {
 const series = [
     {
         key: 'total_revenue',
-        label: 'Revenue',
+        label: 'عواید',
         color: 'bg-emerald-500',
     },
     {
         key: 'total_expenses',
-        label: 'Expenses',
+        label: 'مصارف',
         color: 'bg-amber-500',
     },
     {
         key: 'net_profit',
-        label: 'Net profit',
+        label: 'مفاد خالص',
         color: 'bg-blue-500',
     },
 ] as const;
@@ -105,7 +107,7 @@ export default function FinancialTrendChart({
 
         return (
             <p className="py-8 text-center opacity-70">
-                No financial trend data available.
+                معلومات روند مالی موجود نیست.
             </p>
         );
     }
@@ -123,15 +125,15 @@ export default function FinancialTrendChart({
             <div className="flex flex-wrap items-center justify-between gap-4">
 
                 <p className="text-sm opacity-70">
-                    {report.date_from} to {report.date_to}
+                    {formatBusinessDate(report.date_from)} الی {formatBusinessDate(report.date_to)}
                 </p>
 
                 <label className="flex items-center gap-2 text-sm">
 
-                    Currency
+                    واحد پولی
 
                     <select
-                        aria-label="Financial trend currency"
+                        aria-label="واحد پولی روند مالی"
                         value={selected.currency}
                         onChange={event =>
                             setCurrency(event.target.value)
@@ -145,7 +147,7 @@ export default function FinancialTrendChart({
                                 key={item.currency}
                                 value={item.currency}
                             >
-                                {item.currency} - {item.currency_name}
+                                {item.currency} - {getDariCurrencyName(item.currency, item.currency_name)}
                             </option>
 
                         ))}
@@ -246,7 +248,7 @@ export default function FinancialTrendChart({
                             </div>
 
                             <div className="mt-2 text-center text-xs opacity-70">
-                                {day.date.slice(5)}
+                                {formatBusinessDateShort(day.date)}
                             </div>
 
                         </div>
@@ -260,15 +262,15 @@ export default function FinancialTrendChart({
             <div className="overflow-x-auto">
 
                 <table
-                    aria-label="Daily financial trend values"
-                    className="w-full text-left text-sm"
+                    aria-label="ارقام روزانه روند مالی"
+                    className="w-full text-right text-sm"
                 >
 
                     <thead>
 
                         <tr className="border-b border-slate-500/20">
 
-                            <th className="p-3">Date</th>
+                            <th className="p-3">تاریخ</th>
 
                             {series.map(item => (
 
@@ -295,14 +297,14 @@ export default function FinancialTrendChart({
                             >
 
                                 <td className="whitespace-nowrap p-3">
-                                    {day.date}
+                                    {formatBusinessDate(day.date)}
                                 </td>
 
                                 {series.map(item => (
 
                                     <td
                                         key={item.key}
-                                        className="whitespace-nowrap p-3 text-right tabular-nums"
+                                        dir="ltr" className="whitespace-nowrap p-3 text-right tabular-nums"
                                     >
                                         {formatDashboardMoney(day[item.key])}
                                     </td>

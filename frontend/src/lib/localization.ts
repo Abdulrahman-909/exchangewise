@@ -247,3 +247,59 @@ export function formatLedgerAmount(
         ),
     );
 }
+
+export function getDariCurrencyName(
+    code: string,
+    fallback: string,
+): string {
+
+    const names: Record<string, string> = {
+
+        AFN: 'افغانی',
+
+        USD: 'دالر امریکایی',
+
+        EUR: 'یورو',
+
+        PKR: 'روپیه پاکستانی',
+    };
+
+    return Object.prototype.hasOwnProperty.call(
+        names,
+        code,
+    )
+        ? names[code]
+        : fallback;
+}
+
+
+export function formatBusinessDateShort(
+    value: string,
+): string {
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+
+        return value;
+    }
+
+    const parsed = new Date(
+        `${value}T00:00:00.000Z`,
+    );
+
+    if (
+        Number.isNaN(parsed.getTime())
+        || parsed.toISOString().slice(0, 10) !== value
+    ) {
+
+        return value;
+    }
+
+    return new Intl.DateTimeFormat(
+        dariLocale,
+        {
+            month: 'short',
+            day: 'numeric',
+            timeZone: 'UTC',
+        },
+    ).format(parsed);
+}
