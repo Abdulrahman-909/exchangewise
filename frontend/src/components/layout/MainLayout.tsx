@@ -1,4 +1,4 @@
-import { getModuleLabel } from '../../lib/localization'
+import { useAppLanguage } from '../../i18n'
 import { useEffect, useState } from 'react'
 
 import {
@@ -17,6 +17,7 @@ import { useAuth } from '../../hooks/useAuth'
 export default function MainLayout() {
 
   const { user } = useAuth()
+  const { t, direction } = useAppLanguage()
 
   const [collapsed, setCollapsed] = useState(false)
 
@@ -61,7 +62,9 @@ export default function MainLayout() {
 
 
   const pageTitle =
-    getModuleLabel(activePage)
+    t(`modules.${activePage}`, {
+      defaultValue: t('modules.dashboard'),
+    })
 
 
   function handleNavigate(page: string) {
@@ -74,7 +77,7 @@ export default function MainLayout() {
   return (
 
     <div
-      dir="rtl"
+      dir={direction}
       className={`
         flex min-h-screen
         transition-colors duration-200
