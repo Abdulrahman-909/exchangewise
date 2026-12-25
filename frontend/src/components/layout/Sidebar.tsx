@@ -1,4 +1,4 @@
-
+import { moduleLabels } from '../../lib/localization'
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -30,17 +30,17 @@ interface MenuItem {
 
 
 const menuItems: MenuItem[] = [
-  { id: 'dashboard', label: 'داشبورد', icon: LayoutDashboard },
-  { id: 'exchange', label: 'تبادله اسعار', icon: ArrowLeftRight },
-  { id: 'remittances', label: 'حواله‌ها', icon: Send },
-  { id: 'treasury', label: 'خزانه', icon: Wallet },
-  { id: 'partners', label: 'صرافان همکار', icon: Handshake },
-  { id: 'customers', label: 'مشتریان', icon: Users },
-  { id: 'expenses', label: 'مصارف', icon: Receipt },
-  { id: 'journal', label: 'دفتر روزنامه', icon: BookOpen },
-  { id: 'reports', label: 'گزارشات', icon: ChartColumn },
-  { id: 'users', label: 'کاربران', icon: UserRoundCog },
-  { id: 'settings', label: 'تنظیمات', icon: Settings },
+  { id: 'dashboard', label: moduleLabels.dashboard, icon: LayoutDashboard },
+  { id: 'exchange', label: moduleLabels.exchange, icon: ArrowLeftRight },
+  { id: 'remittances', label: moduleLabels.remittances, icon: Send },
+  { id: 'treasury', label: moduleLabels.treasury, icon: Wallet },
+  { id: 'partners', label: moduleLabels.partners, icon: Handshake },
+  { id: 'customers', label: moduleLabels.customers, icon: Users },
+  { id: 'expenses', label: moduleLabels.expenses, icon: Receipt },
+  { id: 'journal', label: moduleLabels.journal, icon: BookOpen },
+  { id: 'reports', label: moduleLabels.reports, icon: ChartColumn },
+  { id: 'users', label: moduleLabels.users, icon: UserRoundCog },
+  { id: 'settings', label: moduleLabels.settings, icon: Settings },
 ]
 
 

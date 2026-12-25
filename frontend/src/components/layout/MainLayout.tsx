@@ -1,4 +1,4 @@
-
+import { getModuleLabel } from '../../lib/localization'
 import { useEffect, useState } from 'react'
 
 import {
@@ -12,32 +12,6 @@ import Header from './Header'
 
 import { useAuth } from '../../hooks/useAuth'
 
-
-const pageTitles: Record<string, string> = {
-
-  dashboard: 'داشبورد',
-
-  exchange: 'تبادله اسعار',
-
-  remittances: 'حواله‌ها',
-
-  treasury: 'خزانه',
-
-  partners: 'صرافان همکار',
-
-  customers: 'مشتریان',
-
-  expenses: 'مصارف',
-
-  journal: 'دفتر روزنامه',
-
-  reports: 'گزارشات',
-
-  users: 'کاربران',
-
-  settings: 'تنظیمات',
-
-}
 
 
 export default function MainLayout() {
@@ -87,7 +61,7 @@ export default function MainLayout() {
 
 
   const pageTitle =
-    pageTitles[activePage] ?? 'داشبورد'
+    getModuleLabel(activePage)
 
 
   function handleNavigate(page: string) {

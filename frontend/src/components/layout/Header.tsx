@@ -1,4 +1,4 @@
-
+import { roleLabels, formatKabulCalendarDate } from '../../lib/localization'
 import { useState } from 'react'
 
 import {
@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../../hooks/useAuth'
-import type { UserRole } from '../../types/auth'
 import ChangePasswordDialog from '../../features/users/components/ChangePasswordDialog'
 
 
@@ -26,14 +25,6 @@ interface HeaderProps {
   onToggleTheme: () => void
 }
 
-
-const roleLabels: Record<UserRole, string> = {
-  owner: 'مدیر سیستم',
-  manager: 'مدیر اجرایی',
-  accountant: 'محاسب',
-  cashier: 'صندوق‌دار',
-  viewer: 'مشاهده‌کننده',
-}
 
 
 export default function Header({
@@ -52,16 +43,7 @@ export default function Header({
   const [logoutError, setLogoutError] = useState('')
 
 
-  const today = new Intl.DateTimeFormat(
-    'fa-AF-u-ca-persian',
-    {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
-      timeZone: 'Asia/Kabul',
-    },
-  ).format(new Date())
+  const today = formatKabulCalendarDate()
 
 
   const displayName =
