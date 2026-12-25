@@ -1,6 +1,9 @@
-﻿export const resources = {
+import { dashboardResources } from './dashboardResources';
+
+export const resources = {
     en: {
         translation: {
+            ...dashboardResources.en,
             'modules.dashboard': 'Dashboard',
             'modules.exchange': 'Currency Exchange',
             'modules.remittances': 'Remittances',
@@ -43,6 +46,7 @@
 
     fa: {
         translation: {
+            ...dashboardResources.fa,
             'modules.dashboard': 'داشبورد',
             'modules.exchange': 'تبادله اسعار',
             'modules.remittances': 'حواله‌ها',

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { formatBusinessDate, formatKabulDateTime, getDariStatusLabel } from '../../lib/localization';
+import { useLocalizedFormatting } from '../../i18n/useLocalizedFormatting';
 
 import type { ReactNode } from 'react';
 
@@ -60,10 +60,6 @@ function money(
 }
 
 
-function label(value: string): string {
-
-    return getDariStatusLabel(value);
-}
 
 
 function Panel({
@@ -79,6 +75,8 @@ function Panel({
     darkMode: boolean;
     href?: string;
 }) {
+
+    const { t } = useLocalizedFormatting();
 
     const panelClass = darkMode
         ? 'border-slate-700 bg-slate-900'
@@ -110,7 +108,7 @@ function Panel({
                         to={href}
                         className="text-sm font-semibold text-primary hover:underline"
                     >
-                        باز کردن {title}
+                        {t('dashboard.open', { title })}
                     </Link>
 
                 )}
@@ -165,13 +163,15 @@ function DataTable({
     title,
     headers,
     rows,
-    empty = 'هیچ ریکاردی موجود نیست.',
+    empty,
 }: {
     title: string;
     headers: string[];
     rows: ReactNode[][];
     empty?: string;
 }) {
+
+    const { t } = useLocalizedFormatting();
 
     return (
 
@@ -184,7 +184,7 @@ function DataTable({
             {rows.length === 0 ? (
 
                 <p className="rounded-lg border border-dashed border-slate-500/30 p-4 text-sm opacity-70">
-                    {empty}
+                    {empty ?? t('dashboard.empty')}
                 </p>
 
             ) : (
@@ -193,7 +193,7 @@ function DataTable({
 
                     <table
                         aria-label={title}
-                        className="w-full text-right text-sm tabular-nums"
+                        className="w-full text-start text-sm tabular-nums"
                     >
 
                         <thead>
@@ -271,23 +271,25 @@ function TreasurySection({
     darkMode: boolean;
 }) {
 
+    const { t, date, status } = useLocalizedFormatting();
+
     return (
 
         <Panel
-            title="خزانه"
+            title={t('dashboard.treasury')}
             icon={<Wallet size={22} />}
             href="/treasury"
             darkMode={darkMode}
         >
 
             <h3 className="mb-3 text-sm font-semibold">
-                موجودی حساب‌های نقدی خزانه
+                {t('dashboard.cashBalances')}
             </h3>
 
             {data.currencies.length === 0 ? (
 
                 <p className="text-sm opacity-70">
-                    هیچ حساب نقدی خزانه تنظیم نشده است.
+                    {t('dashboard.noCashAccounts')}
                 </p>
 
             ) : (
@@ -300,7 +302,7 @@ function TreasurySection({
                             key={item.currency}
                             name={item.currency}
                             value={formatDashboardMoney(item.balance)}
-                            currency={`${item.account_count} حساب نقدی`}
+                            currency={t('dashboard.accountCount', { count: item.account_count })}
                         />
 
                     ))}
@@ -312,17 +314,17 @@ function TreasurySection({
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
 
                 <Metric
-                    name="جلسات باز صندوق"
+                    name={t('dashboard.openSessions')}
                     value={data.open_session_count}
                 />
 
                 <Metric
-                    name="جلسات باز امروز"
+                    name={t('dashboard.todayOpenSessions')}
                     value={data.today_open_session_count}
                 />
 
                 <Metric
-                    name="جلسات بسته‌شده امروز"
+                    name={t('dashboard.todayClosedSessions')}
                     value={data.today_closed_session_count}
                 />
 
@@ -341,7 +343,7 @@ function TreasurySection({
                     />
 
                     <span className="text-sm">
-                        {data.earlier_open_session_count} جلسه نقدی از تاریخ‌های کاری قبلی هنوز باز است.
+                        {t('dashboard.earlierSessions', { count: data.earlier_open_session_count })}
                     </span>
 
                 </div>
@@ -349,17 +351,17 @@ function TreasurySection({
             )}
 
             <p className="mt-3 text-xs opacity-70">
-                موجودی دفتر حسابداری لزوماً برابر با شمارش فزیکی پول نقد نیست.
+                {t('dashboard.cashDisclaimer')}
             </p>
 
             <DataTable
-                title="آخرین گردش‌های خزانه"
-                headers={['تاریخ', 'نوع', 'مبلغ', 'شماره مرجع']}
+                title={t('dashboard.recentTreasury')}
+                headers={[t('dashboard.date'), t('dashboard.type'), t('dashboard.amount'), t('dashboard.reference')]}
                 rows={data.recent_activity.map(item => [
 
-                    formatBusinessDate(item.transaction_date),
+                    date(item.transaction_date),
 
-                    label(item.transaction_type),
+                    status(item.transaction_type),
 
                     money(item.amount, item.currency__code),
 
@@ -383,10 +385,12 @@ function ExchangeSection({
     darkMode: boolean;
 }) {
 
+    const { t, date, status } = useLocalizedFormatting();
+
     return (
 
         <Panel
-            title="تبادله اسعار"
+            title={t('dashboard.exchange')}
             icon={<ArrowLeftRight size={22} />}
             href="/exchange"
             darkMode={darkMode}
@@ -395,29 +399,29 @@ function ExchangeSection({
             <div className="grid gap-3 sm:grid-cols-3">
 
                 <Metric
-                    name="معاملات امروز"
+                    name={t('dashboard.todayTransactions')}
                     value={data.transaction_count}
                 />
 
                 <Metric
-                    name="معاملات خرید"
+                    name={t('dashboard.buyTransactions')}
                     value={data.buy_count}
                 />
 
                 <Metric
-                    name="معاملات فروش"
+                    name={t('dashboard.sellTransactions')}
                     value={data.sell_count}
                 />
 
             </div>
 
             <DataTable
-                title="جفت اسعار معامله‌شده امروز"
-                headers={['جهت', 'معاملات', 'مبلغ اسعار پایه', 'مبلغ اسعار مقابل']}
-                empty="امروز هیچ معامله اسعار ثبت نشده است."
+                title={t('dashboard.currencyPairs')}
+                headers={[t('dashboard.direction'), t('dashboard.transactions'), t('dashboard.baseAmount'), t('dashboard.quoteAmount')]}
+                empty={t('dashboard.noExchange')}
                 rows={data.currency_pairs.map(item => [
 
-                    label(item.transaction_type),
+                    status(item.transaction_type),
 
                     item.transaction_count,
 
@@ -428,13 +432,13 @@ function ExchangeSection({
             />
 
             <DataTable
-                title="آخرین معاملات اسعار"
-                headers={['تاریخ', 'جهت', 'مبلغ اسعار پایه', 'مبلغ اسعار مقابل']}
+                title={t('dashboard.recentExchange')}
+                headers={[t('dashboard.date'), t('dashboard.direction'), t('dashboard.baseAmount'), t('dashboard.quoteAmount')]}
                 rows={data.recent_activity.map(item => [
 
-                    formatBusinessDate(item.business_date),
+                    date(item.business_date),
 
-                    label(item.transaction_type),
+                    status(item.transaction_type),
 
                     money(item.base_amount, item.base_currency__code),
 
@@ -456,10 +460,12 @@ function RemittanceSection({
     darkMode: boolean;
 }) {
 
+    const { t, date, status } = useLocalizedFormatting();
+
     return (
 
         <Panel
-            title="حواله‌ها"
+            title={t('dashboard.remittances')}
             icon={<Send size={22} />}
             href="/remittances"
             darkMode={darkMode}
@@ -468,26 +474,26 @@ function RemittanceSection({
             <div className="grid gap-3 sm:grid-cols-2">
 
                 <Metric
-                    name="حواله‌های ثبت‌شده امروز"
+                    name={t('dashboard.todayRegistrations')}
                     value={data.daily_registration_count}
                 />
 
                 <Metric
-                    name="حواله‌های در انتظار پرداخت"
+                    name={t('dashboard.outstanding')}
                     value={data.outstanding_count}
                 />
 
             </div>
 
             <DataTable
-                title="حواله‌های امروز بر اساس وضعیت فعلی"
-                headers={['جهت', 'وضعیت', 'تعداد', 'مبلغ اصلی']}
-                empty="امروز هیچ حواله‌ای ثبت نشده است."
+                title={t('dashboard.registrationStatus')}
+                headers={[t('dashboard.direction'), t('dashboard.status'), t('dashboard.count'), t('dashboard.principal')]}
+                empty={t('dashboard.noRegistrations')}
                 rows={data.daily_activity.map(item => [
 
-                    label(item.direction),
+                    status(item.direction),
 
-                    label(item.status),
+                    status(item.status),
 
                     item.remittance_count,
 
@@ -496,12 +502,12 @@ function RemittanceSection({
             />
 
             <DataTable
-                title="حواله‌های در انتظار پرداخت"
-                headers={['جهت', 'تعداد', 'مبلغ اصلی']}
-                empty="هیچ حواله‌ای در انتظار پرداخت نیست."
+                title={t('dashboard.outstanding')}
+                headers={[t('dashboard.direction'), t('dashboard.count'), t('dashboard.principal')]}
+                empty={t('dashboard.noOutstanding')}
                 rows={data.outstanding.map(item => [
 
-                    label(item.direction),
+                    status(item.direction),
 
                     item.remittance_count,
 
@@ -510,17 +516,17 @@ function RemittanceSection({
             />
 
             <DataTable
-                title="آخرین حواله‌های ثبت‌شده"
-                headers={['تاریخ', 'شماره', 'جهت', 'وضعیت', 'مبلغ']}
+                title={t('dashboard.recentRemittances')}
+                headers={[t('dashboard.date'), t('dashboard.number'), t('dashboard.direction'), t('dashboard.status'), t('dashboard.amount')]}
                 rows={data.recent_activity.map(item => [
 
-                    formatBusinessDate(item.business_date),
+                    date(item.business_date),
 
                     item.number,
 
-                    label(item.direction),
+                    status(item.direction),
 
-                    label(item.status),
+                    status(item.status),
 
                     money(item.amount, item.currency__code),
                 ])}
@@ -546,6 +552,8 @@ function CounterpartySection({
     icon: ReactNode;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <Panel
@@ -556,9 +564,9 @@ function CounterpartySection({
         >
 
             <DataTable
-                title="موجودی حساب‌ها به تفکیک اسعار"
-                headers={['واحد پولی', 'مطالبات', 'بدهی‌ها', 'بیلانس خالص']}
-                empty="هیچ حساب طرف معامله تنظیم نشده است."
+                title={t('dashboard.counterpartyBalances')}
+                headers={[t('dashboard.currency'), t('dashboard.receivable'), t('dashboard.payable'), t('dashboard.netBalance')]}
+                empty={t('dashboard.noCounterparties')}
                 rows={data.currencies.map(item => [
 
                     item.currency,
@@ -574,7 +582,7 @@ function CounterpartySection({
             />
 
             <p className="mt-3 text-xs opacity-70">
-                بیلانس خالص = مطالبات منهای بدهی‌ها.
+                {t('dashboard.netBalanceExplanation')}
             </p>
 
         </Panel>
@@ -591,10 +599,12 @@ function FinancialSection({
     darkMode: boolean;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <Panel
-            title="عملکرد مالی روزانه"
+            title={t('dashboard.financialPerformance')}
             icon={<ChartColumn size={22} />}
             href="/reports"
             darkMode={darkMode}
@@ -610,8 +620,8 @@ function FinancialSection({
             >
 
                 {data.is_balanced
-                    ? 'حساب‌های تمام اسعار گزارش‌شده متوازن است.'
-                    : 'توجه: عدم توازن در حساب‌های مالی شناسایی شد.'}
+                    ? t('dashboard.allBalanced')
+                    : t('dashboard.imbalanceWarning')}
 
             </div>
 
@@ -632,14 +642,14 @@ function FinancialSection({
 
                             {!item.currency_is_active && (
                                 <span className="text-xs opacity-70">
-                                    غیرفعال
+                                    {t('status.inactive')}
                                 </span>
                             )}
 
                         </div>
 
                         <p className="mt-4 text-sm opacity-70">
-                            مفاد خالص
+                            {t('dashboard.netProfit')}
                         </p>
 
                         <p className={`my-1 break-words text-xl font-bold tabular-nums ${
@@ -655,14 +665,14 @@ function FinancialSection({
                         <div className="mt-4 space-y-2 border-t border-slate-500/20 pt-3 text-sm">
 
                             <div className="flex flex-wrap justify-between gap-2">
-                                <span className="opacity-70">عواید</span>
+                                <span className="opacity-70">{t('dashboard.revenue')}</span>
                                 <strong>
                                     {formatDashboardMoney(item.total_revenue)}
                                 </strong>
                             </div>
 
                             <div className="flex flex-wrap justify-between gap-2">
-                                <span className="opacity-70">مصارف</span>
+                                <span className="opacity-70">{t('dashboard.expenses')}</span>
                                 <strong>
                                     {formatDashboardMoney(item.total_expenses)}
                                 </strong>
@@ -677,8 +687,8 @@ function FinancialSection({
             </div>
 
             <DataTable
-                title="تطبیق روزانه حساب‌های نقدی"
-                headers={['واحد پولی', 'موجودی افتتاحیه', 'بدهکار', 'بستانکار', 'موجودی نهایی', 'وضعیت']}
+                title={t('dashboard.cashReconciliation')}
+                headers={[t('dashboard.currency'), t('dashboard.opening'), t('dashboard.debit'), t('dashboard.credit'), t('dashboard.closing'), t('dashboard.status')]}
                 rows={data.currencies.map(item => [
 
                     item.currency,
@@ -691,7 +701,7 @@ function FinancialSection({
 
                     formatDashboardMoney(item.closing_cash),
 
-                    item.is_balanced ? 'متوازن' : 'نامتوازن',
+                    item.is_balanced ? t('status.balanced') : t('status.unbalanced'),
                 ])}
             />
 
@@ -710,6 +720,8 @@ function DashboardContent({
     darkMode: boolean;
     role: UserRole;
 }) {
+
+    const { t, date, dateTime } = useLocalizedFormatting();
 
     const sections = data.sections;
 
@@ -758,11 +770,11 @@ function DashboardContent({
             <div className="flex flex-wrap justify-between gap-2 text-sm opacity-70">
 
                 <span>
-                    تاریخ کاری: {formatBusinessDate(data.business_date)}
+                    {t('dashboard.businessDate', { date: date(data.business_date) })}
                 </span>
 
                 <span>
-                    آخرین تازه‌سازی: {formatKabulDateTime(data.generated_at)}
+                    {t('dashboard.updated', { date: dateTime(data.generated_at) })}
                 </span>
 
             </div>
@@ -771,7 +783,7 @@ function DashboardContent({
 
                 <p className="rounded-xl border border-slate-500/30 p-6">
 
-                    حساب کاربری شما اجازه مشاهده معلومات مالی داشبورد را ندارد.
+                    {t('dashboard.noPermission')}
 
                 </p>
 
@@ -794,7 +806,7 @@ function DashboardContent({
             {trend && (
 
                 <Panel
-                    title="روند مالی هفت روز اخیر"
+                    title={t('dashboard.trend')}
                     icon={<ChartColumn size={22} />}
                     darkMode={darkMode}
                 >
@@ -826,7 +838,7 @@ function DashboardContent({
 
                 {customers && (
                     <CounterpartySection
-                        title="مشتریان"
+                        title={t('dashboard.customers')}
                         data={customers}
                         darkMode={darkMode}
                         href="/customers"
@@ -836,7 +848,7 @@ function DashboardContent({
 
                 {partners && (
                     <CounterpartySection
-                        title="صرافان همکار"
+                        title={t('dashboard.partners')}
                         data={partners}
                         darkMode={darkMode}
                         href="/partners"
@@ -853,7 +865,7 @@ function DashboardContent({
 
 
 
-function dashboardErrorMessage(error: unknown): string {
+function dashboardErrorKey(error: unknown): string {
 
     if (axios.isAxiosError(error)) {
 
@@ -861,24 +873,26 @@ function dashboardErrorMessage(error: unknown): string {
 
         if (status === 401 || status === 403) {
 
-            return 'دسترسی مجاز نیست. لطفاً دوباره وارد سیستم شوید.';
+            return 'dashboard.error.permission';
         }
 
         if (status === 503) {
 
-            return 'سرور موقتاً مصروف است. لطفاً دوباره تلاش کنید.';
+            return 'dashboard.error.busy';
         }
 
         if (!error.response) {
 
-            return 'ارتباط با سرور قطع شده است.';
+            return 'dashboard.error.network';
         }
     }
 
-    return 'بارگیری داشبورد انجام نشد. دوباره تلاش کنید.';
+    return 'dashboard.error.generic';
 }
 
 export default function DashboardPage() {
+
+    const { t, direction } = useLocalizedFormatting();
 
     const { darkMode } =
         useOutletContext<LayoutContext>();
@@ -891,7 +905,7 @@ export default function DashboardPage() {
 
         return (
             <p role="alert">
-                دسترسی به داشبورد امکان‌پذیر نیست.
+                {t('dashboard.unavailable')}
             </p>
         );
     }
@@ -903,7 +917,7 @@ export default function DashboardPage() {
     return (
 
         <div
-            dir="rtl"
+            dir={direction}
             className="space-y-5"
         >
 
@@ -918,11 +932,11 @@ export default function DashboardPage() {
                     <div>
 
                         <h1 className="text-2xl font-bold">
-                            داشبورد تجارتی
+                            {t('dashboard.title')}
                         </h1>
 
                         <p className="mt-1 text-sm opacity-70">
-                            وضعیت مالی و فعالیت‌های امروز صرافی.
+                            {t('dashboard.description')}
                         </p>
 
                     </div>
@@ -941,7 +955,7 @@ export default function DashboardPage() {
                         className={query.isFetching ? 'animate-spin' : ''}
                     />
 
-                    {query.isFetching ? 'در حال تازه‌سازی...' : 'تازه‌سازی داشبورد'}
+                    {query.isFetching ? t('dashboard.refreshing') : t('dashboard.refresh')}
 
                 </button>
 
@@ -955,11 +969,11 @@ export default function DashboardPage() {
                 >
 
                     <h2 className="font-semibold">
-                        خطا در بارگیری داشبورد
+                        {t('dashboard.loadError')}
                     </h2>
 
                     <p className="mt-2 text-sm">
-                        {dashboardErrorMessage(query.error)}
+                        {t(dashboardErrorKey(query.error))}
                     </p>
 
                 </div>
@@ -971,7 +985,7 @@ export default function DashboardPage() {
                     className={`rounded-2xl border p-10 text-center ${panelClass}`}
                 >
 
-                    در حال بارگیری داشبورد...
+                    {t('dashboard.loading')}
 
                 </div>
 

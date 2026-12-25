@@ -1,9 +1,12 @@
+import { changeAppLanguage } from '../i18n';
+
 import { formatBusinessDate } from '../lib/localization';
 
 import type { ReactNode } from 'react';
 
 import {
     beforeEach,
+    afterEach,
     describe,
     expect,
     it,
@@ -11,6 +14,8 @@ import {
 } from 'vitest';
 
 import {
+    act,
+    cleanup,
     fireEvent,
     render,
     screen,
@@ -422,6 +427,20 @@ async function waitForDashboard() {
         `تاریخ کاری: ${formatBusinessDate('2026-12-25')}`,
     );
 }
+
+
+beforeEach(async () => {
+
+    await changeAppLanguage('fa');
+});
+
+
+afterEach(async () => {
+
+    cleanup();
+
+    await changeAppLanguage('fa');
+});
 
 
 describe('Dashboard permissions and API integration', () => {
@@ -1011,6 +1030,159 @@ describe('Dashboard permissions and API integration', () => {
             ).toHaveBeenCalledTimes(2);
         });
     });
+
+
+    it('switches dashboard content between languages', async () => {
+
+        renderPage();
+
+        await waitForDashboard();
+
+        const requestCount = mocks.get.mock.calls.length;
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Business Dashboard',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Business date: 2026-12-25'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Treasury',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('link', {
+                name: 'Open Treasury',
+            }),
+        ).toHaveAttribute('href', '/treasury');
+
+        expect(
+            mocks.get,
+        ).toHaveBeenCalledTimes(requestCount);
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+        await waitForDashboard();
+
+        expect(
+            mocks.get,
+        ).toHaveBeenCalledTimes(requestCount);
+    });
+
+
+    it('preserves selected chart currency and monetary values during translation', async () => {
+
+        renderPage();
+
+        await waitForDashboard();
+
+        fireEvent.change(
+            screen.getByRole('combobox'),
+            {
+                target: {
+                    value: 'USD',
+                },
+            },
+        );
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('combobox', {
+                name: 'Financial trend currency',
+            }),
+        ).toHaveValue('USD');
+
+        const table = screen.getByRole('table', {
+            name: 'Daily financial trend data',
+        });
+
+        expect(
+            within(table).getByText('-3.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(table).getAllByRole('row'),
+        ).toHaveLength(8);
+
+        expect(
+            screen.getAllByText('1,004.000000').length,
+        ).toBeGreaterThan(0);
+    });
+
+
+    it('preserves viewer restrictions in English', async () => {
+
+        setUser('viewer');
+
+        renderPage();
+
+        await waitForDashboard();
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText(
+                'Your account does not have access to financial dashboard information.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Treasury',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Daily Financial Performance',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+
+    it('translates dashboard loading errors', async () => {
+
+        mocks.get.mockRejectedValueOnce(
+            new Error('Connection failed.'),
+        );
+
+        renderPage();
+
+        await screen.findByRole('alert');
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Unable to load dashboard. Please try again.',
+        );
+    });
+
 
     it('supports dark mode', async () => {
 
