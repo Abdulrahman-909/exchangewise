@@ -1,3 +1,4 @@
+import { treasuryOverviewResources } from './treasuryOverviewResources';
 import { commissionRuleResources } from './commissionRuleResources';
 import { remittanceActionResources } from './remittanceActionResources';
 import { remittanceRegistrationResources } from './remittanceRegistrationResources';
@@ -10,6 +11,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...treasuryOverviewResources.en,
             ...commissionRuleResources.en,
             ...remittanceActionResources.en,
             ...remittanceRegistrationResources.en,
@@ -60,6 +62,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...treasuryOverviewResources.fa,
             ...commissionRuleResources.fa,
             ...remittanceActionResources.fa,
             ...remittanceRegistrationResources.fa,

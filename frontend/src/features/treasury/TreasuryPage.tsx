@@ -1,3 +1,4 @@
+import { useLocalizedFormatting } from '../../i18n/useLocalizedFormatting';
 import TransactionHistory from './components/TransactionHistory';
 import CashCountManagement from './components/CashCountManagement';
 import CashMovementManagement from './components/CashMovementManagement';
@@ -46,6 +47,13 @@ function formatAmount(value: string): string {
 
 
 export default function TreasuryPage() {
+
+    const {
+        t,
+        language,
+        direction,
+        date,
+    } = useLocalizedFormatting();
 
     const { darkMode } =
         useOutletContext<LayoutContext>();
@@ -117,14 +125,15 @@ export default function TreasuryPage() {
 
         return (
             <section
+                dir={direction}
                 className={`rounded-2xl border p-6 ${panelClass}`}
             >
                 <h1 className="text-xl font-bold">
-                    Access denied
+                    {t('treasury.overview.denied')}
                 </h1>
 
                 <p className={`mt-2 ${mutedClass}`}>
-                    You do not have access to Treasury.
+                    {t('treasury.overview.deniedDescription')}
                 </p>
             </section>
         );
@@ -132,7 +141,7 @@ export default function TreasuryPage() {
 
     return (
 
-        <div className="space-y-6">
+        <div dir={direction} className="space-y-6">
 
             {/* Page heading */}
 
@@ -151,11 +160,11 @@ export default function TreasuryPage() {
                         <div>
 
                             <h1 className="text-2xl font-bold">
-                                Treasury Management
+                                {t('treasury.overview.title')}
                             </h1>
 
                             <p className={`mt-2 text-sm ${mutedClass}`}>
-                                Cash registers, sessions and currency balances
+                                {t('treasury.overview.description')}
                             </p>
 
                         </div>
@@ -178,7 +187,7 @@ export default function TreasuryPage() {
                             }
                         />
 
-                        Refresh
+                        {t('treasury.overview.refresh')}
 
                     </button>
 
@@ -194,9 +203,7 @@ export default function TreasuryPage() {
                     className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-500"
                 >
 
-                    Some Treasury data could not be loaded.
-                    Displayed information may be outdated.
-                    Refresh before relying on these balances.
+                    {t('treasury.overview.loadError')}
 
                 </div>
 
@@ -209,22 +216,22 @@ export default function TreasuryPage() {
 
                 {[
                     {
-                        label: 'Cash registers',
+                        label: 'treasury.overview.registerCount',
                         value: registers.data?.length,
                         icon: Landmark,
                     },
                     {
-                        label: 'Open sessions',
+                        label: 'treasury.overview.sessionCount',
                         value: sessions.data?.length,
                         icon: Clock,
                     },
                     {
-                        label: 'Currency accounts',
+                        label: 'treasury.overview.accountCount',
                         value: balances.data?.length,
                         icon: Wallet,
                     },
                     {
-                        label: 'Currencies',
+                        label: 'treasury.overview.currencyCount',
                         value: balances.data
                             ? currencies.size
                             : undefined,
@@ -240,7 +247,7 @@ export default function TreasuryPage() {
                         <div className="flex items-center justify-between gap-3">
 
                             <span className={`text-sm ${mutedClass}`}>
-                                {item.label}
+                                {t(item.label)}
                             </span>
 
                             <item.icon
@@ -278,14 +285,14 @@ export default function TreasuryPage() {
                     />
 
                     <h2 className="text-lg font-bold">
-                        Cash Registers
+                        {t('treasury.overview.registersTitle')}
                     </h2>
 
                 </div>
 
                 {registers.isPending && (
                     <p className={`mt-4 ${mutedClass}`}>
-                        Loading registers...
+                        {t('treasury.overview.loadingRegisters')}
                     </p>
                 )}
 
@@ -293,7 +300,7 @@ export default function TreasuryPage() {
                     registerList.length === 0 && (
 
                     <p className={`mt-4 ${mutedClass}`}>
-                        No cash registers configured.
+                        {t('treasury.overview.noRegisters')}
                     </p>
 
                 )}
@@ -325,7 +332,9 @@ export default function TreasuryPage() {
                                     <div>
 
                                         <h3 className="font-bold">
-                                            {register.name_fa || register.name_en}
+                                            {language === 'fa'
+                                                ? register.name_fa || register.name_en
+                                                : register.name_en || register.name_fa}
                                         </h3>
 
                                         <p className={`mt-1 text-xs ${mutedClass}`}>
@@ -343,10 +352,10 @@ export default function TreasuryPage() {
                                     >
 
                                         {!sessions.isSuccess
-                                            ? 'Status unavailable'
+                                            ? t('treasury.overview.statusUnavailable')
                                             : session
-                                                ? 'Open session'
-                                                : 'No open session'}
+                                                ? t('treasury.overview.openSession')
+                                                : t('treasury.overview.noOpenSession')}
 
                                     </span>
 
@@ -355,7 +364,9 @@ export default function TreasuryPage() {
                                 {session && (
 
                                     <p className={`mt-3 text-xs ${mutedClass}`}>
-                                        Business date: {session.business_date}
+                                        {t('treasury.overview.businessDate', {
+                                            date: date(session.business_date),
+                                        })}
                                     </p>
 
                                 )}
@@ -381,7 +392,7 @@ export default function TreasuryPage() {
                                             </p>
 
                                             <p className={`mt-1 text-xs ${mutedClass}`}>
-                                                Ledger balance
+                                                {t('treasury.overview.ledgerBalance')}
                                             </p>
 
                                         </div>
@@ -394,7 +405,7 @@ export default function TreasuryPage() {
                                     registerBalances.length === 0 && (
 
                                     <p className={`mt-3 text-sm ${mutedClass}`}>
-                                        No currency accounts configured.
+                                        {t('treasury.overview.noAccounts')}
                                     </p>
 
                                 )}
@@ -435,7 +446,7 @@ export default function TreasuryPage() {
                     role="status"
                     className={`text-center text-sm ${mutedClass}`}
                 >
-                    Loading Treasury data...
+                    {t('treasury.overview.loadingTreasury')}
                 </p>
 
             )}
