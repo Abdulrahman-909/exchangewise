@@ -1,5 +1,6 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import {
     History,
@@ -33,9 +34,9 @@ interface Props {
 
 
 const transactionLabels: Record<CashTransactionType, string> = {
-    cash_in: 'Cash In',
-    cash_out: 'Cash Out',
-    transfer: 'Transfer',
+    cash_in: 'treasury.history.cashIn',
+    cash_out: 'treasury.history.cashOut',
+    transfer: 'treasury.history.transfer',
 };
 
 
@@ -48,6 +49,15 @@ const initialFilters: CashTransactionFilters = {
 export default function TransactionHistory({
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        language,
+        direction,
+        date,
+        dateTime,
+        errorText,
+    } = useExchangeLocalization();
 
     const permissions = useTreasuryPermissions();
 
@@ -214,6 +224,7 @@ export default function TransactionHistory({
     return (
 
         <section
+            dir={direction}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
@@ -229,11 +240,11 @@ export default function TransactionHistory({
                     <div>
 
                         <h2 className="text-lg font-bold">
-                            Transaction History
+                            {t('treasury.history.title')}
                         </h2>
 
                         <p className={`mt-1 text-sm ${mutedClass}`}>
-                            Review recorded cash movements and journal references.
+                            {t('treasury.history.description')}
                         </p>
 
                     </div>
@@ -256,7 +267,7 @@ export default function TransactionHistory({
                         }
                     />
 
-                    Refresh
+                    {t('treasury.history.refresh')}
 
                 </button>
 
@@ -272,7 +283,7 @@ export default function TransactionHistory({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Cash register</span>
+                        <span>{t('treasury.history.register')}</span>
 
                         <select
                             value={registerId}
@@ -283,7 +294,7 @@ export default function TransactionHistory({
                         >
 
                             <option value="">
-                                All registers
+                                {t('treasury.history.allRegisters')}
                             </option>
 
                             {(registers.data ?? []).map(register => (
@@ -295,10 +306,12 @@ export default function TransactionHistory({
 
                                     {register.code}
                                     {' - '}
-                                    {register.name_en}
+                                    {language === 'fa'
+                                        ? register.name_fa || register.name_en
+                                        : register.name_en || register.name_fa}
 
                                     {!register.is_active
-                                        ? ' (Inactive)'
+                                        ? ' (' + t('treasury.history.inactive') + ')'
                                         : ''}
 
                                 </option>
@@ -312,7 +325,7 @@ export default function TransactionHistory({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Currency</span>
+                        <span>{t('treasury.history.currency')}</span>
 
                         <select
                             value={currencyId}
@@ -323,7 +336,7 @@ export default function TransactionHistory({
                         >
 
                             <option value="">
-                                All currencies
+                                {t('treasury.history.allCurrencies')}
                             </option>
 
                             {currencies.map(([id, code]) => (
@@ -341,7 +354,7 @@ export default function TransactionHistory({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Transaction type</span>
+                        <span>{t('treasury.history.transactionType')}</span>
 
                         <select
                             value={transactionType}
@@ -351,10 +364,10 @@ export default function TransactionHistory({
                             }
                         >
 
-                            <option value="">All types</option>
-                            <option value="cash_in">Cash In</option>
-                            <option value="cash_out">Cash Out</option>
-                            <option value="transfer">Transfer</option>
+                            <option value="">{t('treasury.history.allTypes')}</option>
+                            <option value="cash_in">{t('treasury.history.cashIn')}</option>
+                            <option value="cash_out">{t('treasury.history.cashOut')}</option>
+                            <option value="transfer">{t('treasury.history.transfer')}</option>
 
                         </select>
 
@@ -363,10 +376,11 @@ export default function TransactionHistory({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>From date</span>
+                        <span>{t('treasury.history.fromDate')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             value={dateFrom}
                             className={inputClass}
                             onChange={event =>
@@ -379,10 +393,11 @@ export default function TransactionHistory({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>To date</span>
+                        <span>{t('treasury.history.toDate')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             value={dateTo}
                             className={inputClass}
                             onChange={event =>
@@ -395,7 +410,7 @@ export default function TransactionHistory({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Results per page</span>
+                        <span>{t('treasury.history.pageSize')}</span>
 
                         <select
                             value={filters.page_size ?? 25}
@@ -430,7 +445,7 @@ export default function TransactionHistory({
                 {filterError && (
 
                     <p role="alert" className="text-sm text-red-500">
-                        {filterError}
+                        {t('treasury.history.invalidDate')}
                     </p>
 
                 )}
@@ -439,8 +454,7 @@ export default function TransactionHistory({
                 {(registers.isError || accounts.isError) && (
 
                     <p role="alert" className="text-sm text-amber-600">
-                        Some filter options could not be loaded.
-                        Refresh to try again.
+                        {t('treasury.history.filterLoadError')}
                     </p>
 
                 )}
@@ -452,7 +466,7 @@ export default function TransactionHistory({
                         type="submit"
                         className={buttonClass}
                     >
-                        Apply Filters
+                        {t('treasury.history.apply')}
                     </button>
 
                     <button
@@ -460,7 +474,7 @@ export default function TransactionHistory({
                         onClick={resetFilters}
                         className={secondaryButton}
                     >
-                        Reset Filters
+                        {t('treasury.history.reset')}
                     </button>
 
                 </div>
@@ -471,7 +485,7 @@ export default function TransactionHistory({
             {transactions.isPending && (
 
                 <p role="status" className={`text-sm ${mutedClass}`}>
-                    Loading transaction history...
+                    {t('treasury.history.loading')}
                 </p>
 
             )}
@@ -485,7 +499,7 @@ export default function TransactionHistory({
                 >
 
                     <p>
-                        {getApiErrorMessage(transactions.error)}
+                        {errorText(getApiErrorMessage(transactions.error))}
                     </p>
 
                     <button
@@ -494,7 +508,7 @@ export default function TransactionHistory({
                         disabled={transactions.isFetching}
                         className={secondaryButton}
                     >
-                        Return to first page
+                        {t('treasury.history.firstPage')}
                     </button>
 
                 </div>
@@ -508,10 +522,10 @@ export default function TransactionHistory({
 
                     <p className={`text-sm ${mutedClass}`}>
 
-                        {result.count} transaction(s) found
+                        {t('treasury.history.total', { count: result.count })}
 
                         {transactions.isFetching
-                            ? ' - Refreshing...'
+                            ? t('treasury.history.refreshing')
                             : ''}
 
                     </p>
@@ -520,7 +534,7 @@ export default function TransactionHistory({
                     {result.results.length === 0 ? (
 
                         <p className={`rounded-lg border p-5 text-center text-sm ${panelClass} ${mutedClass}`}>
-                            No transactions match the selected filters.
+                            {t('treasury.history.empty')}
                         </p>
 
                     ) : (
@@ -534,14 +548,14 @@ export default function TransactionHistory({
                                     <tr>
 
                                         {[
-                                            'Date',
-                                            'Operation',
-                                            'Source',
-                                            'Destination',
-                                            'Amount',
-                                            'Journal',
-                                            'Recorded by',
-                                            'Details',
+                                            'treasury.history.date',
+                                            'treasury.history.operation',
+                                            'treasury.history.source',
+                                            'treasury.history.destination',
+                                            'treasury.history.amount',
+                                            'treasury.history.journal',
+                                            'treasury.history.recordedBy',
+                                            'treasury.history.details',
                                         ].map(label => (
 
                                             <th
@@ -549,7 +563,7 @@ export default function TransactionHistory({
                                                 scope="col"
                                                 className="px-4 py-3 text-start font-medium"
                                             >
-                                                {label}
+                                                {t(label)}
                                             </th>
 
                                         ))}
@@ -565,7 +579,7 @@ export default function TransactionHistory({
                                         <tr key={item.id}>
 
                                             <td className="px-4 py-3">
-                                                {item.transaction_date}
+                                                {date(item.transaction_date)}
                                             </td>
 
                                             <td className="px-4 py-3">
@@ -578,7 +592,7 @@ export default function TransactionHistory({
                                                             : 'text-blue-500'
                                                 }`}>
 
-                                                    {transactionLabels[item.transaction_type]}
+                                                    {t(transactionLabels[item.transaction_type])}
 
                                                 </span>
 
@@ -612,7 +626,7 @@ export default function TransactionHistory({
 
                                                 <button
                                                     type="button"
-                                                    aria-label={`View transaction ${item.id}`}
+                                                    aria-label={t('treasury.history.viewTransaction', { id: item.id })}
                                                     className={secondaryButton}
                                                     onClick={() =>
                                                         setSelectedId(item.id)
@@ -621,7 +635,7 @@ export default function TransactionHistory({
 
                                                     <Eye size={16} />
 
-                                                    View
+                                                    {t('treasury.history.view')}
 
                                                 </button>
 
@@ -644,7 +658,10 @@ export default function TransactionHistory({
 
                         <p className={`text-sm ${mutedClass}`}>
 
-                            Page {result.page} of {Math.max(1, result.total_pages)}
+                            {t('treasury.history.page', {
+                                page: result.page,
+                                total: Math.max(1, result.total_pages),
+                            })}
 
                         </p>
 
@@ -662,9 +679,9 @@ export default function TransactionHistory({
                                 }
                             >
 
-                                <ChevronLeft size={16} />
+                                <ChevronLeft size={16} className={direction === 'rtl' ? 'rotate-180' : ''} />
 
-                                Previous
+                                {t('treasury.history.previous')}
 
                             </button>
 
@@ -680,9 +697,9 @@ export default function TransactionHistory({
                                 }
                             >
 
-                                Next
+                                {t('treasury.history.next')}
 
-                                <ChevronRight size={16} />
+                                <ChevronRight size={16} className={direction === 'rtl' ? 'rotate-180' : ''} />
 
                             </button>
 
@@ -698,19 +715,19 @@ export default function TransactionHistory({
             {selectedId > 0 && (
 
                 <section
-                    aria-label="Transaction details"
+                    aria-label={t('treasury.history.detailRegion')}
                     className={`space-y-4 rounded-xl border p-5 ${panelClass}`}
                 >
 
                     <div className="flex items-center justify-between gap-3">
 
                         <h3 className="font-bold">
-                            Transaction #{selectedId}
+                            {t('treasury.history.detailTitle', { id: selectedId })}
                         </h3>
 
                         <button
                             type="button"
-                            aria-label="Close transaction details"
+                            aria-label={t('treasury.history.closeDetails')}
                             className={secondaryButton}
                             onClick={() => setSelectedId(0)}
                         >
@@ -725,7 +742,7 @@ export default function TransactionHistory({
                     {detail.isPending && (
 
                         <p role="status" className={mutedClass}>
-                            Loading transaction details...
+                            {t('treasury.history.loadingDetail')}
                         </p>
 
                     )}
@@ -734,7 +751,7 @@ export default function TransactionHistory({
                     {detail.isError && (
 
                         <p role="alert" className="text-sm text-red-500">
-                            {getApiErrorMessage(detail.error)}
+                            {errorText(getApiErrorMessage(detail.error))}
                         </p>
 
                     )}
@@ -746,33 +763,30 @@ export default function TransactionHistory({
 
                             <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
-                                {[
-                                    ['Reference', detail.data.reference],
-                                    ['Operation', transactionLabels[detail.data.transaction_type]],
-                                    ['Business date', detail.data.transaction_date],
-                                    ['Amount', `${formatMoney(detail.data.amount)} ${detail.data.currency}`],
-                                    ['Source register', detail.data.source_register_code ?? '-'],
-                                    ['Destination register', detail.data.destination_register_code ?? '-'],
-                                    ['Source session', detail.data.source_session_id ?? '-'],
-                                    ['Destination session', detail.data.destination_session_id ?? '-'],
-                                    ['Source register account ID', detail.data.source_account_id ?? '-'],
-                                    ['Destination register account ID', detail.data.destination_account_id ?? '-'],
-                                    ['Journal number', detail.data.journal_entry_number],
-                                    ['Journal ID', detail.data.journal_entry_id],
-                                    ['Recorded by', detail.data.created_by],
-                                    ['Recorded at (Kabul)', new Date(detail.data.created_at).toLocaleString(
-                                        'en-GB',
-                                        { timeZone: 'Asia/Kabul' },
-                                    )],
-                                ].map(([label, value]) => (
+                                {([
+                                    ['treasury.history.reference', detail.data.reference],
+                                    ['treasury.history.operation', t(transactionLabels[detail.data.transaction_type])],
+                                    ['treasury.history.businessDate', date(detail.data.transaction_date)],
+                                    ['treasury.history.amount', `${formatMoney(detail.data.amount)} ${detail.data.currency}`],
+                                    ['treasury.history.sourceRegister', detail.data.source_register_code ?? '-'],
+                                    ['treasury.history.destinationRegister', detail.data.destination_register_code ?? '-'],
+                                    ['treasury.history.sourceSession', detail.data.source_session_id ?? '-'],
+                                    ['treasury.history.destinationSession', detail.data.destination_session_id ?? '-'],
+                                    ['treasury.history.sourceAccount', detail.data.source_account_id ?? '-'],
+                                    ['treasury.history.destinationAccount', detail.data.destination_account_id ?? '-'],
+                                    ['treasury.history.journalNumber', detail.data.journal_entry_number],
+                                    ['treasury.history.journalId', detail.data.journal_entry_id],
+                                    ['treasury.history.recordedBy', detail.data.created_by],
+                                    ['treasury.history.recordedAt', dateTime(detail.data.created_at)],
+                                ] as const).map(([label, value]) => (
 
                                     <div key={label}>
 
                                         <dt className={`text-xs ${mutedClass}`}>
-                                            {label}
+                                            {t(label)}
                                         </dt>
 
-                                        <dd className="mt-1 break-all text-sm font-medium">
+                                        <dd dir="auto" className="mt-1 break-all text-sm font-medium">
                                             {value}
                                         </dd>
 
@@ -786,7 +800,7 @@ export default function TransactionHistory({
                             <div>
 
                                 <p className={`text-xs ${mutedClass}`}>
-                                    Description
+                                    {t('treasury.history.detailDescription')}
                                 </p>
 
                                 <p className="mt-2 whitespace-pre-wrap break-words text-sm">
@@ -797,7 +811,7 @@ export default function TransactionHistory({
 
 
                             <p className={`text-xs ${mutedClass}`}>
-                                Recorded transactions are read-only.
+                                {t('treasury.history.readOnly')}
                             </p>
 
                         </>
