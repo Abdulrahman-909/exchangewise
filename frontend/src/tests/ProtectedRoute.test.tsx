@@ -195,7 +195,7 @@ describe('ProtectedRoute authentication', () => {
   it('displays a server connection error', () => {
 
     renderRoute('/exchange', {
-      sessionError: 'ارتباط با سرور برقرار نشد.',
+      sessionError: 'auth.connectionError',
     })
 
     expect(
@@ -212,7 +212,7 @@ describe('ProtectedRoute authentication', () => {
   it('calls refreshUser when retry is clicked', () => {
 
     const auth = renderRoute('/exchange', {
-      sessionError: 'ارتباط با سرور برقرار نشد.',
+      sessionError: 'auth.connectionError',
     })
 
     fireEvent.click(
@@ -286,7 +286,7 @@ describe('ProtectedRoute authorized access', () => {
       ).toBeInTheDocument()
 
       expect(
-        screen.queryByText('403 — Access Denied'),
+        screen.queryByText("۴۰۳ — دسترسی غیرمجاز"),
       ).not.toBeInTheDocument()
 
     },
@@ -344,7 +344,7 @@ describe('ProtectedRoute unauthorized access', () => {
       })
 
       expect(
-        screen.getByText('403 — Access Denied'),
+        screen.getByText("۴۰۳ — دسترسی غیرمجاز"),
       ).toBeInTheDocument()
 
       expect(
