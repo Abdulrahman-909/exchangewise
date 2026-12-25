@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import type { FormEvent } from 'react';
+
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { customerFinancialErrorKeys } from '../../../i18n/customerFinancialResources';
 import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 
@@ -76,10 +79,10 @@ const operations: {
     value: CustomerCreateOperation;
     label: string;
 }[] = [
-    { value: 'deposit', label: 'Customer deposit' },
-    { value: 'withdrawal', label: 'Deposit withdrawal' },
-    { value: 'loan', label: 'Issue loan' },
-    { value: 'repayment', label: 'Loan repayment' },
+    { value: 'deposit', label: 'customer.financial.deposit' },
+    { value: 'withdrawal', label: 'customer.financial.withdrawal' },
+    { value: 'loan', label: 'customer.financial.loan' },
+    { value: 'repayment', label: 'customer.financial.repayment' },
 ];
 
 
@@ -147,6 +150,30 @@ function FinancialForm({
     userId,
 }: Props & { userId: number }) {
 
+    const { t, direction, date, errorText } = useExchangeLocalization();
+
+    function localizedError(message: string): string {
+
+        const precision = /^This currency supports (\d+) decimal places\.$/.exec(message);
+
+        if (precision) {
+            return t('customer.financial.precision', {
+                places: precision[1],
+            });
+        }
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                customerFinancialErrorKeys,
+                message,
+            )
+        ) {
+            return t(customerFinancialErrorKeys[message]);
+        }
+
+        return errorText(message);
+    }
+
     const queryClient = useQueryClient();
 
     const { canManage } = useCustomerPermissions();
@@ -170,7 +197,11 @@ function FinancialForm({
 
     const [error, setError] = useState('');
 
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState<{
+        kind: 'recorded' | 'verified';
+        id: number;
+        journal: string;
+    } | null>(null);
 
     const [recovery, setRecovery] = useState(
         () => readRecovery(userId),
@@ -384,7 +415,7 @@ function FinancialForm({
 
         setBusy(true);
         setError('');
-        setMessage('');
+        setMessage(null);
 
         try {
 
@@ -463,10 +494,11 @@ function FinancialForm({
             setLoanId(0);
             setReversalId(0);
 
-            setMessage(
-                `Transaction #${result.id} recorded successfully. ` +
-                `Journal: ${result.journal_number}`,
-            );
+            setMessage({
+                kind: 'recorded',
+                id: result.id,
+                journal: result.journal_number,
+            });
 
         } catch (error) {
 
@@ -520,7 +552,7 @@ function FinancialForm({
 
         setBusy(true);
         setError('');
-        setMessage('');
+        setMessage(null);
 
         try {
 
@@ -551,10 +583,11 @@ function FinancialForm({
             setLoanId(0);
             setReversalId(0);
 
-            setMessage(
-                `Transaction #${result.id} verified. ` +
-                `Journal: ${result.journal_number}`,
-            );
+            setMessage({
+                kind: 'verified',
+                id: result.id,
+                journal: result.journal_number,
+            });
 
             await refreshFinancialData();
 
@@ -587,7 +620,7 @@ function FinancialForm({
         ) return;
 
         setError('');
-        setMessage('');
+        setMessage(null);
 
         try {
 
@@ -669,16 +702,19 @@ function FinancialForm({
             }
 
             const label = reversing
-                ? `Reverse transaction #${reversalId}`
-                : operations.find(
-                    item => item.value === operation,
-                )?.label;
+                ? t('customer.financial.reverseTitle', {
+                    id: reversalId,
+                })
+                : t('customer.financial.' + operation);
 
             if (!window.confirm(
-                `${label}: ${normalizedAmount} ${account.currency}\n` +
-                `Customer: ${account.customer_name}\n` +
-                `Cash register: ${session.register_code}\n\n` +
-                'Confirm this financial transaction?'
+                t('customer.financial.confirm', {
+                    operation: label,
+                    amount: normalizedAmount,
+                    currency: account.currency,
+                    customer: account.customer_name,
+                    register: session.register_code,
+                })
             )) return;
 
             if (reversing && original) {
@@ -734,29 +770,34 @@ function FinancialForm({
 
         <section
             id={`customer-financial-${accountId}`}
+            dir={direction}
             className="space-y-5 rounded-xl border border-slate-500/30 p-5"
         >
 
             <h3 className="text-xl font-bold">
-                Customer Financial Operations
+                {t('customer.financial.title')}
             </h3>
 
             {message && (
                 <p role="status" className="text-emerald-500">
-                    {message}
+                    {t('customer.financial.' + message.kind, {
+                        id: message.id,
+                        journal: message.journal,
+                    })}
                 </p>
             )}
 
             {error && (
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {localizedError(error)}
                 </p>
             )}
 
             {recovery.error && (
                 <p role="alert" className="text-red-500">
-                    Recovery storage error: {recovery.error}
-                    {' '}Financial operations are locked.
+                    {t('customer.financial.storageError', {
+                        error: localizedError(recovery.error),
+                    })}
                 </p>
             )}
 
@@ -765,15 +806,15 @@ function FinancialForm({
                 <div className="space-y-3 rounded-lg border border-amber-500 p-4">
 
                     <h4 className="font-bold">
-                        Transaction verification required
+                        {t('customer.financial.verificationRequired')}
                     </h4>
 
                     <p className="break-all text-sm">
-                        Reference: {recovery.pending}
+                        {t('customer.financial.reference', { reference: recovery.pending })}
                     </p>
 
                     <p className="text-sm">
-                        Verify the previous transaction before recording another.
+                        {t('customer.financial.verifyPrevious')}
                     </p>
 
                     <div className="flex flex-wrap gap-3">
@@ -784,7 +825,7 @@ function FinancialForm({
                             disabled={busy}
                             onClick={() => void verify()}
                         >
-                            Verify transaction
+                            {t('customer.financial.verify')}
                         </button>
 
                         {retryRequest &&
@@ -796,13 +837,13 @@ function FinancialForm({
                                 disabled={busy}
                                 onClick={() => {
                                     if (retryRequest && window.confirm(
-                                        'Retry the same transaction reference and original amount?'
+                                        t('customer.financial.retryConfirm')
                                     )) {
                                         void execute(retryRequest, true);
                                     }
                                 }}
                             >
-                                Retry original request
+                                {t('customer.financial.retry')}
                             </button>
                         )}
 
@@ -812,12 +853,12 @@ function FinancialForm({
             )}
 
             {accountQuery.isPending && (
-                <p>Loading customer account...</p>
+                <p>{t('customer.financial.loadingAccount')}</p>
             )}
 
             {accountQuery.isError && (
                 <p className="text-red-500">
-                    {getApiErrorMessage(accountQuery.error)}
+                    {localizedError(getApiErrorMessage(accountQuery.error))}
                 </p>
             )}
 
@@ -827,7 +868,7 @@ function FinancialForm({
 
                     {(!customerActive || !account.is_active) && (
                         <p className="text-amber-500">
-                            This customer account is inactive.
+                            {t('customer.financial.inactiveAccount')}
                         </p>
                     )}
 
@@ -841,16 +882,16 @@ function FinancialForm({
                             <div className="space-y-3 rounded-lg border border-amber-500 p-4">
 
                                 <h4 className="font-bold">
-                                    Reverse transaction #{reversalId}
+                                    {t('customer.financial.reverseTitle', { id: reversalId })}
                                 </h4>
 
                                 {originalQuery.isPending && (
-                                    <p>Loading original transaction...</p>
+                                    <p>{t('customer.financial.loadingOriginal')}</p>
                                 )}
 
                                 {originalQuery.isError && (
                                     <p role="alert" className="text-red-500">
-                                        {getApiErrorMessage(originalQuery.error)}
+                                        {localizedError(getApiErrorMessage(originalQuery.error))}
                                     </p>
                                 )}
 
@@ -858,23 +899,29 @@ function FinancialForm({
 
                                     <>
 
-                                        <p>Original operation: {original.operation}</p>
+                                        <p>{t('customer.financial.originalOperation', {
+                                            operation: t(
+                                                'customer.financial.' + original.operation,
+                                                { defaultValue: original.operation },
+                                            ),
+                                        })}</p>
 
                                         <p>
-                                            Amount: {formatMoney(original.amount)}
-                                            {' '}{original.currency_code}
+                                            {t('customer.financial.originalAmount', {
+                                                amount: formatMoney(original.amount),
+                                                currency: original.currency_code,
+                                            })}
                                         </p>
 
-                                        <p>Original journal: {original.journal_number}</p>
+                                        <p>{t('customer.financial.originalJournal', { journal: original.journal_number })}</p>
 
                                         <p className="text-sm opacity-70">
-                                            The original record will be preserved.
-                                            A separate reversing transaction will be recorded.
+                                            {t('customer.financial.preserveOriginal')}
                                         </p>
 
                                         {!reversible && (
                                             <p role="alert" className="text-red-500">
-                                                This transaction cannot be reversed.
+                                                {t('customer.financial.cannotReverse')}
                                             </p>
                                         )}
 
@@ -892,7 +939,7 @@ function FinancialForm({
                                         setAmount('');
                                     }}
                                 >
-                                    Cancel reversal
+                                    {t('customer.financial.cancelReversal')}
                                 </button>
 
                             </div>
@@ -905,7 +952,7 @@ function FinancialForm({
 
                             <label className="space-y-1">
 
-                                <span>Operation</span>
+                                <span>{t('customer.financial.operation')}</span>
 
                                 <select
                                     className={inputClass}
@@ -922,7 +969,7 @@ function FinancialForm({
 
                                     {operations.map(item => (
                                         <option key={item.value} value={item.value}>
-                                            {item.label}
+                                            {t(item.label)}
                                         </option>
                                     ))}
 
@@ -934,7 +981,7 @@ function FinancialForm({
 
                             <label className="space-y-1">
 
-                                <span>Open cash session</span>
+                                <span>{t('customer.financial.cashSession')}</span>
 
                                 <select
                                     className={inputClass}
@@ -945,11 +992,11 @@ function FinancialForm({
                                     }
                                 >
 
-                                    <option value="">Select cash session</option>
+                                    <option value="">{t('customer.financial.selectSession')}</option>
 
                                     {sessions.map(item => (
                                         <option key={item.id} value={item.id}>
-                                            {item.register_code} - {item.business_date}
+                                            {item.register_code} - {date(item.business_date)}
                                         </option>
                                     ))}
 
@@ -965,7 +1012,7 @@ function FinancialForm({
 
                                 <label className="space-y-1">
 
-                                    <span>Outstanding loan</span>
+                                    <span>{t('customer.financial.outstandingLoan')}</span>
 
                                     <select
                                         className={inputClass}
@@ -976,14 +1023,14 @@ function FinancialForm({
                                         }
                                     >
 
-                                        <option value="">Select loan</option>
+                                        <option value="">{t('customer.financial.selectLoan')}</option>
 
                                         {loansQuery.data?.results.map(loan => (
 
                                             <option key={loan.id} value={loan.id}>
 
-                                                #{loan.id} - {loan.business_date}
-                                                {' - Outstanding: '}
+                                                #{loan.id} - {date(loan.business_date)}
+                                                {' - '}{t('customer.financial.outstanding')}{' '}
                                                 {formatMoney(loan.outstanding_amount ?? '0')}
                                                 {' '}{account.currency}
 
@@ -996,7 +1043,7 @@ function FinancialForm({
 
                                 {loansQuery.isSuccess &&
                                     !loansQuery.data.results.length && (
-                                        <p>No outstanding loans found.</p>
+                                        <p>{t('customer.financial.noLoans')}</p>
                                 )}
 
                                 <div className="flex items-center gap-3">
@@ -1010,10 +1057,10 @@ function FinancialForm({
                                             setLoanPage(page => page - 1);
                                         }}
                                     >
-                                        Previous loans
+                                        {t('customer.financial.previousLoans')}
                                     </button>
 
-                                    <span>Page {loanPage}</span>
+                                    <span>{t('customer.financial.page', { page: loanPage })}</span>
 
                                     <button
                                         type="button"
@@ -1024,7 +1071,7 @@ function FinancialForm({
                                             setLoanPage(page => page + 1);
                                         }}
                                     >
-                                        Next loans
+                                        {t('customer.financial.nextLoans')}
                                     </button>
 
                                 </div>
@@ -1037,10 +1084,10 @@ function FinancialForm({
                             <div className="rounded-lg border p-4">
 
                                 <p className="text-sm opacity-70">
-                                    Customer deposits
+                                    {t('customer.financial.deposits')}
                                 </p>
 
-                                <p className="font-bold">
+                                <p dir="ltr" className="font-bold">
 
                                     {balanceQuery.data
                                         ? formatMoney(balanceQuery.data.payable)
@@ -1053,10 +1100,10 @@ function FinancialForm({
                             <div className="rounded-lg border p-4">
 
                                 <p className="text-sm opacity-70">
-                                    Customer receivables
+                                    {t('customer.financial.receivables')}
                                 </p>
 
-                                <p className="font-bold">
+                                <p dir="ltr" className="font-bold">
 
                                     {balanceQuery.data
                                         ? formatMoney(balanceQuery.data.receivable)
@@ -1069,10 +1116,10 @@ function FinancialForm({
                             <div className="rounded-lg border p-4">
 
                                 <p className="text-sm opacity-70">
-                                    Available register cash
+                                    {t('customer.financial.availableCash')}
                                 </p>
 
-                                <p className="font-bold">
+                                <p dir="ltr" className="font-bold">
 
                                     {cashBalance.data
                                         ? formatMoney(cashBalance.data.balance)
@@ -1088,8 +1135,7 @@ function FinancialForm({
 
                             <p className="text-amber-500">
 
-                                Select a valid session with an opening
-                                cash count and no closing count.
+                                {t('customer.financial.invalidSession')}
 
                             </p>
                         )}
@@ -1100,8 +1146,7 @@ function FinancialForm({
 
                             <p className="text-amber-500">
 
-                                No current open cash session supports
-                                this currency.
+                                {t('customer.financial.noSessions')}
 
                             </p>
                         )}
@@ -1116,18 +1161,19 @@ function FinancialForm({
                         ].map((query, index) =>
                             query.isError ? (
                                 <p key={index} role="alert" className="text-red-500">
-                                    {getApiErrorMessage(query.error)}
+                                    {localizedError(getApiErrorMessage(query.error))}
                                 </p>
                             ) : null
                         )}
 
                         <label className="block space-y-1">
 
-                            <span>Amount ({account.currency})</span>
+                            <span>{t('customer.financial.amount', { currency: account.currency })}</span>
 
                             <input
                                 className={inputClass}
                                 inputMode="decimal"
+                                dir="ltr"
                                 value={reversing ? original?.amount ?? '' : amount}
                                 maxLength={26}
                                 disabled={reversing}
@@ -1140,7 +1186,7 @@ function FinancialForm({
 
                         <label className="block space-y-1">
 
-                            <span>{reversing ? 'Reversal reason' : 'Notes'}</span>
+                            <span>{reversing ? t('customer.financial.reason') : t('customer.financial.notes')}</span>
 
                             <textarea
                                 className={inputClass}
@@ -1155,10 +1201,9 @@ function FinancialForm({
 
                         <p className="text-sm opacity-70">
 
-                            {cashOut ? 'Cash out' : 'Cash in'}
+                            {cashOut ? t('customer.financial.cashOut') : t('customer.financial.cashIn')}
                             {' - '}
-                            A corresponding accounting journal
-                            will be created automatically.
+                            {t('customer.financial.automaticJournal')}
 
                         </p>
 
@@ -1175,10 +1220,10 @@ function FinancialForm({
                         >
 
                             {busy
-                                ? 'Processing...'
+                                ? t('customer.financial.processing')
                                 : reversing
-                                    ? 'Reverse transaction'
-                                    : 'Record transaction'}
+                                    ? t('customer.financial.reverse')
+                                    : t('customer.financial.record')}
 
                         </button>
 
@@ -1206,7 +1251,7 @@ function FinancialForm({
                 setLoanId(0);
                 setSessionId(0);
                 setError('');
-                setMessage('');
+                setMessage(null);
 
                 document.getElementById(
                     `customer-financial-${accountId}`,

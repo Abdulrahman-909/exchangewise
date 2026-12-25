@@ -1,3 +1,5 @@
+import { changeAppLanguage } from '../i18n';
+
 import {
     beforeEach,
     afterEach,
@@ -8,6 +10,7 @@ import {
 } from 'vitest';
 
 import {
+    act,
     render,
     screen,
     fireEvent,
@@ -334,7 +337,9 @@ function enterTransaction(
 }
 
 
-beforeEach(() => {
+beforeEach(async () => {
+
+    await changeAppLanguage('en');
 
     localStorage.clear();
 
@@ -406,6 +411,309 @@ afterEach(() => {
 
 
 describe('Customer financial operations', () => {
+
+
+    it('preserves financial input during language switching', async () => {
+
+        renderForm();
+
+        const form = enterTransaction('deposit', '125.50');
+
+        fireEvent.change(
+            form.getByLabelText('Notes'),
+            { target: { value: 'Customer deposit test' } },
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            form.getByLabelText('نوع عملیات'),
+        ).toHaveValue('deposit');
+
+        expect(
+            form.getByLabelText('جلسه باز صندوق'),
+        ).toHaveValue('2');
+
+        expect(
+            form.getByLabelText('مبلغ (USD)'),
+        ).toHaveValue('125.50');
+
+        expect(
+            form.getByLabelText('ملاحظات'),
+        ).toHaveValue('Customer deposit test');
+
+        expect(mock.record).not.toHaveBeenCalled();
+
+        fireEvent.click(
+            form.getByRole('button', {
+                name: 'ثبت معامله',
+            }),
+        );
+
+        await waitFor(() => {
+
+            expect(mock.record).toHaveBeenCalledTimes(1);
+
+            expect(
+                loadPendingCustomerTransaction(1),
+            ).toBeNull();
+        });
+
+        expect(mock.record).toHaveBeenCalledWith(
+            expect.objectContaining({
+                customer_account_id: 1,
+                operation: 'deposit',
+                amount: '125.50',
+                session_id: 2,
+                loan_id: null,
+                notes: 'Customer deposit test',
+            }),
+        );
+
+        expect(window.confirm).toHaveBeenCalledWith(
+            expect.stringContaining(
+                'آیا این معامله مالی تأیید شود؟',
+            ),
+        );
+
+        expect(
+            await form.findByRole('status'),
+        ).toHaveTextContent(
+            'معامله شماره 30 با موفقیت ثبت شد.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            form.getByRole('status'),
+        ).toHaveTextContent(
+            'Transaction #30 recorded successfully.',
+        );
+
+        expect(mock.record).toHaveBeenCalledTimes(1);
+    });
+
+
+    it('translates monetary validation without changing entered amounts', async () => {
+
+        renderForm();
+
+        const form = enterTransaction('deposit', '10.123');
+
+        fireEvent.click(
+            form.getByRole('button', {
+                name: 'Record transaction',
+            }),
+        );
+
+        expect(
+            form.getByRole('alert'),
+        ).toHaveTextContent(
+            'This currency supports 2 decimal places.',
+        );
+
+        expect(mock.record).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            form.getByRole('alert'),
+        ).toHaveTextContent(
+            'این اسعار تا 2 رقم اعشار را پشتیبانی می‌کند.',
+        );
+
+        expect(
+            form.getByLabelText('مبلغ (USD)'),
+        ).toHaveValue('10.123');
+
+        expect(
+            form.getByLabelText('جلسه باز صندوق'),
+        ).toHaveValue('2');
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            form.getByRole('alert'),
+        ).toHaveTextContent(
+            'This currency supports 2 decimal places.',
+        );
+
+        expect(mock.record).not.toHaveBeenCalled();
+
+        expect(
+            loadPendingCustomerTransaction(1),
+        ).toBeNull();
+    });
+
+
+    it('preserves recovery locks and original requests in both languages', async () => {
+
+        mock.record.mockRejectedValueOnce(
+            new Error('Connection lost'),
+        );
+
+        renderForm();
+
+        const form = enterTransaction('deposit', '100.25');
+
+        fireEvent.click(
+            form.getByRole('button', {
+                name: 'Record transaction',
+            }),
+        );
+
+        const retry = await form.findByRole('button', {
+            name: 'Retry original request',
+        });
+
+        await waitFor(() => {
+            expect(retry).toBeEnabled();
+        });
+
+        const request = mock.record.mock.calls[0][0];
+
+        expect(
+            loadPendingCustomerTransaction(1),
+        ).toBe(request.reference);
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            form.getByText('تأیید معامله ضروری است'),
+        ).toBeInTheDocument();
+
+        expect(
+            form.getByRole('button', {
+                name: 'ثبت معامله',
+            }),
+        ).toBeDisabled();
+
+        expect(
+            form.getByText(
+                'شماره مرجع: ' + request.reference,
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            loadPendingCustomerTransaction(1),
+        ).toBe(request.reference);
+
+        expect(mock.record).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(
+            form.getByRole('button', {
+                name: 'تلاش مجدد درخواست اصلی',
+            }),
+        );
+
+        await waitFor(() => {
+
+            expect(mock.record).toHaveBeenCalledTimes(2);
+
+            expect(
+                loadPendingCustomerTransaction(1),
+            ).toBeNull();
+        });
+
+        expect(
+            mock.record.mock.calls[1][0],
+        ).toEqual(request);
+
+        expect(
+            form.queryByText('تأیید معامله ضروری است'),
+        ).not.toBeInTheDocument();
+    });
+
+
+    it('preserves reversal reasons and submits unchanged reversal data in Dari', async () => {
+
+        renderForm();
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Reverse',
+            }),
+        );
+
+        const form = financialSection();
+
+        fireEvent.change(
+            form.getByLabelText('Open cash session'),
+            { target: { value: '2' } },
+        );
+
+        fireEvent.change(
+            form.getByLabelText('Reversal reason'),
+            { target: { value: 'Incorrect original deposit' } },
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            form.getByRole('heading', {
+                name: 'معکوس‌سازی معامله شماره 10',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            form.getByLabelText('دلیل معکوس‌سازی'),
+        ).toHaveValue('Incorrect original deposit');
+
+        expect(
+            form.getByLabelText('مبلغ (USD)'),
+        ).toHaveValue('100.000000');
+
+        expect(
+            form.getByLabelText('مبلغ (USD)'),
+        ).toBeDisabled();
+
+        expect(
+            form.getByLabelText('جلسه باز صندوق'),
+        ).toHaveValue('2');
+
+        expect(mock.reverse).not.toHaveBeenCalled();
+
+        fireEvent.click(
+            form.getByRole('button', {
+                name: 'معکوس‌سازی معامله',
+            }),
+        );
+
+        await waitFor(() => {
+
+            expect(mock.reverse).toHaveBeenCalledTimes(1);
+
+            expect(
+                loadPendingCustomerTransaction(1),
+            ).toBeNull();
+        });
+
+        expect(mock.reverse).toHaveBeenCalledWith({
+
+            id: 10,
+
+            data: {
+                reference: expect.any(String),
+                session_id: 2,
+                reason: 'Incorrect original deposit',
+            },
+        });
+
+        expect(mock.record).not.toHaveBeenCalled();
+    });
+
 
     it('shows transaction history for read-only users', () => {
 
