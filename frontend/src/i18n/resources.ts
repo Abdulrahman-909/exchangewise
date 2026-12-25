@@ -1,9 +1,11 @@
+import { exchangeRateResources } from './exchangeRateResources';
 import { authResources } from './authResources';
 import { dashboardResources } from './dashboardResources';
 
 export const resources = {
     en: {
         translation: {
+            ...exchangeRateResources.en,
             ...authResources.en,
             ...dashboardResources.en,
             'modules.dashboard': 'Dashboard',
@@ -48,6 +50,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...exchangeRateResources.fa,
             ...authResources.fa,
             ...dashboardResources.fa,
             'modules.dashboard': 'داشبورد',

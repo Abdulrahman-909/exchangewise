@@ -1,4 +1,6 @@
-﻿import { useState } from 'react'
+import { useAppLanguage } from '../../../i18n'
+
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import axios from 'axios'
@@ -42,6 +44,8 @@ const defaultValues: ExchangeRateFormValues = {
 export default function ExchangeRateForm({
   darkMode,
 }: ExchangeRateFormProps) {
+
+  const { t, language } = useAppLanguage()
 
   const { user } = useAuth()
 
@@ -128,19 +132,19 @@ export default function ExchangeRateForm({
       if (status === 401 || status === 403) {
 
         setSubmitError(
-          'شما اجازه ثبت نرخ را ندارید یا نشست شما پایان یافته است.'
+          'exchangeRate.permissionError'
         )
 
       } else if (status === 400) {
 
         setSubmitError(
-          'معلومات وارد شده معتبر نیست. لطفاً دوباره بررسی کنید.'
+          'exchangeRate.invalidData'
         )
 
       } else {
 
         setSubmitError(
-          'نتیجه ثبت مشخص نیست. قبل از تلاش دوباره، نرخ‌های فعلی و تاریخچه را بررسی کنید.'
+          'exchangeRate.uncertainResult'
         )
 
       }
@@ -165,7 +169,7 @@ export default function ExchangeRateForm({
         />
 
         <h2 className="text-lg font-bold">
-          ثبت نرخ جدید اسعار
+          {t('exchangeRate.registerNew')}
         </h2>
 
       </div>
@@ -180,7 +184,7 @@ export default function ExchangeRateForm({
 
           <CheckCircle size={20} />
 
-          نرخ جدید با موفقیت ثبت شد.
+          {t('exchangeRate.success')}
 
         </div>
 
@@ -196,7 +200,7 @@ export default function ExchangeRateForm({
 
           <AlertCircle size={20} />
 
-          {submitError}
+          {t(submitError)}
 
         </div>
 
@@ -211,7 +215,7 @@ export default function ExchangeRateForm({
             className="animate-spin text-primary"
           />
 
-          در حال دریافت اسعار...
+          {t('exchangeRate.loadingCurrencies')}
 
         </div>
 
@@ -220,7 +224,7 @@ export default function ExchangeRateForm({
         <div role="alert" className="space-y-3">
 
           <p className="text-red-500">
-            دریافت فهرست اسعار موفق نشد.
+            {t('exchangeRate.currencyListError')}
           </p>
 
           <button
@@ -228,7 +232,7 @@ export default function ExchangeRateForm({
             onClick={() => void currencyQuery.refetch()}
             className="rounded-lg bg-primary px-4 py-2 text-white"
           >
-            تلاش دوباره
+            {t('exchangeRate.retry')}
           </button>
 
         </div>
@@ -251,7 +255,7 @@ export default function ExchangeRateForm({
                   htmlFor="base_currency"
                   className="mb-2 block text-sm font-medium"
                 >
-                  اسعار اصلی
+                  {t('exchangeRate.baseCurrency')}
                 </label>
 
                 <select
@@ -263,7 +267,7 @@ export default function ExchangeRateForm({
                 >
 
                   <option value={0}>
-                    انتخاب اسعار اصلی
+                    {t('exchangeRate.selectBaseCurrency')}
                   </option>
 
                   {currencies.map((currency) => (
@@ -272,7 +276,7 @@ export default function ExchangeRateForm({
                       key={currency.id}
                       value={currency.id}
                     >
-                      {currency.code} - {currency.name_fa}
+                      {currency.code} - {language === 'fa' ? (currency.name_fa || currency.name_en) : (currency.name_en || currency.name_fa)}
                     </option>
 
                   ))}
@@ -281,7 +285,7 @@ export default function ExchangeRateForm({
 
                 {errors.base_currency && (
                   <p className={errorClass}>
-                    {errors.base_currency.message}
+                    {t(errors.base_currency.message ?? 'exchangeRate.validation.invalid', { defaultValue: t('exchangeRate.validation.invalid') })}
                   </p>
                 )}
 
@@ -294,7 +298,7 @@ export default function ExchangeRateForm({
                   htmlFor="quote_currency"
                   className="mb-2 block text-sm font-medium"
                 >
-                  اسعار مقابل
+                  {t('exchangeRate.quoteCurrency')}
                 </label>
 
                 <select
@@ -306,7 +310,7 @@ export default function ExchangeRateForm({
                 >
 
                   <option value={0}>
-                    انتخاب اسعار مقابل
+                    {t('exchangeRate.selectQuoteCurrency')}
                   </option>
 
                   {currencies.map((currency) => (
@@ -315,7 +319,7 @@ export default function ExchangeRateForm({
                       key={currency.id}
                       value={currency.id}
                     >
-                      {currency.code} - {currency.name_fa}
+                      {currency.code} - {language === 'fa' ? (currency.name_fa || currency.name_en) : (currency.name_en || currency.name_fa)}
                     </option>
 
                   ))}
@@ -324,7 +328,7 @@ export default function ExchangeRateForm({
 
                 {errors.quote_currency && (
                   <p className={errorClass}>
-                    {errors.quote_currency.message}
+                    {t(errors.quote_currency.message ?? 'exchangeRate.validation.invalid', { defaultValue: t('exchangeRate.validation.invalid') })}
                   </p>
                 )}
 
@@ -347,11 +351,11 @@ export default function ExchangeRateForm({
                   }}
                   className="text-sm text-primary disabled:opacity-40"
                 >
-                  اسعار قبلی
+                  {t('exchangeRate.previousCurrencies')}
                 </button>
 
                 <span className={mutedClass}>
-                  صفحه {currencyPage}
+                  {t('exchangeRate.page', { page: currencyPage })}
                 </span>
 
                 <button
@@ -363,7 +367,7 @@ export default function ExchangeRateForm({
                   }}
                   className="text-sm text-primary disabled:opacity-40"
                 >
-                  اسعار بعدی
+                  {t('exchangeRate.nextCurrencies')}
                 </button>
 
               </div>
@@ -377,7 +381,7 @@ export default function ExchangeRateForm({
                 htmlFor="unit_quantity"
                 className="mb-2 block text-sm font-medium"
               >
-                مقدار واحد اسعار اصلی
+                {t('exchangeRate.unitQuantity')}
               </label>
 
               <input
@@ -394,12 +398,12 @@ export default function ExchangeRateForm({
 
               {errors.unit_quantity && (
                 <p className={errorClass}>
-                  {errors.unit_quantity.message}
+                  {t(errors.unit_quantity.message ?? 'exchangeRate.validation.invalid', { defaultValue: t('exchangeRate.validation.invalid') })}
                 </p>
               )}
 
               <p className={`mt-2 text-xs ${mutedClass}`}>
-                نرخ خرید و فروش برای همین مقدار از اسعار اصلی ثبت می‌شود.
+                {t('exchangeRate.unitExplanation')}
               </p>
 
             </div>
@@ -413,7 +417,7 @@ export default function ExchangeRateForm({
                   htmlFor="buy_rate"
                   className="mb-2 block text-sm font-medium text-emerald-600"
                 >
-                  نرخ خرید
+                  {t('exchangeRate.buyRate')}
                 </label>
 
                 <input
@@ -428,7 +432,7 @@ export default function ExchangeRateForm({
 
                 {errors.buy_rate && (
                   <p className={errorClass}>
-                    {errors.buy_rate.message}
+                    {t(errors.buy_rate.message ?? 'exchangeRate.validation.invalid', { defaultValue: t('exchangeRate.validation.invalid') })}
                   </p>
                 )}
 
@@ -441,7 +445,7 @@ export default function ExchangeRateForm({
                   htmlFor="sell_rate"
                   className="mb-2 block text-sm font-medium text-red-500"
                 >
-                  نرخ فروش
+                  {t('exchangeRate.sellRate')}
                 </label>
 
                 <input
@@ -456,7 +460,7 @@ export default function ExchangeRateForm({
 
                 {errors.sell_rate && (
                   <p className={errorClass}>
-                    {errors.sell_rate.message}
+                    {t(errors.sell_rate.message ?? 'exchangeRate.validation.invalid', { defaultValue: t('exchangeRate.validation.invalid') })}
                   </p>
                 )}
 
@@ -471,7 +475,7 @@ export default function ExchangeRateForm({
                 htmlFor="notes"
                 className="mb-2 block text-sm font-medium"
               >
-                ملاحظات (اختیاری)
+                {t('exchangeRate.optionalNotes')}
               </label>
 
               <textarea
@@ -479,13 +483,13 @@ export default function ExchangeRateForm({
                 rows={3}
                 maxLength={1000}
                 className={inputClass}
-                placeholder="معلومات اضافی درباره نرخ..."
+                placeholder={t('exchangeRate.notesPlaceholder')}
                 {...register('notes')}
               />
 
               {errors.notes && (
                 <p className={errorClass}>
-                  {errors.notes.message}
+                  {t(errors.notes.message ?? 'exchangeRate.validation.invalid', { defaultValue: t('exchangeRate.validation.invalid') })}
                 </p>
               )}
 
@@ -513,7 +517,7 @@ export default function ExchangeRateForm({
 
                 )}
 
-                {busy ? 'در حال ثبت...' : 'ثبت نرخ'}
+                {busy ? t('exchangeRate.submitting') : t('exchangeRate.submit')}
 
               </button>
 
@@ -527,7 +531,7 @@ export default function ExchangeRateForm({
                 }}
                 className="rounded-lg border border-slate-400 px-6 py-3"
               >
-                پاک کردن فورم
+                {t('exchangeRate.clearForm')}
               </button>
 
             </div>

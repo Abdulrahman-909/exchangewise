@@ -1,4 +1,6 @@
-﻿import { useState } from 'react'
+import { useLocalizedFormatting } from '../../../i18n/useLocalizedFormatting'
+
+import { useState } from 'react'
 
 import {
   LoaderCircle,
@@ -26,23 +28,13 @@ function formatRate(value: string): string {
 }
 
 
-function formatDate(value: string): string {
-
-  return new Intl.DateTimeFormat('fa-AF-u-ca-persian', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Kabul',
-  }).format(new Date(value))
-
-}
 
 
 export default function CurrentRatesTable({
   darkMode,
 }: CurrentRatesTableProps) {
+
+  const { t, direction, dateTime } = useLocalizedFormatting()
 
   const [page, setPage] = useState(1)
 
@@ -83,7 +75,7 @@ export default function CurrentRatesTable({
         />
 
         <p className={mutedClass}>
-          در حال دریافت نرخ‌های اسعار...
+          {t('exchangeRate.loadingRates')}
         </p>
       </div>
     )
@@ -104,7 +96,7 @@ export default function CurrentRatesTable({
         />
 
         <p className="text-red-500">
-          دریافت نرخ‌های اسعار موفق نشد.
+          {t('exchangeRate.rateLoadError')}
         </p>
 
         <button
@@ -115,7 +107,7 @@ export default function CurrentRatesTable({
         >
           <RefreshCw size={16} />
 
-          تلاش دوباره
+          {t('exchangeRate.retry')}
         </button>
       </div>
     )
@@ -130,7 +122,7 @@ export default function CurrentRatesTable({
       <div className="flex flex-wrap items-center justify-between gap-3">
 
         <p className={`text-sm ${mutedClass}`}>
-          تعداد نرخ‌های فعلی: {data?.count ?? 0}
+          {t('exchangeRate.currentRateCount', { count: data?.count ?? 0 })}
         </p>
 
         <button
@@ -144,7 +136,7 @@ export default function CurrentRatesTable({
             className={isFetching ? 'animate-spin' : ''}
           />
 
-          تازه‌سازی
+          {t('exchangeRate.refresh')}
         </button>
 
       </div>
@@ -160,11 +152,11 @@ export default function CurrentRatesTable({
           />
 
           <h3 className="font-bold">
-            هنوز هیچ نرخی ثبت نشده است.
+            {t('exchangeRate.noRates')}
           </h3>
 
           <p className={`text-sm ${mutedClass}`}>
-            پس از ثبت نرخ جدید، معلومات در این بخش نمایش داده می‌شود.
+            {t('exchangeRate.noRatesDescription')}
           </p>
 
         </div>
@@ -175,17 +167,17 @@ export default function CurrentRatesTable({
           className={`overflow-x-auto rounded-xl border ${borderClass}`}
         >
 
-          <table className="w-full whitespace-nowrap text-right text-sm">
+          <table className="w-full whitespace-nowrap text-start text-sm">
 
             <thead className={headerClass}>
 
               <tr>
-                <th scope="col" className="p-4">جفت اسعار</th>
-                <th scope="col" className="p-4">واحد</th>
-                <th scope="col" className="p-4">نرخ خرید</th>
-                <th scope="col" className="p-4">نرخ فروش</th>
-                <th scope="col" className="p-4">زمان نرخ</th>
-                <th scope="col" className="p-4">ثبت کننده</th>
+                <th scope="col" className="p-4">{t('exchangeRate.currencyPair')}</th>
+                <th scope="col" className="p-4">{t('exchangeRate.unit')}</th>
+                <th scope="col" className="p-4">{t('exchangeRate.buyRate')}</th>
+                <th scope="col" className="p-4">{t('exchangeRate.sellRate')}</th>
+                <th scope="col" className="p-4">{t('exchangeRate.effectiveAt')}</th>
+                <th scope="col" className="p-4">{t('exchangeRate.createdBy')}</th>
               </tr>
 
             </thead>
@@ -224,7 +216,7 @@ export default function CurrentRatesTable({
                   </td>
 
                   <td className={`p-4 ${mutedClass}`}>
-                    {formatDate(rate.effective_at)}
+                    {dateTime(rate.effective_at)}
                   </td>
 
                   <td className={`p-4 ${mutedClass}`}>
@@ -254,12 +246,12 @@ export default function CurrentRatesTable({
             onClick={() => setPage((previous) => previous - 1)}
             className="flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-2 text-primary disabled:opacity-40"
           >
-            <ChevronRight size={16} />
-            قبلی
+            <ChevronRight size={16} className={direction === 'ltr' ? 'rotate-180' : undefined} />
+            {t('exchangeRate.previous')}
           </button>
 
           <span className={mutedClass}>
-            صفحه {page}
+            {t('exchangeRate.page', { page: page })}
           </span>
 
           <button
@@ -268,8 +260,8 @@ export default function CurrentRatesTable({
             onClick={() => setPage((previous) => previous + 1)}
             className="flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-2 text-primary disabled:opacity-40"
           >
-            بعدی
-            <ChevronLeft size={16} />
+            {t('exchangeRate.next')}
+            <ChevronLeft size={16} className={direction === 'ltr' ? 'rotate-180' : undefined} />
           </button>
 
         </div>

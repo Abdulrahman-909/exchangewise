@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 
 const decimalRate = z
@@ -6,11 +6,11 @@ const decimalRate = z
   .trim()
   .regex(
     /^\d{1,12}(\.\d{1,8})?$/,
-    'نرخ باید یک عدد معتبر با حداکثر ۸ رقم اعشار باشد.'
+    'exchangeRate.validation.decimal'
   )
   .refine(
     (value) => /[1-9]/.test(value),
-    'نرخ باید بزرگتر از صفر باشد.'
+    'exchangeRate.validation.positive'
   )
 
 
@@ -32,18 +32,18 @@ export const exchangeRateSchema = z
     base_currency: z
       .number()
       .int()
-      .positive('اسعار اصلی را انتخاب کنید.'),
+      .positive('exchangeRate.validation.baseRequired'),
 
     quote_currency: z
       .number()
       .int()
-      .positive('اسعار مقابل را انتخاب کنید.'),
+      .positive('exchangeRate.validation.quoteRequired'),
 
     unit_quantity: z
       .number()
-      .int('مقدار واحد باید عدد صحیح باشد.')
-      .min(1, 'مقدار واحد باید بزرگتر از صفر باشد.')
-      .max(2147483647, 'مقدار واحد بیش از حد مجاز است.'),
+      .int('exchangeRate.validation.integer')
+      .min(1, 'exchangeRate.validation.unitPositive')
+      .max(2147483647, 'exchangeRate.validation.unitMaximum'),
 
     buy_rate: decimalRate,
 
@@ -52,7 +52,7 @@ export const exchangeRateSchema = z
     notes: z
       .string()
       .trim()
-      .max(1000, 'ملاحظات نباید بیشتر از ۱۰۰۰ حرف باشد.'),
+      .max(1000, 'exchangeRate.validation.notesMaximum'),
 
   })
   .superRefine((data, context) => {
@@ -62,7 +62,7 @@ export const exchangeRateSchema = z
       context.addIssue({
         code: 'custom',
         path: ['quote_currency'],
-        message: 'اسعار اصلی و مقابل نباید یکسان باشند.',
+        message: 'exchangeRate.validation.sameCurrency',
       })
 
     }
@@ -83,7 +83,7 @@ export const exchangeRateSchema = z
         context.addIssue({
           code: 'custom',
           path: ['sell_rate'],
-          message: 'نرخ فروش نباید کمتر از نرخ خرید باشد.',
+          message: 'exchangeRate.validation.sellBelowBuy',
         })
 
       }

@@ -1,4 +1,8 @@
-﻿import {
+import { changeAppLanguage } from '../i18n'
+
+import {
+  act,
+  cleanup,
   render,
   screen,
   waitFor,
@@ -8,6 +12,7 @@ import userEvent from '@testing-library/user-event'
 
 import {
   beforeEach,
+  afterEach,
   describe,
   expect,
   it,
@@ -38,7 +43,9 @@ vi.mock('../hooks/useCurrencies', () => ({
 
 describe('ExchangeRateForm submission', () => {
 
-  beforeEach(() => {
+  beforeEach(async () => {
+
+    await changeAppLanguage('fa')
 
     vi.resetAllMocks()
 
@@ -60,11 +67,13 @@ describe('ExchangeRateForm submission', () => {
           {
             id: 1,
             code: 'USD',
+            name_en: 'US Dollar',
             name_fa: 'دالر امریکایی',
           },
           {
             id: 2,
             code: 'AFN',
+            name_en: 'Afghan Afghani',
             name_fa: 'افغانی',
           },
         ],
@@ -82,6 +91,15 @@ describe('ExchangeRateForm submission', () => {
       isPending: false,
       mutateAsync: mocks.mutateAsync,
     })
+
+  })
+
+
+  afterEach(async () => {
+
+    cleanup()
+
+    await changeAppLanguage('fa')
 
   })
 
@@ -292,6 +310,130 @@ describe('ExchangeRateForm submission', () => {
         name: 'در حال ثبت...',
       })
     ).toBeDisabled()
+
+  })
+
+
+
+  it('preserves entered exchange rates during language switching', async () => {
+
+    render(<ExchangeRateForm darkMode={false} />)
+
+    const user = await fillForm(
+      '70.12345678',
+      '70.12345679'
+    )
+
+    await act(async () => {
+
+      await changeAppLanguage('en')
+
+    })
+
+    expect(
+      screen.getByLabelText('Base currency')
+    ).toHaveValue('1')
+
+    expect(
+      screen.getByLabelText('Quote currency')
+    ).toHaveValue('2')
+
+    expect(
+      screen.getByLabelText('Buying rate')
+    ).toHaveValue('70.12345678')
+
+    expect(
+      screen.getByLabelText('Selling rate')
+    ).toHaveValue('70.12345679')
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Register rate',
+      })
+    )
+
+    await waitFor(() => {
+
+      expect(mocks.mutateAsync).toHaveBeenCalledTimes(1)
+
+      expect(mocks.mutateAsync).toHaveBeenCalledWith({
+        base_currency: 1,
+        quote_currency: 2,
+        unit_quantity: 1,
+        buy_rate: '70.12345678',
+        sell_rate: '70.12345679',
+        notes: '',
+      })
+
+    })
+
+  })
+
+
+  it('translates existing validation errors without resetting the form', async () => {
+
+    render(<ExchangeRateForm darkMode={false} />)
+
+    const user = await fillForm('71', '70')
+
+    await user.click(
+      screen.getByRole('button', {
+        name: '\u062b\u0628\u062a \u0646\u0631\u062e',
+      })
+    )
+
+    await act(async () => {
+
+      await changeAppLanguage('en')
+
+    })
+
+    expect(
+      await screen.findByText(
+        'The selling rate must not be lower than the buying rate.'
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByLabelText('Buying rate')
+    ).toHaveValue('71')
+
+    expect(mocks.mutateAsync).not.toHaveBeenCalled()
+
+  })
+
+
+  it('preserves uncertain registration warnings during translation', async () => {
+
+    mocks.mutateAsync.mockRejectedValue(
+      new Error('Network error')
+    )
+
+    render(<ExchangeRateForm darkMode={false} />)
+
+    const user = await fillForm()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: '\u062b\u0628\u062a \u0646\u0631\u062e',
+      })
+    )
+
+    await screen.findByRole('alert')
+
+    await act(async () => {
+
+      await changeAppLanguage('en')
+
+    })
+
+    expect(
+      screen.getByRole('alert')
+    ).toHaveTextContent(
+      'The registration outcome is uncertain. Check the current rates and rate history before trying again.'
+    )
+
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1)
 
   })
 

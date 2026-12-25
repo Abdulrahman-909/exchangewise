@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../../i18n'
+
 import ExchangeTransactionForm from './components/ExchangeTransactionForm'
 import ExchangeTransactionHistory from './components/ExchangeTransactionHistory'
 import ExchangeRateHistory from './components/ExchangeRateHistory'
@@ -23,6 +25,8 @@ interface LayoutContext {
 
 
 export default function ExchangePage() {
+
+  const { t } = useAppLanguage()
 
   const { darkMode } =
     useOutletContext<LayoutContext>()
@@ -62,11 +66,11 @@ export default function ExchangePage() {
           <div>
 
             <h1 className="text-2xl font-bold">
-              مدیریت اسعار و نرخ‌های تبادله
+              {t('exchangeRate.title')}
             </h1>
 
             <p className={`mt-2 ${mutedClass}`}>
-              مشاهده اسعار، نرخ خرید و فروش و تاریخچه نرخ‌ها
+              {t('exchangeRate.description')}
             </p>
 
           </div>
@@ -85,7 +89,7 @@ export default function ExchangePage() {
           <Wallet size={24} className="text-primary" />
 
           <h2 className="text-lg font-bold">
-            اسعار ثبت شده
+            {t('exchangeRate.registeredCurrencies')}
           </h2>
 
         </div>
@@ -132,7 +136,7 @@ export default function ExchangePage() {
           />
 
           <h2 className="text-lg font-bold">
-            نرخ‌های فعلی اسعار
+            {t('exchangeRate.currentRates')}
           </h2>
 
         </div>
@@ -151,7 +155,7 @@ export default function ExchangePage() {
           <History size={24} className="text-primary" />
 
           <h2 className="text-lg font-bold">
-            تاریخچه نرخ‌های اسعار
+            {t('exchangeRate.rateHistory')}
           </h2>
 
         </div>
