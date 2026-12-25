@@ -5,6 +5,12 @@ from django.urls import include, path
 urlpatterns = [
 
     path(
+        "api/dashboard/",
+        include("apps.dashboard.urls"),
+    ),
+
+
+    path(
         "api/settings/",
         include("apps.system_settings.urls"),
     ),
