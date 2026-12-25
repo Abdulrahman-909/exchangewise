@@ -1,3 +1,4 @@
+import SettingsPage from '../features/settings/SettingsPage'
 import UsersPage from '../features/users/UsersPage'
 import ReportsPage from '../features/reports/ReportsPage'
 import AccountingPage from '../features/accounting/AccountingPage'
@@ -71,7 +72,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'settings',
-            element: <PlaceholderPage />,
+            element: <SettingsPage />,
           },
           {
             path: '*',
