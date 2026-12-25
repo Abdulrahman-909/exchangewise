@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import {
     useCustomerTransactions,
@@ -23,15 +24,15 @@ interface Props {
 
 const operationLabels: Record<CustomerOperation, string> = {
 
-    deposit: 'Deposit',
+    deposit: 'customer.history.deposit',
 
-    withdrawal: 'Withdrawal',
+    withdrawal: 'customer.history.withdrawal',
 
-    loan: 'Loan',
+    loan: 'customer.history.loan',
 
-    repayment: 'Repayment',
+    repayment: 'customer.history.repayment',
 
-    reversal: 'Reversal',
+    reversal: 'customer.history.reversal',
 };
 
 
@@ -41,6 +42,9 @@ export default function CustomerTransactionHistory({
     locked,
     onReverse,
 }: Props) {
+
+    const { t, direction, date, errorText } =
+        useExchangeLocalization();
 
     const { canManage } = useCustomerPermissions();
 
@@ -101,12 +105,12 @@ export default function CustomerTransactionHistory({
 
     return (
 
-        <section className="space-y-5 rounded-xl border border-slate-500/30 p-5">
+        <section dir={direction} className="space-y-5 rounded-xl border border-slate-500/30 p-5">
 
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h3 className="text-xl font-bold">
-                    Customer Transaction History
+                    {t('customer.history.title')}
                 </h3>
 
                 <button
@@ -115,7 +119,7 @@ export default function CustomerTransactionHistory({
                     disabled={history.isFetching}
                     onClick={() => void history.refetch()}
                 >
-                    Refresh
+                    {t('customer.history.refresh')}
                 </button>
 
             </div>
@@ -124,7 +128,7 @@ export default function CustomerTransactionHistory({
 
                 <label className="space-y-1">
 
-                    <span>Operation</span>
+                    <span>{t('customer.history.operation')}</span>
 
                     <select
                         className={`w-full ${inputClass}`}
@@ -138,13 +142,13 @@ export default function CustomerTransactionHistory({
                         }}
                     >
 
-                        <option value="">All operations</option>
+                        <option value="">{t('customer.history.allOperations')}</option>
 
                         {Object.entries(operationLabels).map(
                             ([value, label]) => (
 
                                 <option key={value} value={value}>
-                                    {label}
+                                    {t(label)}
                                 </option>
 
                             ),
@@ -156,10 +160,11 @@ export default function CustomerTransactionHistory({
 
                 <label className="space-y-1">
 
-                    <span>From date</span>
+                    <span>{t('customer.history.fromDate')}</span>
 
                     <input
                         type="date"
+                        dir="ltr"
                         className={`w-full ${inputClass}`}
                         value={dateFrom}
                         max={dateTo || undefined}
@@ -173,10 +178,11 @@ export default function CustomerTransactionHistory({
 
                 <label className="space-y-1">
 
-                    <span>To date</span>
+                    <span>{t('customer.history.toDate')}</span>
 
                     <input
                         type="date"
+                        dir="ltr"
                         className={`w-full ${inputClass}`}
                         value={dateTo}
                         min={dateFrom || undefined}
@@ -204,7 +210,7 @@ export default function CustomerTransactionHistory({
                         }}
                     />
 
-                    Outstanding loans only
+                    {t('customer.history.outstandingOnly')}
 
                 </label>
 
@@ -213,13 +219,13 @@ export default function CustomerTransactionHistory({
                     className={buttonClass}
                     onClick={reset}
                 >
-                    Reset filters
+                    {t('customer.history.reset')}
                 </button>
 
             </div>
 
             {history.isPending && (
-                <p>Loading transactions...</p>
+                <p>{t('customer.history.loading')}</p>
             )}
 
             {history.isError && (
@@ -228,7 +234,7 @@ export default function CustomerTransactionHistory({
 
                     <p role="alert" className="text-red-500">
 
-                        {getApiErrorMessage(history.error)}
+                        {errorText(getApiErrorMessage(history.error))}
 
                     </p>
 
@@ -237,7 +243,7 @@ export default function CustomerTransactionHistory({
                         className={buttonClass}
                         onClick={() => setPage(1)}
                     >
-                        Return to first page
+                        {t('customer.history.firstPage')}
                     </button>
 
                 </div>
@@ -248,31 +254,31 @@ export default function CustomerTransactionHistory({
                 <>
 
                     <p className="text-sm opacity-70">
-                        Total transactions: {history.data.count}
+                        {t('customer.history.total', { count: history.data.count })}
                     </p>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
 
                                 <tr className="border-b border-slate-500/30">
 
                                     {[
-                                        'ID',
-                                        'Date',
-                                        'Operation',
-                                        'Amount',
-                                        'Outstanding loan',
-                                        'Cash register',
-                                        'Journal',
-                                        'Status',
-                                        'Actions',
+                                        'customer.history.id',
+                                        'customer.history.date',
+                                        'customer.history.operation',
+                                        'customer.history.amount',
+                                        'customer.history.outstandingLoan',
+                                        'customer.history.register',
+                                        'customer.history.journal',
+                                        'customer.history.status',
+                                        'customer.history.actions',
                                     ].map(label => (
 
                                         <th key={label} className="p-3">
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -290,26 +296,28 @@ export default function CustomerTransactionHistory({
                                         className="border-b border-slate-500/20"
                                     >
 
-                                        <td className="p-3 font-medium">
+                                        <td dir="ltr" className="p-3 font-medium">
                                             #{item.id}
                                         </td>
 
                                         <td className="p-3 whitespace-nowrap">
-                                            {item.business_date}
+                                            {date(item.business_date)}
                                         </td>
 
                                         <td className="p-3">
-                                            {operationLabels[item.operation]}
+                                            {t(operationLabels[item.operation] ?? item.operation, {
+                                                defaultValue: item.operation,
+                                            })}
                                         </td>
 
-                                        <td className="p-3 whitespace-nowrap">
+                                        <td dir="ltr" className="p-3 whitespace-nowrap">
 
                                             {formatMoney(item.amount)}
                                             {' '}{item.currency_code}
 
                                         </td>
 
-                                        <td className="p-3 whitespace-nowrap">
+                                        <td dir="ltr" className="p-3 whitespace-nowrap">
 
                                             {item.outstanding_amount !== null
                                                 ? formatMoney(item.outstanding_amount)
@@ -317,11 +325,11 @@ export default function CustomerTransactionHistory({
 
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {item.register_code}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {item.journal_number}
                                         </td>
 
@@ -330,19 +338,19 @@ export default function CustomerTransactionHistory({
                                             {item.operation === 'reversal' ? (
 
                                                 <span className="text-amber-500">
-                                                    Reversal of #{item.reversal_of_id}
+                                                    {t('customer.history.reversalOf', { id: item.reversal_of_id })}
                                                 </span>
 
                                             ) : item.reversal_transaction_id ? (
 
                                                 <span className="text-red-500">
-                                                    Reversed by #{item.reversal_transaction_id}
+                                                    {t('customer.history.reversedBy', { id: item.reversal_transaction_id })}
                                                 </span>
 
                                             ) : (
 
                                                 <span className="text-emerald-500">
-                                                    Recorded
+                                                    {t('customer.history.recorded')}
                                                 </span>
 
                                             )}
@@ -361,7 +369,7 @@ export default function CustomerTransactionHistory({
                                                     className="text-red-500 disabled:opacity-40"
                                                     onClick={() => onReverse(item.id)}
                                                 >
-                                                    Reverse
+                                                    {t('customer.history.reverse')}
                                                 </button>
 
                                             )}
@@ -380,7 +388,7 @@ export default function CustomerTransactionHistory({
                     {!history.data.results.length && (
 
                         <p className="py-4 opacity-70">
-                            No transactions found.
+                            {t('customer.history.empty')}
                         </p>
 
                     )}
@@ -393,12 +401,15 @@ export default function CustomerTransactionHistory({
                             className={buttonClass}
                             onClick={() => setPage(value => value - 1)}
                         >
-                            Previous
+                            {t('customer.history.previous')}
                         </button>
 
                         <span>
 
-                            Page {history.data.page} of {history.data.total_pages}
+                            {t('customer.history.page', {
+                                page: history.data.page,
+                                total: history.data.total_pages,
+                            })}
 
                         </span>
 
@@ -408,7 +419,7 @@ export default function CustomerTransactionHistory({
                             className={buttonClass}
                             onClick={() => setPage(value => value + 1)}
                         >
-                            Next
+                            {t('customer.history.next')}
                         </button>
 
                     </div>
