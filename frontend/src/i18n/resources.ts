@@ -1,3 +1,4 @@
+import { remittanceRegistrationResources } from './remittanceRegistrationResources';
 import { remittanceReadResources } from './remittanceReadResources';
 import { exchangeTransactionResources } from './exchangeTransactionResources';
 import { exchangeRateResources } from './exchangeRateResources';
@@ -7,6 +8,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...remittanceRegistrationResources.en,
             ...remittanceReadResources.en,
             ...exchangeTransactionResources.en,
             ...exchangeRateResources.en,
@@ -54,6 +56,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...remittanceRegistrationResources.fa,
             ...remittanceReadResources.fa,
             ...exchangeTransactionResources.fa,
             ...exchangeRateResources.fa,

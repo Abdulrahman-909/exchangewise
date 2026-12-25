@@ -1,4 +1,6 @@
-﻿import {
+import { changeAppLanguage } from '../i18n';
+import {
+    act,
     render,
     screen,
     waitFor,
@@ -186,10 +188,12 @@ function successfulQuery<T>(data: T) {
 }
 
 
-beforeEach(() => {
+beforeEach(async () => {
 
     vi.resetAllMocks();
     localStorage.clear();
+
+    await changeAppLanguage('en');
 
     setRole('owner');
 
@@ -263,8 +267,13 @@ beforeEach(() => {
 });
 
 
-afterEach(() => {
+afterEach(async () => {
+
     vi.restoreAllMocks();
+
+    await act(async () => {
+        await changeAppLanguage('fa');
+    });
 });
 
 
@@ -309,6 +318,161 @@ async function fillIncomingForm() {
 
 
 describe('Remittance registration component', () => {
+
+    it('preserves registration data and commission preview during language switching', async () => {
+
+        render(<RegistrationForm darkMode={false} />);
+
+        const user = await fillIncomingForm();
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'Calculate commission',
+            }),
+        );
+
+        expect(
+            await screen.findByText('Commission preview'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText('پیش‌نمایش کمیشن'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('نام فرستنده'),
+        ).toHaveValue('Test Sender');
+
+        expect(
+            screen.getByLabelText('نام گیرنده'),
+        ).toHaveValue('Test Receiver');
+
+        expect(
+            screen.getByLabelText('مرجع خارجی'),
+        ).toHaveValue('TEST-001');
+
+        expect(
+            screen.getByLabelText('مبلغ USD'),
+        ).toHaveValue('100.00');
+
+        expect(
+            screen.getAllByText('100.00 USD').length,
+        ).toBeGreaterThan(0);
+
+        expect(mocks.preview).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText('Commission preview'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText(/Amount USD/i),
+        ).toHaveValue('100.00');
+
+        expect(mocks.register).not.toHaveBeenCalled();
+    });
+
+
+    it('translates existing registration validation errors', async () => {
+
+        render(<RegistrationForm darkMode={false} />);
+
+        const user = await fillIncomingForm();
+
+        await user.clear(
+            screen.getByLabelText(/Amount USD/i),
+        );
+
+        await user.type(
+            screen.getByLabelText(/Amount USD/i),
+            'invalid',
+        );
+
+        await user.click(
+            screen.getByRole('button', {
+                name: 'Calculate commission',
+            }),
+        );
+
+        expect(
+            await screen.findByText(
+                'Enter a valid monetary amount.',
+            ),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText('یک مبلغ معتبر وارد کنید.'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('مبلغ USD'),
+        ).toHaveValue('invalid');
+
+        expect(mocks.preview).not.toHaveBeenCalled();
+        expect(mocks.register).not.toHaveBeenCalled();
+    });
+
+
+    it('preserves recovery locks during language switching', async () => {
+
+        savePendingRemittance(1, {
+            action: 'register',
+            reference,
+        });
+
+        render(<RegistrationForm darkMode={false} />);
+
+        expect(
+            screen.getByText('Pending remittance recovery'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText(
+                'بازیابی حواله در انتظار بررسی',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'محاسبه کمیشن',
+            }),
+        ).toBeDisabled();
+
+        expect(loadPendingRemittance(1)).toEqual({
+            action: 'register',
+            reference,
+        });
+
+        expect(mocks.register).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('button', {
+                name: 'Calculate commission',
+            }),
+        ).toBeDisabled();
+    });
+
+
 
     it('hides financial registration from accountants', () => {
 
