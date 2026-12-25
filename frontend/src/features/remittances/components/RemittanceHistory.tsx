@@ -1,3 +1,4 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 import RemittanceActions from './RemittanceActions';
 import { useState } from 'react';
 
@@ -27,6 +28,14 @@ interface Props {
 export default function RemittanceHistory({
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        direction: layoutDirection,
+        date,
+        status: statusLabel,
+        errorText,
+    } = useExchangeLocalization();
 
     const [direction, setDirection] =
         useState<RemittanceDirection | ''>('');
@@ -90,12 +99,12 @@ export default function RemittanceHistory({
     }
 
     return (
-        <div className="space-y-5" dir="ltr">
+        <div className="space-y-5" dir={layoutDirection}>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h2 className="text-xl font-bold">
-                    Remittance history
+                    {t('remittance.read.history')}
                 </h2>
 
                 <button
@@ -114,7 +123,7 @@ export default function RemittanceHistory({
                         }
                     }}
                 >
-                    Refresh
+                    {t('remittance.read.refresh')}
                 </button>
 
             </div>
@@ -123,7 +132,7 @@ export default function RemittanceHistory({
 
                 <label className="space-y-2">
 
-                    <span>Direction</span>
+                    <span>{t('remittance.read.direction')}</span>
 
                     <select
                         value={direction}
@@ -135,16 +144,16 @@ export default function RemittanceHistory({
                             resetPage();
                         }}
                     >
-                        <option value="">All directions</option>
-                        <option value="incoming">Incoming</option>
-                        <option value="outgoing">Outgoing</option>
+                        <option value="">{t('remittance.read.allDirections')}</option>
+                        <option value="incoming">{t('remittance.read.incoming')}</option>
+                        <option value="outgoing">{t('remittance.read.outgoing')}</option>
                     </select>
 
                 </label>
 
                 <label className="space-y-2">
 
-                    <span>Status</span>
+                    <span>{t('remittance.read.status')}</span>
 
                     <select
                         value={status}
@@ -156,20 +165,21 @@ export default function RemittanceHistory({
                             resetPage();
                         }}
                     >
-                        <option value="">All statuses</option>
-                        <option value="pending">Pending</option>
-                        <option value="paid">Paid</option>
-                        <option value="cancelled">Cancelled</option>
+                        <option value="">{t('remittance.read.allStatuses')}</option>
+                        <option value="pending">{t('remittance.read.pending')}</option>
+                        <option value="paid">{t('remittance.read.paid')}</option>
+                        <option value="cancelled">{t('remittance.read.cancelled')}</option>
                     </select>
 
                 </label>
 
                 <label className="space-y-2">
 
-                    <span>From date</span>
+                    <span>{t('remittance.read.fromDate')}</span>
 
                     <input
                         type="date"
+                        dir="ltr"
                         className={inputClass}
                         value={dateFrom}
                         max={dateTo || undefined}
@@ -183,10 +193,11 @@ export default function RemittanceHistory({
 
                 <label className="space-y-2">
 
-                    <span>To date</span>
+                    <span>{t('remittance.read.toDate')}</span>
 
                     <input
                         type="date"
+                        dir="ltr"
                         className={inputClass}
                         value={dateTo}
                         min={dateFrom || undefined}
@@ -200,7 +211,7 @@ export default function RemittanceHistory({
 
                 <label className="space-y-2">
 
-                    <span>Rows per page</span>
+                    <span>{t('remittance.read.rowsPerPage')}</span>
 
                     <select
                         className={inputClass}
@@ -232,13 +243,13 @@ export default function RemittanceHistory({
 
                 <label className="min-w-0 flex-1 space-y-2">
 
-                    <span>Search remittances</span>
+                    <span>{t('remittance.read.searchRemittances')}</span>
 
                     <input
                         className={inputClass}
                         value={search}
                         maxLength={100}
-                        placeholder="Number, partner, sender, receiver or external reference"
+                        placeholder={t('remittance.read.searchPlaceholder')}
                         onChange={event => setSearch(event.target.value)}
                     />
 
@@ -248,7 +259,7 @@ export default function RemittanceHistory({
                     type="submit"
                     className="rounded-lg bg-primary px-4 py-2 text-white"
                 >
-                    Search
+                    {t('remittance.read.search')}
                 </button>
 
                 <button
@@ -256,13 +267,13 @@ export default function RemittanceHistory({
                     className={buttonClass}
                     onClick={resetFilters}
                 >
-                    Reset filters
+                    {t('remittance.read.resetFilters')}
                 </button>
 
             </form>
 
             {historyQuery.isPending && (
-                <p role="status">Loading remittances...</p>
+                <p role="status">{t('remittance.read.loading')}</p>
             )}
 
             {historyQuery.isError && (
@@ -270,7 +281,7 @@ export default function RemittanceHistory({
                 <div role="alert" className="space-y-2 text-red-500">
 
                     <p>
-                        {getApiErrorMessage(historyQuery.error)}
+                        {errorText(getApiErrorMessage(historyQuery.error))}
                     </p>
 
                     <button
@@ -278,7 +289,7 @@ export default function RemittanceHistory({
                         className={buttonClass}
                         onClick={resetPage}
                     >
-                        Return to first page
+                        {t('remittance.read.firstPage')}
                     </button>
 
                 </div>
@@ -290,12 +301,12 @@ export default function RemittanceHistory({
                 <>
 
                     <p className="text-sm">
-                        Total remittances: {history.count}
+                        {t('remittance.read.total', { count: history.count })}
                     </p>
 
                     <div className="overflow-x-auto rounded-lg border border-slate-500/30">
 
-                        <table className="w-full whitespace-nowrap text-left text-sm">
+                        <table className="w-full whitespace-nowrap text-start text-sm">
 
                             <thead className={
                                 darkMode ? 'bg-slate-800' : 'bg-slate-100'
@@ -303,20 +314,20 @@ export default function RemittanceHistory({
 
                                 <tr>
                                     {[
-                                        'Number',
-                                        'Date',
-                                        'Direction',
-                                        'Partner',
-                                        'Sender',
-                                        'Receiver',
-                                        'Principal',
-                                        'Payout',
-                                        'Status',
-                                        'Details',
+                                        'remittance.read.number',
+                                        'remittance.read.date',
+                                        'remittance.read.direction',
+                                        'remittance.read.partner',
+                                        'remittance.read.sender',
+                                        'remittance.read.receiver',
+                                        'remittance.read.principal',
+                                        'remittance.read.payout',
+                                        'remittance.read.status',
+                                        'remittance.read.details',
                                     ].map(label => (
 
                                         <th key={label} className="px-4 py-3 font-semibold">
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -338,7 +349,7 @@ export default function RemittanceHistory({
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {item.business_date}
+                                            {date(item.business_date)}
                                         </td>
 
                                         <td className="px-4 py-3">
@@ -347,7 +358,7 @@ export default function RemittanceHistory({
                                                     ? 'font-semibold text-emerald-600'
                                                     : 'font-semibold text-blue-500'
                                             }>
-                                                {item.direction.toUpperCase()}
+                                                {statusLabel(item.direction)}
                                             </span>
                                         </td>
 
@@ -364,11 +375,11 @@ export default function RemittanceHistory({
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {item.amount} {item.currency_code}
+                                            <bdi dir="ltr">{item.amount} {item.currency_code}</bdi>
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {item.payout_amount} {item.currency_code}
+                                            <bdi dir="ltr">{item.payout_amount} {item.currency_code}</bdi>
                                         </td>
 
                                         <td className="px-4 py-3">
@@ -380,7 +391,7 @@ export default function RemittanceHistory({
                                                         ? 'font-semibold text-red-500'
                                                         : 'font-semibold text-amber-600'
                                             }>
-                                                {item.status.toUpperCase()}
+                                                {statusLabel(item.status)}
                                             </span>
 
                                         </td>
@@ -392,7 +403,7 @@ export default function RemittanceHistory({
                                                 className={buttonClass}
                                                 onClick={() => setSelectedId(item.id)}
                                             >
-                                                View
+                                                {t('remittance.read.view')}
                                             </button>
 
                                         </td>
@@ -408,7 +419,7 @@ export default function RemittanceHistory({
                                             colSpan={10}
                                             className="p-8 text-center"
                                         >
-                                            No remittances found.
+                                            {t('remittance.read.empty')}
                                         </td>
                                     </tr>
 
@@ -431,11 +442,14 @@ export default function RemittanceHistory({
                                 setPage(value => Math.max(1, value - 1));
                             }}
                         >
-                            Previous
+                            {t('remittance.read.previous')}
                         </button>
 
                         <span className="text-sm">
-                            Page {history.page} of {history.total_pages}
+                            {t('remittance.read.pagination', {
+                                page: history.page,
+                                totalPages: history.total_pages,
+                            })}
                         </span>
 
                         <button
@@ -447,7 +461,7 @@ export default function RemittanceHistory({
                                 setPage(value => value + 1);
                             }}
                         >
-                            Next
+                            {t('remittance.read.next')}
                         </button>
 
                     </div>
@@ -463,7 +477,7 @@ export default function RemittanceHistory({
                     <div className="flex items-center justify-between gap-3">
 
                         <h3 className="text-lg font-bold">
-                            Remittance details
+                            {t('remittance.read.detailTitle')}
                         </h3>
 
                         <button
@@ -471,18 +485,18 @@ export default function RemittanceHistory({
                             className={buttonClass}
                             onClick={() => setSelectedId(0)}
                         >
-                            Close
+                            {t('remittance.read.close')}
                         </button>
 
                     </div>
 
                     {detailQuery.isPending && (
-                        <p role="status">Loading details...</p>
+                        <p role="status">{t('remittance.read.loadingDetails')}</p>
                     )}
 
                     {detailQuery.isError && (
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(detailQuery.error)}
+                            {errorText(getApiErrorMessage(detailQuery.error))}
                         </p>
                     )}
 
