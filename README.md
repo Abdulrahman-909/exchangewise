@@ -74,7 +74,7 @@ for currency exchange businesses.
 
 Currently under development.
 
-Milestone: M12 - User Management
+Milestone: M13 - System Settings
 
 Not yet approved for production financial operations.
 
