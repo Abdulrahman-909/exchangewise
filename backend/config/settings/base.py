@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.remittances.apps.RemittancesConfig",
     "apps.customers.apps.CustomersConfig",
     "apps.expenses.apps.ExpensesConfig",
+    "apps.system_settings.apps.SystemSettingsConfig",
 ]
 
 
