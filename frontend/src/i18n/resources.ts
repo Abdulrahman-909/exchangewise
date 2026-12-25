@@ -1,3 +1,4 @@
+import { partnerAccountResources } from './partnerAccountResources';
 import { partnerManagementResources } from './partnerManagementResources';
 import { treasuryHistoryResources } from './treasuryHistoryResources';
 import { treasuryCountResources } from './treasuryCountResources';
@@ -17,6 +18,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...partnerAccountResources.en,
             ...partnerManagementResources.en,
             ...treasuryHistoryResources.en,
             ...treasuryCountResources.en,
@@ -74,6 +76,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...partnerAccountResources.fa,
             ...partnerManagementResources.fa,
             ...treasuryHistoryResources.fa,
             ...treasuryCountResources.fa,
