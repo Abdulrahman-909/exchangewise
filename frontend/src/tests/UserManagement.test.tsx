@@ -1,4 +1,8 @@
-﻿import {
+import { formatKabulDateTime } from '../lib/localization';
+
+import { changeAppLanguage } from '../i18n';
+
+import {
     beforeEach,
     describe,
     expect,
@@ -207,7 +211,9 @@ function confirmOperation() {
 }
 
 
-beforeEach(() => {
+beforeEach(async () => {
+
+    await changeAppLanguage('en');
 
     vi.resetAllMocks();
 
@@ -1037,4 +1043,460 @@ describe('Administrative account access controls', () => {
 
         expect(onChanged).toHaveBeenCalledTimes(1);
     });
+});
+
+describe('Bilingual user directory', () => {
+
+    it('preserves draft search filters and submits unchanged API values in Dari', async () => {
+
+        renderPage();
+
+        await screen.findByText('Total matching users: 2');
+
+        const initialCalls =
+            vi.mocked(usersService.list).mock.calls.length;
+
+        fill('Search users', ' cashier ');
+
+        fill('Role', 'cashier');
+
+        fill('Account status', 'true');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'مدیریت کاربران',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'مدیریت کاربران',
+            }).closest('[dir]'),
+        ).toHaveAttribute('dir', 'rtl');
+
+        expect(
+            screen.getByLabelText('جستجوی کاربران'),
+        ).toHaveValue(' cashier ');
+
+        expect(
+            screen.getByLabelText('نقش'),
+        ).toHaveValue('cashier');
+
+        expect(
+            screen.getByLabelText('وضعیت حساب'),
+        ).toHaveValue('true');
+
+        expect(usersService.list)
+            .toHaveBeenCalledTimes(initialCalls);
+
+        expect(
+            screen.getByText('cashier-test'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('cell', {
+                name: 'صندوق‌دار',
+            }),
+        ).toBeInTheDocument();
+
+        fireEvent.click(
+            button('تطبیق فیلترها'),
+        );
+
+        await waitFor(() => {
+
+            expect(usersService.list)
+                .toHaveBeenLastCalledWith(
+                    {
+                        search: 'cashier',
+                        role: 'cashier',
+                        is_active: 'true',
+                        page: 1,
+                        page_size: 25,
+                    },
+                    expect.any(AbortSignal),
+                );
+        });
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByLabelText('Search users'),
+        ).toHaveValue(' cashier ');
+
+        expect(
+            screen.getByLabelText('Role'),
+        ).toHaveValue('cashier');
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'User Management',
+            }).closest('[dir]'),
+        ).toHaveAttribute('dir', 'ltr');
+    });
+
+
+    it('preserves applied filters and pagination during language switching', async () => {
+
+        vi.mocked(usersService.list).mockResolvedValue({
+            count: 30,
+            next: 'next-page',
+            previous: null,
+            results: [cashier],
+        });
+
+        renderPage();
+
+        await screen.findByText('Total matching users: 30');
+
+        fill('Role', 'cashier');
+
+        fireEvent.click(button('Apply Filters'));
+
+        await waitFor(() => {
+
+            expect(usersService.list)
+                .toHaveBeenLastCalledWith(
+                    expect.objectContaining({
+                        role: 'cashier',
+                        page: 1,
+                    }),
+                    expect.any(AbortSignal),
+                );
+        });
+
+        await waitFor(() => {
+            expect(button('Next')).toBeEnabled();
+        });
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByLabelText('نقش'),
+        ).toHaveValue('cashier');
+
+        fireEvent.click(button('بعدی'));
+
+        await waitFor(() => {
+
+            expect(usersService.list)
+                .toHaveBeenLastCalledWith(
+                    expect.objectContaining({
+                        role: 'cashier',
+                        page: 2,
+                        page_size: 25,
+                    }),
+                    expect.any(AbortSignal),
+                );
+        });
+
+        expect(
+            await screen.findByText('صفحه 2'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText('Page 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('Role'),
+        ).toHaveValue('cashier');
+    });
+
+
+    it('localizes selected user details and Kabul timestamps without changing user identity', async () => {
+
+        const selected = {
+            ...cashier,
+            email: 'cashier@example.com',
+            phone_number: '0700123456',
+        };
+
+        vi.mocked(usersService.detail)
+            .mockResolvedValue(selected);
+
+        renderPage();
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'View cashier-test',
+            }),
+        );
+
+        await screen.findByRole('heading', {
+            name: 'User details',
+        });
+
+        const detailCalls =
+            vi.mocked(usersService.detail).mock.calls.length;
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'جزئیات کاربر',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('cashier-test'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Test Cashier'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('cashier@example.com'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('0700123456'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('صندوق‌دار'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('هرگز'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getAllByText(
+                formatKabulDateTime(selected.created_at),
+            ).length,
+        ).toBeGreaterThan(0);
+
+        expect(usersService.detail)
+            .toHaveBeenCalledTimes(detailCalls);
+
+        expect(usersService.detail)
+            .toHaveBeenLastCalledWith(
+                cashier.id,
+                expect.any(AbortSignal),
+            );
+
+        expect(
+            button('ویرایش مشخصات'),
+        ).toBeInTheDocument();
+    });
+
+
+    it('preserves current-account restrictions in both languages', async () => {
+
+        vi.mocked(usersService.detail)
+            .mockResolvedValue(owner);
+
+        renderPage();
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'View owner-test',
+            }),
+        );
+
+        await screen.findByRole('heading', {
+            name: 'User details — Your account',
+        });
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'جزئیات کاربر — حساب شما',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            button('ویرایش مشخصات'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'Change role',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'Reset password',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(usersService.changeRole)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.setActive)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.resetPassword)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('localizes protected-account warnings without enabling administrative controls', async () => {
+
+        vi.mocked(usersService.detail)
+            .mockResolvedValue({
+                ...cashier,
+                is_protected: true,
+            });
+
+        renderPage();
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'View cashier-test',
+            }),
+        );
+
+        await screen.findByText(
+            /This Django administrative account is protected/,
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText(
+                /این حساب مدیریتی Django محافظت شده است/,
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'ویرایش مشخصات',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'Change role',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'Reset password',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(usersService.updateProfile)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.resetPassword)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('preserves user directory permission restrictions in both languages', async () => {
+
+        mocks.auth.mockReturnValue({
+            user: cashier,
+        });
+
+        renderPage();
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'You do not have permission to manage users.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'شما صلاحیت مدیریت کاربران را ندارید.',
+        );
+
+        expect(
+            screen.queryByRole('button', {
+                name: '+ کاربر جدید',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(usersService.list)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.detail)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('translates known directory errors and preserves retry and empty-result behavior', async () => {
+
+        vi.mocked(usersService.list)
+            .mockRejectedValueOnce(
+                new Error(
+                    'Authentication or permission denied.',
+                ),
+            )
+            .mockResolvedValueOnce({
+                count: 0,
+                next: null,
+                previous: null,
+                results: [],
+            });
+
+        renderPage();
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent(
+            'Authentication or permission denied.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'احراز هویت یا صلاحیت دسترسی رد شد.',
+        );
+
+        fireEvent.click(
+            button('تلاش مجدد'),
+        );
+
+        expect(
+            await screen.findByText('هیچ کاربر یافت نشد.'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('تعداد مجموعی کاربران: 0'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText('No users found.'),
+        ).toBeInTheDocument();
+    });
+
 });

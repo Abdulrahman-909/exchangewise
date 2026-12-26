@@ -1,3 +1,11 @@
+import { userDirectoryErrorKeys } from '../../i18n/userDirectoryResources';
+
+import { useAppLanguage } from '../../i18n';
+
+import type { AppLanguage } from '../../i18n';
+
+import { formatKabulDateTime } from '../../lib/localization';
+
 import { useState } from 'react';
 
 import type { FormEvent } from 'react';
@@ -41,16 +49,24 @@ interface LayoutContext {
 }
 
 
-function formatDate(value: string | null): string {
+function formatDate(
+    value: string | null,
+    language: AppLanguage,
+    neverLabel: string,
+): string {
 
     if (!value) {
-        return 'Never';
+        return neverLabel;
     }
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) {
         return '-';
+    }
+
+    if (language === 'fa') {
+        return formatKabulDateTime(value);
     }
 
     return new Intl.DateTimeFormat('en-GB', {
@@ -67,6 +83,8 @@ function formatDate(value: string | null): string {
 
 export default function UsersPage() {
 
+    const { t } = useAppLanguage();
+
     const { user } = useAuth();
 
     const { darkMode } =
@@ -81,7 +99,7 @@ export default function UsersPage() {
 
             <p role="alert">
 
-                You do not have permission to manage users.
+                {t('users.directory.denied')}
 
             </p>
 
@@ -107,6 +125,8 @@ function UsersContent({
     actorId: number;
     darkMode: boolean;
 }) {
+
+    const { t, direction } = useAppLanguage();
 
     const { refreshUser } = useAuth();
 
@@ -158,6 +178,17 @@ function UsersContent({
         'rounded-lg border border-slate-500/40 px-4 py-2 disabled:opacity-40';
 
     const page = filters.page ?? 1;
+
+    function localizedError(error: unknown): string {
+
+        const message = getApiErrorMessage(error);
+
+        const key = userDirectoryErrorKeys[message];
+
+        return typeof key === 'string'
+            ? t(key)
+            : message;
+    }
 
 
     function applyFilters(
@@ -222,8 +253,8 @@ function UsersContent({
 
         setNotice(
             creating
-                ? 'User registered successfully.'
-                : 'User profile updated successfully.',
+                ? 'users.directory.registered'
+                : 'users.directory.updated',
         );
 
         setCreating(false);
@@ -243,7 +274,7 @@ function UsersContent({
 
     return (
 
-        <div className="space-y-6" dir="ltr">
+        <div className="space-y-6" dir={direction}>
 
             <section className={`rounded-2xl border p-6 ${panel}`}>
 
@@ -258,11 +289,11 @@ function UsersContent({
                     <div className="flex-1">
 
                         <h1 className="text-2xl font-bold">
-                            User Management
+                            {t('users.directory.title')}
                         </h1>
 
                         <p className="mt-1 text-sm opacity-70">
-                            Manage user accounts and access permissions.
+                            {t('users.directory.description')}
                         </p>
 
                     </div>
@@ -277,7 +308,7 @@ function UsersContent({
                             }}
                             className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white"
                         >
-                            + New User
+                            {t('users.directory.newUser')}
                         </button>
 
                     )}
@@ -292,7 +323,7 @@ function UsersContent({
                     role="status"
                     className="rounded-xl border border-emerald-500/40 p-4 text-emerald-500"
                 >
-                    {notice}
+                    {t(notice, { defaultValue: notice })}
                 </p>
 
             )}
@@ -321,7 +352,7 @@ function UsersContent({
                             disabled={accessPending}
                             className={buttonClass}
                         >
-                            Back to users
+                            {t('users.directory.back')}
                         </button>
 
                     )}
@@ -332,7 +363,7 @@ function UsersContent({
 
                             <p role="alert" className="text-red-500">
 
-                                {getApiErrorMessage(detailQuery.error)}
+                                {localizedError(detailQuery.error)}
 
                             </p>
 
@@ -341,7 +372,7 @@ function UsersContent({
                                 onClick={() => void detailQuery.refetch()}
                                 className={buttonClass}
                             >
-                                Retry
+                                {t('users.directory.retry')}
                             </button>
 
                         </>
@@ -349,7 +380,7 @@ function UsersContent({
                     ) : detailQuery.isPending ? (
 
                         <p role="status">
-                            Loading user details...
+                            {t('users.directory.loadingDetails')}
                         </p>
 
                     ) : detailQuery.data && (
@@ -369,7 +400,7 @@ function UsersContent({
                                         onClick={() => void detailQuery.refetch()}
                                         className={buttonClass}
                                     >
-                                        Refresh details
+                                        {t('users.directory.refreshDetails')}
                                     </button>
 
                                     <UserAccessActions
@@ -404,7 +435,7 @@ function UsersContent({
                                     disabled={accessPending}
                                     className={buttonClass}
                                 >
-                                    Edit profile
+                                    {t('users.directory.edit')}
                                 </button>
 
                             )}
@@ -422,7 +453,7 @@ function UsersContent({
                     <div className="flex items-center justify-between">
 
                         <h2 className="text-xl font-bold">
-                            User directory
+                            {t('users.directory.directory')}
                         </h2>
 
                         <button
@@ -431,7 +462,7 @@ function UsersContent({
                             className={buttonClass}
                             disabled={listQuery.isFetching}
                         >
-                            Refresh
+                            {t('users.directory.refresh')}
                         </button>
 
                     </div>
@@ -445,7 +476,7 @@ function UsersContent({
 
                             <label className="space-y-2">
 
-                                <span>Search users</span>
+                                <span>{t('users.directory.search')}</span>
 
                                 <input
                                     value={search}
@@ -453,7 +484,7 @@ function UsersContent({
                                     onChange={event =>
                                         setSearch(event.target.value)
                                     }
-                                    placeholder="Name, username, email or phone"
+                                    placeholder={t('users.directory.searchPlaceholder')}
                                     className={inputClass}
                                 />
 
@@ -461,7 +492,7 @@ function UsersContent({
 
                             <label className="space-y-2">
 
-                                <span>Role</span>
+                                <span>{t('users.directory.role')}</span>
 
                                 <select
                                     value={role}
@@ -472,7 +503,7 @@ function UsersContent({
                                 >
 
                                     <option value="">
-                                        All roles
+                                        {t('users.directory.allRoles')}
                                     </option>
 
                                     {userRoles.map(role => (
@@ -481,7 +512,7 @@ function UsersContent({
                                             key={role}
                                             value={role}
                                         >
-                                            {roleLabel(role)}
+                                            {t(`users.roles.${role}`, { defaultValue: roleLabel(role) })}
                                         </option>
 
                                     ))}
@@ -492,7 +523,7 @@ function UsersContent({
 
                             <label className="space-y-2">
 
-                                <span>Account status</span>
+                                <span>{t('users.directory.accountStatus')}</span>
 
                                 <select
                                     value={active}
@@ -503,15 +534,15 @@ function UsersContent({
                                 >
 
                                     <option value="">
-                                        All statuses
+                                        {t('users.directory.allStatuses')}
                                     </option>
 
                                     <option value="true">
-                                        Active
+                                        {t('users.directory.active')}
                                     </option>
 
                                     <option value="false">
-                                        Inactive
+                                        {t('users.directory.inactive')}
                                     </option>
 
                                 </select>
@@ -526,7 +557,7 @@ function UsersContent({
                                 type="submit"
                                 className="rounded-lg bg-blue-600 px-4 py-2 text-white"
                             >
-                                Apply Filters
+                                {t('users.directory.apply')}
                             </button>
 
                             <button
@@ -534,7 +565,7 @@ function UsersContent({
                                 onClick={resetFilters}
                                 className={buttonClass}
                             >
-                                Reset Filters
+                                {t('users.directory.reset')}
                             </button>
 
                         </div>
@@ -547,7 +578,7 @@ function UsersContent({
 
                             <p role="alert" className="text-red-500">
 
-                                {getApiErrorMessage(listQuery.error)}
+                                {localizedError(listQuery.error)}
 
                             </p>
 
@@ -556,14 +587,14 @@ function UsersContent({
                                 onClick={() => void listQuery.refetch()}
                                 className={buttonClass}
                             >
-                                Retry
+                                {t('users.directory.retry')}
                             </button>
 
                         </>
 
                     ) : listQuery.isPending ? (
 
-                        <p role="status">Loading users...</p>
+                        <p role="status">{t('users.directory.loading')}</p>
 
                     ) : listQuery.data && (
 
@@ -571,25 +602,25 @@ function UsersContent({
 
                             <p className="text-sm opacity-70">
 
-                                Total matching users: {listQuery.data.count}
+                                {t('users.directory.total', { count: listQuery.data.count })}
 
                             </p>
 
                             <div className="overflow-x-auto">
 
-                                <table className="w-full text-left text-sm">
+                                <table className="w-full text-start text-sm">
 
                                     <thead className="border-b border-slate-500/30">
 
                                         <tr>
 
                                             {[
-                                                'Username',
-                                                'Full name',
-                                                'Role',
-                                                'Contact',
-                                                'Status',
-                                                'Actions',
+                                                t('users.directory.username'),
+                                                t('users.directory.fullName'),
+                                                t('users.directory.role'),
+                                                t('users.directory.contact'),
+                                                t('users.directory.status'),
+                                                t('users.directory.actions'),
                                             ].map(label => (
 
                                                 <th
@@ -620,8 +651,8 @@ function UsersContent({
 
                                                     {user.id === actorId && (
 
-                                                        <span className="ml-2 text-xs opacity-70">
-                                                            (You)
+                                                        <span className="ms-2 text-xs opacity-70">
+                                                            {t('users.directory.you')}
                                                         </span>
 
                                                     )}
@@ -636,7 +667,7 @@ function UsersContent({
 
                                                 <td className="p-3">
 
-                                                    {roleLabel(user.role)}
+                                                    {t(`users.roles.${user.role}`, { defaultValue: roleLabel(user.role) })}
 
                                                 </td>
 
@@ -655,13 +686,13 @@ function UsersContent({
                                                             ? 'font-medium text-emerald-500'
                                                             : 'font-medium text-red-500'}
                                                     >
-                                                        {user.is_active ? 'Active' : 'Inactive'}
+                                                        {user.is_active ? t('users.directory.active') : t('users.directory.inactive')}
                                                     </span>
 
                                                     {user.is_protected && (
 
                                                         <p className="text-xs opacity-70">
-                                                            Protected
+                                                            {t('users.directory.protected')}
                                                         </p>
 
                                                     )}
@@ -673,10 +704,10 @@ function UsersContent({
                                                     <button
                                                         type="button"
                                                         onClick={() => openDetails(user.id)}
-                                                        aria-label={`View ${user.username}`}
+                                                        aria-label={t('users.directory.viewUser', { username: user.username })}
                                                         className={buttonClass}
                                                     >
-                                                        View
+                                                        {t('users.directory.view')}
                                                     </button>
 
                                                 </td>
@@ -693,7 +724,7 @@ function UsersContent({
                                                     colSpan={6}
                                                     className="p-6 text-center opacity-70"
                                                 >
-                                                    No users found.
+                                                    {t('users.directory.empty')}
                                                 </td>
 
                                             </tr>
@@ -720,11 +751,11 @@ function UsersContent({
                                     }))}
                                     className={buttonClass}
                                 >
-                                    Previous
+                                    {t('users.directory.previous')}
                                 </button>
 
                                 <span className="text-sm">
-                                    Page {page}
+                                    {t('users.directory.page', { page })}
                                 </span>
 
                                 <button
@@ -739,7 +770,7 @@ function UsersContent({
                                     }))}
                                     className={buttonClass}
                                 >
-                                    Next
+                                    {t('users.directory.next')}
                                 </button>
 
                             </div>
@@ -766,25 +797,27 @@ function UserDetails({
     isCurrentUser: boolean;
 }) {
 
+    const { t, language } = useAppLanguage();
+
     const fields = [
 
-        ['Username', user.username],
+        [t('users.directory.username'), user.username],
 
-        ['Full name', user.full_name || '-'],
+        [t('users.directory.fullName'), user.full_name || '-'],
 
-        ['Role', roleLabel(user.role)],
+        [t('users.directory.role'), t(`users.roles.${user.role}`, { defaultValue: roleLabel(user.role) })],
 
-        ['Email', user.email || '-'],
+        [t('users.directory.email'), user.email || '-'],
 
-        ['Phone number', user.phone_number || '-'],
+        [t('users.directory.phone'), user.phone_number || '-'],
 
-        ['Status', user.is_active ? 'Active' : 'Inactive'],
+        [t('users.directory.status'), user.is_active ? t('users.directory.active') : t('users.directory.inactive')],
 
-        ['Last login (Kabul)', formatDate(user.last_login)],
+        [t('users.directory.lastLogin'), formatDate(user.last_login, language, t('users.directory.never'))],
 
-        ['Created at (Kabul)', formatDate(user.created_at)],
+        [t('users.directory.createdAt'), formatDate(user.created_at, language, t('users.directory.never'))],
 
-        ['Updated at (Kabul)', formatDate(user.updated_at)],
+        [t('users.directory.updatedAt'), formatDate(user.updated_at, language, t('users.directory.never'))],
     ];
 
     return (
@@ -793,9 +826,9 @@ function UserDetails({
 
             <h2 className="text-xl font-bold">
 
-                User details
+                {t('users.directory.details')}
 
-                {isCurrentUser ? ' — Your account' : ''}
+                {isCurrentUser ? t('users.directory.yourAccount') : ''}
 
             </h2>
 
@@ -803,8 +836,7 @@ function UserDetails({
 
                 <p className="rounded-lg border border-amber-500/40 p-3 text-amber-500">
 
-                    This Django administrative account is protected.
-                    Manage it through the administrative interface.
+                    {t('users.directory.protectedWarning')}
 
                 </p>
 
