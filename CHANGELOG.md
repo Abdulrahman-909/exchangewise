@@ -6,6 +6,39 @@ in this file.
 
 ## [Unreleased]
 
+
+### M16 - Offline Deployment, Backup and Recovery
+
+#### Added
+
+- Production frontend integration with Django and WhiteNoise.
+- Windows Waitress startup and configuration checks.
+- Caddy local HTTPS reverse proxy.
+- Restricted configurable LAN deployment.
+- PostgreSQL backup and isolated recovery scripts.
+- SHA-256 backup and database integrity verification.
+- One-click desktop launcher and application icon.
+- HTTPS enforcement and server readiness endpoint.
+- Production dependency lock file.
+- Deployment documentation.
+
+#### Verified
+
+- 758 frontend automated tests passed.
+- 13 deployment automated tests passed.
+- Local HTTPS authentication and offline operation.
+- Database recovery reproduced 35 tables and 506 records.
+- Zero differences in public table data fingerprints.
+
+#### Remaining
+
+- Final backend regression testing.
+- Separate-device LAN and concurrent user testing.
+- External encrypted backup verification.
+- Final financial and security audit.
+- Production acceptance and approval.
+
+
 ### M15 - Bilingual English and Dari Localization
 
 #### Added
