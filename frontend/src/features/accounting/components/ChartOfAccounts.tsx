@@ -1,3 +1,4 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 import { useState } from 'react';
 
 import {
@@ -45,6 +46,12 @@ export default function ChartOfAccounts({
 }: {
     darkMode: boolean;
 }) {
+
+    const {
+        t,
+        language,
+        errorText,
+    } = useExchangeLocalization();
 
     const [draft, setDraft] =
         useState<AccountFilters>({
@@ -119,7 +126,7 @@ export default function ChartOfAccounts({
 
                 <h2 className="text-xl font-bold">
 
-                    Chart of Accounts
+                    {t('accounting.accounts.title')}
 
                 </h2>
 
@@ -132,7 +139,7 @@ export default function ChartOfAccounts({
                     }}
                 >
 
-                    Refresh
+                    {t('accounting.accounts.refresh')}
 
                 </button>
 
@@ -152,7 +159,7 @@ export default function ChartOfAccounts({
 
                     <label className="space-y-1">
 
-                        <span>Account type</span>
+                        <span>{t('accounting.accounts.accountType')}</span>
 
                         <select
                             className={inputClass}
@@ -171,7 +178,7 @@ export default function ChartOfAccounts({
 
                             <option value="">
 
-                                All account types
+                                {t('accounting.accounts.allTypes')}
 
                             </option>
 
@@ -182,7 +189,7 @@ export default function ChartOfAccounts({
                                     value={type}
                                 >
 
-                                    {type[0].toUpperCase() + type.slice(1)}
+                                    {t('accounting.accounts.type.' + type, { defaultValue: type })}
 
                                 </option>
 
@@ -196,7 +203,7 @@ export default function ChartOfAccounts({
 
                         <label className="block space-y-1">
 
-                            <span>Currency</span>
+                            <span>{t('accounting.accounts.currency')}</span>
 
                             <select
                                 className={inputClass}
@@ -215,7 +222,7 @@ export default function ChartOfAccounts({
 
                                 <option value="">
 
-                                    All currencies
+                                    {t('accounting.accounts.allCurrencies')}
 
                                 </option>
 
@@ -255,11 +262,11 @@ export default function ChartOfAccounts({
                                 }}
                             >
 
-                                Previous
+                                {t('accounting.accounts.previous')}
 
                             </button>
 
-                            <span>Page {currencyPage}</span>
+                            <span>{t('accounting.accounts.page', { page: currencyPage })}</span>
 
                             <button
                                 type="button"
@@ -278,7 +285,7 @@ export default function ChartOfAccounts({
                                 }}
                             >
 
-                                Next
+                                {t('accounting.accounts.next')}
 
                             </button>
 
@@ -288,7 +295,7 @@ export default function ChartOfAccounts({
 
                     <label className="space-y-1">
 
-                        <span>Account status</span>
+                        <span>{t('accounting.accounts.accountStatus')}</span>
 
                         <select
                             className={inputClass}
@@ -310,11 +317,11 @@ export default function ChartOfAccounts({
                             }
                         >
 
-                            <option value="">All statuses</option>
+                            <option value="">{t('accounting.accounts.allStatuses')}</option>
 
-                            <option value="true">Active</option>
+                            <option value="true">{t('accounting.accounts.active')}</option>
 
-                            <option value="false">Inactive</option>
+                            <option value="false">{t('accounting.accounts.inactive')}</option>
 
                         </select>
 
@@ -322,7 +329,7 @@ export default function ChartOfAccounts({
 
                     <label className="space-y-1">
 
-                        <span>Account level</span>
+                        <span>{t('accounting.accounts.accountLevel')}</span>
 
                         <select
                             className={inputClass}
@@ -344,17 +351,17 @@ export default function ChartOfAccounts({
                             }
                         >
 
-                            <option value="">All levels</option>
+                            <option value="">{t('accounting.accounts.allLevels')}</option>
 
                             <option value="true">
 
-                                Posting accounts
+                                {t('accounting.accounts.postingAccounts')}
 
                             </option>
 
                             <option value="false">
 
-                                Account groups
+                                {t('accounting.accounts.groups')}
 
                             </option>
 
@@ -364,12 +371,12 @@ export default function ChartOfAccounts({
 
                     <label className="space-y-1">
 
-                        <span>Search accounts</span>
+                        <span>{t('accounting.accounts.search')}</span>
 
                         <input
                             className={inputClass}
                             maxLength={150}
-                            placeholder="Account code or name"
+                            placeholder={t('accounting.accounts.searchPlaceholder')}
                             value={draft.search ?? ''}
                             onChange={event =>
                                 setDraft(previous => ({
@@ -392,7 +399,7 @@ export default function ChartOfAccounts({
                         className="rounded-lg bg-blue-600 px-4 py-2 text-white"
                     >
 
-                        Apply Filters
+                        {t('accounting.accounts.apply')}
 
                     </button>
 
@@ -402,7 +409,7 @@ export default function ChartOfAccounts({
                         onClick={resetFilters}
                     >
 
-                        Reset Filters
+                        {t('accounting.accounts.reset')}
 
                     </button>
 
@@ -414,7 +421,7 @@ export default function ChartOfAccounts({
 
                 <p role="alert" className="text-red-500">
 
-                    Currency filters could not be loaded.
+                    {t('accounting.accounts.currencyError')}
 
                 </p>
 
@@ -422,7 +429,7 @@ export default function ChartOfAccounts({
 
             {accounts.isPending && (
 
-                <p>Loading accounts...</p>
+                <p>{t('accounting.accounts.loading')}</p>
 
             )}
 
@@ -430,7 +437,7 @@ export default function ChartOfAccounts({
 
                 <p role="alert" className="text-red-500">
 
-                    {getApiErrorMessage(accounts.error)}
+                    {errorText(getApiErrorMessage(accounts.error))}
 
                 </p>
 
@@ -442,27 +449,27 @@ export default function ChartOfAccounts({
 
                     <p className="text-sm opacity-70">
 
-                        Total matching accounts: {accounts.data.count}
+                        {t('accounting.accounts.total', { count: accounts.data.count })}
 
                     </p>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
 
                                 <tr className="border-b border-slate-500/30">
 
                                     {[
-                                        'Code',
-                                        'Account',
-                                        'Type',
-                                        'Parent',
-                                        'Currency',
-                                        'Level',
-                                        'Status',
-                                        'Details',
+                                        'accounting.accounts.code',
+                                        'accounting.accounts.account',
+                                        'accounting.accounts.type',
+                                        'accounting.accounts.parent',
+                                        'accounting.accounts.currency',
+                                        'accounting.accounts.level',
+                                        'accounting.accounts.status',
+                                        'accounting.accounts.details',
                                     ].map(label => (
 
                                         <th
@@ -470,7 +477,7 @@ export default function ChartOfAccounts({
                                             className="whitespace-nowrap p-3"
                                         >
 
-                                            {label}
+                                            {t(label)}
 
                                         </th>
 
@@ -501,11 +508,19 @@ export default function ChartOfAccounts({
 
                                         <td className="p-3">
 
-                                            <p>{account.name_en}</p>
+                                            <p>
+                                                {language === 'fa'
+                                                    ? account.name_fa || account.name_en
+                                                    : account.name_en}
+                                            </p>
 
                                             <p className="text-xs opacity-70">
 
-                                                {account.name_fa}
+                                                {language === 'fa'
+                                                    ? account.name_fa
+                                                        ? account.name_en
+                                                        : ''
+                                                    : account.name_fa}
 
                                             </p>
 
@@ -513,7 +528,9 @@ export default function ChartOfAccounts({
 
                                         <td className="p-3 capitalize">
 
-                                            {account.account_type}
+                                            {t('accounting.accounts.type.' + account.account_type, {
+                                                defaultValue: account.account_type,
+                                            })}
 
                                         </td>
 
@@ -532,8 +549,8 @@ export default function ChartOfAccounts({
                                         <td className="whitespace-nowrap p-3">
 
                                             {account.is_postable
-                                                ? 'Posting account'
-                                                : 'Group'}
+                                                ? t('accounting.accounts.postingAccount')
+                                                : t('accounting.accounts.group')}
 
                                         </td>
 
@@ -546,8 +563,8 @@ export default function ChartOfAccounts({
                                             }>
 
                                                 {account.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
+                                                    ? t('accounting.accounts.active')
+                                                    : t('accounting.accounts.inactive')}
 
                                             </span>
 
@@ -563,7 +580,7 @@ export default function ChartOfAccounts({
                                                 }
                                             >
 
-                                                View
+                                                {t('accounting.accounts.view')}
 
                                             </button>
 
@@ -583,7 +600,7 @@ export default function ChartOfAccounts({
 
                         <p className="opacity-70">
 
-                            No accounts found.
+                            {t('accounting.accounts.empty')}
 
                         </p>
 
@@ -611,11 +628,11 @@ export default function ChartOfAccounts({
                             }}
                         >
 
-                            Previous
+                            {t('accounting.accounts.previous')}
 
                         </button>
 
-                        <span>Page {filters.page ?? 1}</span>
+                        <span>{t('accounting.accounts.page', { page: filters.page ?? 1 })}</span>
 
                         <button
                             type="button"
@@ -634,7 +651,7 @@ export default function ChartOfAccounts({
                             }}
                         >
 
-                            Next
+                            {t('accounting.accounts.next')}
 
                         </button>
 
@@ -670,6 +687,12 @@ function AccountDetails({
     darkMode: boolean;
     onClose: () => void;
 }) {
+
+    const {
+        t,
+        date: formatDate,
+        errorText,
+    } = useExchangeLocalization();
 
     const [date, setDate] =
         useState('');
@@ -711,7 +734,7 @@ function AccountDetails({
 
                 <h3 className="text-lg font-bold">
 
-                    Account Details
+                    {t('accounting.accounts.detailTitle')}
 
                 </h3>
 
@@ -721,7 +744,7 @@ function AccountDetails({
                     onClick={onClose}
                 >
 
-                    Close
+                    {t('accounting.accounts.close')}
 
                 </button>
 
@@ -729,7 +752,7 @@ function AccountDetails({
 
             {accountQuery.isPending && (
 
-                <p>Loading account...</p>
+                <p>{t('accounting.accounts.loadingAccount')}</p>
 
             )}
 
@@ -737,7 +760,7 @@ function AccountDetails({
 
                 <p role="alert" className="text-red-500">
 
-                    {getApiErrorMessage(accountQuery.error)}
+                    {errorText(getApiErrorMessage(accountQuery.error))}
 
                 </p>
 
@@ -750,17 +773,23 @@ function AccountDetails({
                     <dl className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 
                         {[
-                            ['Account code', account.code],
-                            ['English name', account.name_en],
-                            ['Dari name', account.name_fa || '-'],
-                            ['Account type', account.account_type],
-                            ['Parent account', account.parent_code || '-'],
-                            ['Currency', account.currency_code || '-'],
-                            ['Normal balance', account.normal_balance],
-                            ['Account level', account.is_postable ? 'Posting account' : 'Group'],
-                            ['Status', account.is_active ? 'Active' : 'Inactive'],
-                            ['System account', account.is_system ? 'Yes' : 'No'],
-                            ['Description', account.description || '-'],
+                            ['accounting.accounts.accountCode', account.code],
+                            ['accounting.accounts.englishName', account.name_en],
+                            ['accounting.accounts.dariName', account.name_fa || '-'],
+                            ['accounting.accounts.accountType',
+                                t('accounting.accounts.type.' + account.account_type, {
+                                    defaultValue: account.account_type,
+                                })],
+                            ['accounting.accounts.parentAccount', account.parent_code || '-'],
+                            ['accounting.accounts.currency', account.currency_code || '-'],
+                            ['accounting.accounts.normalBalance',
+                                t('accounting.accounts.side.' + account.normal_balance, {
+                                    defaultValue: account.normal_balance,
+                                })],
+                            ['accounting.accounts.accountLevel', account.is_postable ? t('accounting.accounts.postingAccount') : t('accounting.accounts.group')],
+                            ['accounting.accounts.status', account.is_active ? t('accounting.accounts.active') : t('accounting.accounts.inactive')],
+                            ['accounting.accounts.systemAccount', account.is_system ? t('accounting.accounts.yes') : t('accounting.accounts.no')],
+                            ['accounting.accounts.description', account.description || '-'],
                         ].map(([label, value]) => (
 
                             <div
@@ -770,7 +799,7 @@ function AccountDetails({
 
                                 <dt className="text-sm opacity-70">
 
-                                    {label}
+                                    {t(label)}
 
                                 </dt>
 
@@ -797,12 +826,13 @@ function AccountDetails({
 
                                     <span className="block">
 
-                                        Balance as of
+                                        {t('accounting.accounts.balanceDate')}
 
                                     </span>
 
                                     <input
                                         type="date"
+                                        dir="ltr"
                                         className={inputClass}
                                         value={date}
                                         onChange={event =>
@@ -820,7 +850,7 @@ function AccountDetails({
                                     }
                                 >
 
-                                    Apply Date
+                                    {t('accounting.accounts.applyDate')}
 
                                 </button>
 
@@ -835,7 +865,7 @@ function AccountDetails({
                                     }}
                                 >
 
-                                    Current Balance
+                                    {t('accounting.accounts.currentBalance')}
 
                                 </button>
 
@@ -849,7 +879,7 @@ function AccountDetails({
                                     }}
                                 >
 
-                                    Refresh
+                                    {t('accounting.accounts.refresh')}
 
                                 </button>
 
@@ -857,7 +887,7 @@ function AccountDetails({
 
                             {balanceQuery.isPending && (
 
-                                <p>Loading balance...</p>
+                                <p>{t('accounting.accounts.loadingBalance')}</p>
 
                             )}
 
@@ -865,7 +895,7 @@ function AccountDetails({
 
                                 <p role="alert" className="text-red-500">
 
-                                    {getApiErrorMessage(balanceQuery.error)}
+                                    {errorText(getApiErrorMessage(balanceQuery.error))}
 
                                 </p>
 
@@ -878,19 +908,25 @@ function AccountDetails({
                                     <p className="text-sm opacity-70">
 
                                         {balance.as_of
-                                            ? `Balance as of ${balance.as_of}`
-                                            : 'Current ledger balance'}
+                                            ? t('accounting.accounts.balanceAsOf', {
+                                                date: formatDate(balance.as_of),
+                                            })
+                                            : t('accounting.accounts.currentLedgerBalance')}
 
-                                        {' '} - {balance.normal_balance}-normal account
+                                        {' '} - {t('accounting.accounts.normalAccount', {
+                                            side: t('accounting.accounts.side.' + balance.normal_balance, {
+                                                defaultValue: balance.normal_balance,
+                                            }),
+                                        })}
 
                                     </p>
 
                                     <div className="grid gap-3 md:grid-cols-3">
 
                                         {[
-                                            ['Total debit', balance.total_debit],
-                                            ['Total credit', balance.total_credit],
-                                            ['Account balance', balance.balance],
+                                            ['accounting.accounts.totalDebit', balance.total_debit],
+                                            ['accounting.accounts.totalCredit', balance.total_credit],
+                                            ['accounting.accounts.accountBalance', balance.balance],
                                         ].map(([label, value]) => (
 
                                             <div
@@ -900,7 +936,7 @@ function AccountDetails({
 
                                                 <p className="text-sm opacity-70">
 
-                                                    {label}
+                                                    {t(label)}
 
                                                 </p>
 
@@ -932,9 +968,7 @@ function AccountDetails({
 
                         <p className="rounded-lg border border-slate-500/30 p-4">
 
-                            This account is a grouping account.
-                            View an individual posting account
-                            to see its currency balance.
+                            {t('accounting.accounts.groupExplanation')}
 
                         </p>
 
