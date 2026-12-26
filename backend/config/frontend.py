@@ -29,3 +29,14 @@ def frontend_index(request):
         content,
         content_type="text/html; charset=utf-8",
     )
+
+
+@never_cache
+@require_safe
+def deployment_health(request):
+    """Non-sensitive startup readiness endpoint."""
+
+    return HttpResponse(
+        "OK",
+        content_type="text/plain; charset=utf-8",
+    )

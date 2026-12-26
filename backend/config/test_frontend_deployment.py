@@ -133,3 +133,47 @@ class FrontendDeploymentTests(SimpleTestCase):
             "ExchangeWise frontend is unavailable.",
             status_code=503,
         )
+
+
+    @override_settings(
+        SECURE_SSL_REDIRECT=True,
+        SECURE_SSL_HOST="127.0.0.1:8443",
+        SECURE_REDIRECT_EXEMPT=[r"^_deployment/health/$"],
+    )
+    def test_http_login_redirects_to_https(self):
+
+        response = self.client.get("/login")
+
+        self.assertEqual(response.status_code, 301)
+
+        self.assertEqual(
+            response["Location"],
+            "https://127.0.0.1:8443/login",
+        )
+
+
+    @override_settings(
+        SECURE_SSL_REDIRECT=True,
+        SECURE_SSL_HOST="127.0.0.1:8443",
+        SECURE_REDIRECT_EXEMPT=[r"^_deployment/health/$"],
+    )
+    def test_health_endpoint_remains_available(self):
+
+        response = self.client.get("/_deployment/health/")
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(response.content, b"OK")
+
+
+    @override_settings(
+        SECURE_SSL_REDIRECT=True,
+        SECURE_SSL_HOST="127.0.0.1:8443",
+    )
+    def test_secure_login_serves_frontend(self):
+
+        response = self.client.get("/login", secure=True)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(response, "ExchangeWise")

@@ -127,7 +127,7 @@ $WaitressProcess = Start-Process `
     -PassThru
 
 Wait-ForEndpoint `
-    -Url "http://127.0.0.1:8080/login" `
+    -Url "http://127.0.0.1:8080/_deployment/health/" `
     -Process $WaitressProcess
 
 Write-Host "Waitress is ready." -ForegroundColor Green

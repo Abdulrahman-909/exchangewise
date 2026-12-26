@@ -1,11 +1,17 @@
 from django.urls import path, re_path
 
-from .frontend import frontend_index
+from .frontend import deployment_health, frontend_index
 from .urls import urlpatterns as backend_urlpatterns
 
 
 urlpatterns = [
     *backend_urlpatterns,
+
+    path(
+        "_deployment/health/",
+        deployment_health,
+        name="deployment-health",
+    ),
 
     path(
         "",
