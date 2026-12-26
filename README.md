@@ -101,9 +101,39 @@ Currently under development.
 
 Total automated tests passed: **2,910**.
 
+### M16 - Offline Deployment, Backup and Recovery
+
+- Production React and Django integration.
+- Windows deployment using Waitress and WhiteNoise.
+- Local HTTPS reverse proxy using Caddy.
+- Optional restricted LAN access.
+- Loopback-only PostgreSQL connections.
+- Database backup and isolated recovery tools.
+- SHA-256 backup integrity verification.
+- One-click Windows desktop launcher.
+- Verified offline single-computer operation.
+
+| M16 Acceptance Check | Result |
+| --- | --- |
+| Frontend automated tests | 758 passed |
+| Deployment automated tests | 13 passed |
+| HTTPS authentication | Passed |
+| HTTP-to-HTTPS redirect | Passed |
+| Desktop launcher | Passed |
+| Offline operation | Passed |
+| Database backup and recovery | Passed |
+| Restored tables | 35 |
+| Restored records | 506 |
+| Database fingerprint differences | 0 |
+| Separate-device LAN testing | Pending |
+| Concurrent user acceptance | Pending |
+| External encrypted backup | Pending |
+| Final financial and security audit | Pending |
+
+See [Deployment Guide](deployment/README.md).
+
 ### Remaining Milestones
 
-- M16 - Offline LAN deployment, backup and recovery.
 - M17 - Final system audit and production release.
 
 Not yet approved for production financial operations.
