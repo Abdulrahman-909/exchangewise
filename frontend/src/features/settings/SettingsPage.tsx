@@ -1,4 +1,15 @@
-﻿import {
+import { useAppLanguage } from '../../i18n';
+
+import type { AppLanguage } from '../../i18n';
+
+import {
+    formatKabulDateTime,
+    getDariCurrencyName,
+} from '../../lib/localization';
+
+import { settingsMessageKeys } from '../../i18n/settingsResources';
+
+import {
     useEffect,
     useRef,
     useState,
@@ -72,13 +83,21 @@ function editableFields(
 }
 
 
-function formatDate(value: string | null): string {
+function formatDate(
+    value: string | null,
+    language: AppLanguage,
+    notRecorded: string,
+): string {
 
-    if (!value) return 'Not recorded';
+    if (!value) return notRecorded;
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) return '-';
+
+    if (language === 'fa') {
+        return formatKabulDateTime(value);
+    }
 
     return new Intl.DateTimeFormat('en-GB', {
 
@@ -94,6 +113,8 @@ function formatDate(value: string | null): string {
 
 export default function SettingsPage() {
 
+    const { t } = useAppLanguage();
+
     const { user } = useAuth();
 
     const { darkMode } =
@@ -108,7 +129,7 @@ export default function SettingsPage() {
 
             <p role="alert">
 
-                You do not have permission to manage system settings.
+                {t('settings.denied')}
 
             </p>
 
@@ -135,7 +156,20 @@ function SettingsContent({
     darkMode: boolean;
 }) {
 
+    const { t, direction } = useAppLanguage();
+
     const query = useSystemSettings();
+
+    function localizedError(error: unknown): string {
+
+        const message = getApiErrorMessage(error);
+
+        const key = settingsMessageKeys[message];
+
+        return typeof key === 'string'
+            ? t(key)
+            : message;
+    }
 
     const queryClient = useQueryClient();
 
@@ -164,7 +198,7 @@ function SettingsContent({
 
     return (
 
-        <div className="space-y-6" dir="ltr">
+        <div className="space-y-6" dir={direction}>
 
             <section className={`rounded-2xl border p-6 ${panel}`}>
 
@@ -180,14 +214,13 @@ function SettingsContent({
 
                         <h1 className="text-2xl font-bold">
 
-                            System Settings
+                            {t('settings.title')}
 
                         </h1>
 
                         <p className="mt-2 opacity-70">
 
-                            Manage exchange office information
-                            and shared business preferences.
+                            {t('settings.description')}
 
                         </p>
 
@@ -224,7 +257,7 @@ function SettingsContent({
 
                     <p role="alert" className="text-red-500">
 
-                        {getApiErrorMessage(query.error)}
+                        {localizedError(query.error)}
 
                     </p>
 
@@ -234,7 +267,7 @@ function SettingsContent({
                         className="rounded-lg border border-slate-500/40 px-4 py-2"
                     >
 
-                        Retry
+                        {t('settings.retry')}
 
                     </button>
 
@@ -244,7 +277,7 @@ function SettingsContent({
 
                 <p role="status">
 
-                    Loading system settings...
+                    {t('settings.loading')}
 
                 </p>
 
@@ -267,6 +300,8 @@ function SettingsEditor({
     reload: () => Promise<SystemSettings>;
     onSaved: (configuration: SystemSettings) => void;
 }) {
+
+    const { t, language } = useAppLanguage();
 
     const busy = useRef(false);
 
@@ -295,6 +330,15 @@ function SettingsEditor({
 
     const [notice, setNotice] =
         useState('');
+
+    function localizedMessage(message: string): string {
+
+        const key = settingsMessageKeys[message];
+
+        return typeof key === 'string'
+            ? t(key)
+            : message;
+    }
 
 
     const currencyQuery = useCurrencies({
@@ -422,7 +466,7 @@ function SettingsEditor({
         if (busy.current || !dirty) return;
 
         if (!window.confirm(
-            'Discard your unsaved settings changes?',
+            t('settings.confirmDiscard'),
         )) return;
 
         setDraft(editableFields(saved));
@@ -447,7 +491,7 @@ function SettingsEditor({
         if (
             dirty
             && !window.confirm(
-                'Reloading will discard your unsaved changes. Continue?',
+                t('settings.confirmReload'),
             )
         ) return;
 
@@ -614,7 +658,7 @@ function SettingsEditor({
                     className="rounded-xl border border-emerald-500/40 p-4 text-emerald-500"
                 >
 
-                    {notice}
+                    {localizedMessage(notice)}
 
                 </p>
 
@@ -628,7 +672,7 @@ function SettingsEditor({
                     className="rounded-xl border border-red-500/40 p-4 text-red-500"
                 >
 
-                    {error}
+                    {localizedMessage(error)}
 
                 </div>
 
@@ -639,8 +683,7 @@ function SettingsEditor({
 
                 <p className="rounded-xl border border-amber-500/40 p-4 text-amber-500">
 
-                    Reload the configuration to verify its current
-                    state before attempting another save.
+                    {t('settings.reloadWarning')}
 
                 </p>
 
@@ -657,7 +700,7 @@ function SettingsEditor({
 
                         <h2 className="text-xl font-bold">
 
-                            Business Information
+                            {t('settings.businessInformation')}
 
                         </h2>
 
@@ -666,10 +709,10 @@ function SettingsEditor({
                     <div className="grid gap-5 md:grid-cols-2">
 
                         {([
-                            ['office_name', 'Office name (English)', 150],
-                            ['office_name_fa', 'Office name (Dari)', 150],
-                            ['phone_number', 'Phone number', 50],
-                            ['email', 'Email address', 254],
+                            ['office_name', t('settings.officeNameEnglish'), 150],
+                            ['office_name_fa', t('settings.officeNameDari'), 150],
+                            ['phone_number', t('settings.phone'), 50],
+                            ['email', t('settings.email'), 254],
                         ] as const).map(([field, label, maxLength]) => (
 
                             <label key={field} className="space-y-2">
@@ -715,7 +758,7 @@ function SettingsEditor({
 
                             <span className="text-sm font-medium">
 
-                                Business address
+                                {t('settings.address')}
 
                             </span>
 
@@ -753,7 +796,7 @@ function SettingsEditor({
 
                         <h2 className="text-xl font-bold">
 
-                            Currency Preferences
+                            {t('settings.currencyPreferences')}
 
                         </h2>
 
@@ -763,7 +806,7 @@ function SettingsEditor({
 
                         <span className="text-sm font-medium">
 
-                            Default currency
+                            {t('settings.defaultCurrency')}
 
                         </span>
 
@@ -801,7 +844,7 @@ function SettingsEditor({
 
                             <option value="">
 
-                                No default currency
+                                {t('settings.noDefaultCurrency')}
 
                             </option>
 
@@ -810,10 +853,10 @@ function SettingsEditor({
                                 <option value={draft.default_currency_id!}>
 
                                     {selectedCurrencyLabel
-                                        || `Selected currency #${draft.default_currency_id}`}
+                                        || t('settings.selectedCurrency', { id: draft.default_currency_id })}
 
                                     {selectedSavedCurrencyIsInactive
-                                        ? ' (Inactive)'
+                                        ? t('settings.inactiveSuffix')
                                         : ''}
 
                                 </option>
@@ -827,7 +870,14 @@ function SettingsEditor({
                                     value={currency.id}
                                 >
 
-                                    {currency.code} - {currency.name_en}
+                                    {currency.code} - {
+                                        language === 'fa'
+                                            ? getDariCurrencyName(
+                                                currency.code,
+                                                currency.name_fa || currency.name_en,
+                                            )
+                                            : currency.name_en
+                                    }
 
                                 </option>
 
@@ -853,13 +903,13 @@ function SettingsEditor({
                             className={buttonClass}
                         >
 
-                            Previous currencies
+                            {t('settings.previousCurrencies')}
 
                         </button>
 
                         <span className="text-sm">
 
-                            Page {currencyPage}
+                            {t('settings.currencyPage', { page: currencyPage })}
 
                         </span>
 
@@ -874,7 +924,7 @@ function SettingsEditor({
                             className={buttonClass}
                         >
 
-                            Next currencies
+                            {t('settings.nextCurrencies')}
 
                         </button>
 
@@ -885,7 +935,7 @@ function SettingsEditor({
 
                         <p role="status">
 
-                            Loading currencies...
+                            {t('settings.loadingCurrencies')}
 
                         </p>
 
@@ -898,7 +948,7 @@ function SettingsEditor({
 
                             <p role="alert" className="text-red-500">
 
-                                Unable to load available currencies.
+                                {t('settings.currencyLoadError')}
 
                             </p>
 
@@ -909,7 +959,7 @@ function SettingsEditor({
                                 className={buttonClass}
                             >
 
-                                Retry currencies
+                                {t('settings.retryCurrencies')}
 
                             </button>
 
@@ -922,9 +972,7 @@ function SettingsEditor({
 
                         <p className="rounded-lg border border-amber-500/40 p-3 text-sm text-amber-500">
 
-                            The saved default currency is inactive.
-                            Select another active currency or clear
-                            the preference.
+                            {t('settings.inactiveCurrencyWarning')}
 
                         </p>
 
@@ -933,9 +981,7 @@ function SettingsEditor({
 
                     <p className="text-sm opacity-70">
 
-                        This is a business preference only.
-                        Changing it does not convert currency
-                        balances or modify accounting records.
+                        {t('settings.currencyExplanation')}
 
                     </p>
 
@@ -950,7 +996,7 @@ function SettingsEditor({
 
                         <h2 className="text-xl font-bold">
 
-                            Receipt Preferences
+                            {t('settings.receiptPreferences')}
 
                         </h2>
 
@@ -960,7 +1006,7 @@ function SettingsEditor({
 
                         <span className="text-sm font-medium">
 
-                            Receipt footer
+                            {t('settings.receiptFooter')}
 
                         </span>
 
@@ -975,14 +1021,14 @@ function SettingsEditor({
                                     event.target.value,
                                 )}
                             className={inputClass}
-                            placeholder="Thank you for your business."
+                            placeholder={t('settings.receiptPlaceholder')}
                         />
 
                     </label>
 
                     <p className="text-sm opacity-70">
 
-                        {draft.receipt_footer.length}/500 characters
+                        {t('settings.receiptCharacters', { count: draft.receipt_footer.length })}
 
                     </p>
 
@@ -995,17 +1041,17 @@ function SettingsEditor({
 
                 <h2 className="text-xl font-bold">
 
-                    Configuration Information
+                    {t('settings.configurationInformation')}
 
                 </h2>
 
                 <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 
                     {[
-                        ['Status', saved.initialized ? 'Configured' : 'Not configured'],
-                        ['Revision', saved.revision],
-                        ['Last updated by', saved.updated_by_username ?? 'Not recorded'],
-                        ['Last updated (Kabul)', formatDate(saved.updated_at)],
+                        [t('settings.status'), saved.initialized ? t('settings.configured') : t('settings.notConfigured')],
+                        [t('settings.revision'), saved.revision],
+                        [t('settings.updatedBy'), saved.updated_by_username ?? t('settings.notRecorded')],
+                        [t('settings.updatedAt'), formatDate(saved.updated_at, language, t('settings.notRecorded'))],
                     ].map(([label, value]) => (
 
                         <div
@@ -1036,7 +1082,7 @@ function SettingsEditor({
 
                     <p className="text-sm text-amber-500">
 
-                        You have unsaved changes.
+                        {t('settings.unsavedChanges')}
 
                     </p>
 
@@ -1058,8 +1104,8 @@ function SettingsEditor({
                         <Save size={18} />
 
                         {pending
-                            ? 'Please wait...'
-                            : 'Save Settings'}
+                            ? t('settings.waiting')
+                            : t('settings.save')}
 
                     </button>
 
@@ -1071,7 +1117,7 @@ function SettingsEditor({
                         className={buttonClass}
                     >
 
-                        Discard Changes
+                        {t('settings.discard')}
 
                     </button>
 
@@ -1085,7 +1131,7 @@ function SettingsEditor({
 
                         <RefreshCw size={18} />
 
-                        Reload Settings
+                        {t('settings.reload')}
 
                     </button>
 

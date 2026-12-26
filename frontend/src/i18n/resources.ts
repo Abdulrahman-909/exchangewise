@@ -1,3 +1,4 @@
+import { settingsResources } from './settingsResources';
 import { userAccessResources } from './userAccessResources';
 import { userFormResources } from './userFormResources';
 import { userDirectoryResources } from './userDirectoryResources';
@@ -39,6 +40,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...settingsResources.en,
             ...userAccessResources.en,
             ...userFormResources.en,
             ...userDirectoryResources.en,
@@ -118,6 +120,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...settingsResources.fa,
             ...userAccessResources.fa,
             ...userFormResources.fa,
             ...userDirectoryResources.fa,
