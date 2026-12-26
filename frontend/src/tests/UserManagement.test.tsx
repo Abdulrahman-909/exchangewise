@@ -1500,3 +1500,374 @@ describe('Bilingual user directory', () => {
     });
 
 });
+
+describe('Bilingual user registration and editing', () => {
+
+    it('preserves registration fields and submits original account data in Dari', async () => {
+
+        const { onSaved } = renderForm();
+
+        fillRegistration();
+
+        fill('Email', 'cashier@example.com');
+
+        fill('Phone number', '0700123456');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'ثبت کاربر جدید',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('نام کاربری'),
+        ).toHaveValue('new-cashier');
+
+        expect(
+            screen.getByLabelText('نام'),
+        ).toHaveValue(' Test ');
+
+        expect(
+            screen.getByLabelText('تخلص'),
+        ).toHaveValue('Cashier');
+
+        expect(
+            screen.getByLabelText('نقش'),
+        ).toHaveValue('cashier');
+
+        expect(
+            screen.getByLabelText('ایمیل'),
+        ).toHaveValue('cashier@example.com');
+
+        expect(
+            screen.getByLabelText('شماره تماس'),
+        ).toHaveValue('0700123456');
+
+        expect(
+            screen.getByLabelText('رمز عبور ابتدایی'),
+        ).toHaveValue(password);
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور'),
+        ).toHaveValue(password);
+
+        expect(
+            button('ثبت کاربر').closest('form'),
+        ).toHaveAttribute('dir', 'rtl');
+
+        expect(usersService.create)
+            .not.toHaveBeenCalled();
+
+        fireEvent.click(button('ثبت کاربر'));
+
+        await waitFor(() => {
+
+            expect(usersService.create)
+                .toHaveBeenCalledWith({
+                    username: 'new-cashier',
+                    role: 'cashier',
+                    password,
+                    first_name: 'Test',
+                    last_name: 'Cashier',
+                    email: 'cashier@example.com',
+                    phone_number: '0700123456',
+                });
+
+            expect(onSaved).toHaveBeenCalledWith(cashier);
+        });
+
+        expect(
+            screen.getByLabelText('رمز عبور ابتدایی'),
+        ).toHaveValue('');
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور'),
+        ).toHaveValue('');
+
+        expect(usersService.create)
+            .toHaveBeenCalledTimes(1);
+    });
+
+
+    it('preserves profile editing and immutable username restrictions', async () => {
+
+        const { onSaved } = renderForm(cashier);
+
+        fill('First name', 'Updated');
+
+        fill('Last name', 'Cashier');
+
+        fill('Email', 'updated@example.com');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'ویرایش مشخصات کاربر',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'نام کاربری: cashier-test. نام کاربری قابل تغییر نیست.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('نام'),
+        ).toHaveValue('Updated');
+
+        expect(
+            screen.getByLabelText('ایمیل'),
+        ).toHaveValue('updated@example.com');
+
+        expect(
+            screen.queryByLabelText('نام کاربری'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByLabelText('نقش'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByLabelText('رمز عبور ابتدایی'),
+        ).not.toBeInTheDocument();
+
+        fireEvent.click(button('ذخیره مشخصات'));
+
+        await waitFor(() => {
+
+            expect(usersService.updateProfile)
+                .toHaveBeenCalledWith(
+                    cashier.id,
+                    {
+                        first_name: 'Updated',
+                        last_name: 'Cashier',
+                        email: 'updated@example.com',
+                        phone_number: '',
+                    },
+                );
+
+            expect(onSaved).toHaveBeenCalledWith(cashier);
+        });
+
+        expect(usersService.create)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.changeRole)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('translates existing password validation errors without losing form data', async () => {
+
+        renderForm();
+
+        fillRegistration('DifferentPassword!2026');
+
+        fireEvent.click(button('Register user'));
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Passwords do not match.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'رمزهای عبور مطابقت ندارند.',
+        );
+
+        expect(
+            screen.getByLabelText('نام کاربری'),
+        ).toHaveValue('new-cashier');
+
+        expect(
+            screen.getByLabelText('رمز عبور ابتدایی'),
+        ).toHaveValue(password);
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور'),
+        ).toHaveValue('DifferentPassword!2026');
+
+        expect(usersService.create)
+            .not.toHaveBeenCalled();
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Passwords do not match.',
+        );
+    });
+
+
+    it('preserves backend errors and clears registration credentials after failure', async () => {
+
+        vi.mocked(usersService.create)
+            .mockRejectedValueOnce(
+                new Error('Username already exists.'),
+            );
+
+        const { onSaved } = renderForm();
+
+        fillRegistration();
+
+        fireEvent.click(button('Register user'));
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent(
+            'Username already exists.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Username already exists.',
+        );
+
+        expect(
+            screen.getByLabelText('نام کاربری'),
+        ).toHaveValue('new-cashier');
+
+        expect(
+            screen.getByLabelText('نقش'),
+        ).toHaveValue('cashier');
+
+        expect(
+            screen.getByLabelText('رمز عبور ابتدایی'),
+        ).toHaveValue('');
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور'),
+        ).toHaveValue('');
+
+        expect(onSaved).not.toHaveBeenCalled();
+
+        expect(usersService.create)
+            .toHaveBeenCalledTimes(1);
+    });
+
+
+    it('preserves protected-account restrictions in both languages', async () => {
+
+        renderForm({
+            ...cashier,
+            is_protected: true,
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'This administrative account is protected.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'این حساب مدیریتی محافظت شده است.',
+        );
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'ذخیره مشخصات',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('textbox'),
+        ).not.toBeInTheDocument();
+
+        expect(usersService.updateProfile)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.create)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('preserves pending request protection during language switching', async () => {
+
+        let finish!: (user: ManagedUser) => void;
+
+        vi.mocked(usersService.create)
+            .mockReturnValueOnce(
+                new Promise(resolve => {
+                    finish = resolve;
+                }),
+            );
+
+        const { onSaved, onCancel } = renderForm();
+
+        fillRegistration();
+
+        const form =
+            button('Register user').closest('form')!;
+
+        fireEvent.submit(form);
+
+        expect(usersService.create)
+            .toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            button('در حال ذخیره‌سازی...'),
+        ).toBeDisabled();
+
+        expect(
+            button('لغو'),
+        ).toBeDisabled();
+
+        expect(
+            screen.getByLabelText('نام کاربری'),
+        ).toBeDisabled();
+
+        expect(
+            screen.getByLabelText('رمز عبور ابتدایی'),
+        ).toHaveValue('');
+
+        fireEvent.submit(form);
+
+        expect(usersService.create)
+            .toHaveBeenCalledTimes(1);
+
+        expect(onCancel).not.toHaveBeenCalled();
+
+        await act(async () => {
+            finish(cashier);
+        });
+
+        expect(onSaved)
+            .toHaveBeenCalledTimes(1);
+
+        expect(onSaved)
+            .toHaveBeenCalledWith(cashier);
+    });
+
+});

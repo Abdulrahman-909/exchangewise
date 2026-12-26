@@ -1,4 +1,10 @@
-﻿import {
+import { useAppLanguage } from '../../../i18n';
+
+import { userDirectoryErrorKeys } from '../../../i18n/userDirectoryResources';
+
+import { userFormErrorKeys } from '../../../i18n/userFormResources';
+
+import {
     useRef,
     useState,
 } from 'react';
@@ -41,11 +47,22 @@ export default function UserForm({
     onCancel,
 }: UserFormProps) {
 
+    const { t, direction } = useAppLanguage();
+
     const busy = useRef(false);
 
     const [pending, setPending] = useState(false);
 
     const [error, setError] = useState('');
+
+    const errorKey =
+        userFormErrorKeys[error]
+        ?? userDirectoryErrorKeys[error];
+
+    const displayedError =
+        typeof errorKey === 'string'
+            ? t(errorKey)
+            : error;
 
     const editing = Boolean(user);
 
@@ -187,7 +204,7 @@ export default function UserForm({
 
         return (
             <p role="alert">
-                This administrative account is protected.
+                {t('users.form.protected')}
             </p>
         );
     }
@@ -196,6 +213,7 @@ export default function UserForm({
     return (
 
         <form
+            dir={direction}
             className="space-y-5"
             onSubmit={event => void submit(event)}
         >
@@ -203,8 +221,8 @@ export default function UserForm({
             <h2 className="text-xl font-bold">
 
                 {editing
-                    ? 'Edit user profile'
-                    : 'Register new user'}
+                    ? t('users.form.editTitle')
+                    : t('users.form.registerTitle')}
 
             </h2>
 
@@ -212,8 +230,7 @@ export default function UserForm({
 
                 <p className="text-sm opacity-70">
 
-                    Username: {user.username}.
-                    Usernames cannot be changed.
+                    {t('users.form.immutableUsername', { username: user.username })}
 
                 </p>
 
@@ -230,7 +247,7 @@ export default function UserForm({
 
                         <label className="space-y-2">
 
-                            <span>Username</span>
+                            <span>{t('users.directory.username')}</span>
 
                             <input
                                 name="username"
@@ -244,7 +261,7 @@ export default function UserForm({
 
                         <label className="space-y-2">
 
-                            <span>Role</span>
+                            <span>{t('users.directory.role')}</span>
 
                             <select
                                 name="role"
@@ -258,7 +275,7 @@ export default function UserForm({
                                         key={role}
                                         value={role}
                                     >
-                                        {roleLabel(role)}
+                                        {t(`users.roles.${role}`, { defaultValue: roleLabel(role) })}
                                     </option>
 
                                 ))}
@@ -273,7 +290,7 @@ export default function UserForm({
 
                 <label className="space-y-2">
 
-                    <span>First name</span>
+                    <span>{t('users.form.firstName')}</span>
 
                     <input
                         name="first_name"
@@ -286,7 +303,7 @@ export default function UserForm({
 
                 <label className="space-y-2">
 
-                    <span>Last name</span>
+                    <span>{t('users.form.lastName')}</span>
 
                     <input
                         name="last_name"
@@ -299,7 +316,7 @@ export default function UserForm({
 
                 <label className="space-y-2">
 
-                    <span>Email</span>
+                    <span>{t('users.directory.email')}</span>
 
                     <input
                         type="email"
@@ -313,7 +330,7 @@ export default function UserForm({
 
                 <label className="space-y-2">
 
-                    <span>Phone number</span>
+                    <span>{t('users.directory.phone')}</span>
 
                     <input
                         type="tel"
@@ -331,7 +348,7 @@ export default function UserForm({
 
                         <label className="space-y-2">
 
-                            <span>Initial password</span>
+                            <span>{t('users.form.initialPassword')}</span>
 
                             <input
                                 type="password"
@@ -347,7 +364,7 @@ export default function UserForm({
 
                         <label className="space-y-2">
 
-                            <span>Confirm password</span>
+                            <span>{t('users.form.confirmPassword')}</span>
 
                             <input
                                 type="password"
@@ -373,7 +390,7 @@ export default function UserForm({
                     role="alert"
                     className="rounded-lg border border-red-500/40 p-3 text-sm text-red-500"
                 >
-                    {error}
+                    {displayedError}
                 </p>
 
             )}
@@ -387,10 +404,10 @@ export default function UserForm({
                 >
 
                     {pending
-                        ? 'Saving...'
+                        ? t('users.form.saving')
                         : editing
-                            ? 'Save profile'
-                            : 'Register user'}
+                            ? t('users.form.saveProfile')
+                            : t('users.form.register')}
 
                 </button>
 
@@ -400,7 +417,7 @@ export default function UserForm({
                     onClick={onCancel}
                     className="rounded-lg border border-slate-500/40 px-5 py-3 disabled:opacity-50"
                 >
-                    Cancel
+                    {t('users.form.cancel')}
                 </button>
 
             </div>

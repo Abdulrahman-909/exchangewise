@@ -1,3 +1,4 @@
+import { userFormResources } from './userFormResources';
 import { userDirectoryResources } from './userDirectoryResources';
 import { reportDocumentResources } from './reportDocumentResources';
 import { reportPageResources } from './reportPageResources';
@@ -37,6 +38,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...userFormResources.en,
             ...userDirectoryResources.en,
             ...reportDocumentResources.en,
             ...reportPageResources.en,
@@ -114,6 +116,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...userFormResources.fa,
             ...userDirectoryResources.fa,
             ...reportDocumentResources.fa,
             ...reportPageResources.fa,
