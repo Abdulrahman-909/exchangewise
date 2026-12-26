@@ -79,6 +79,9 @@ try {
     & $Waitress `
         "--listen=127.0.0.1:$Port" `
         "--threads=$Threads" `
+        "--trusted-proxy=127.0.0.1" `
+        "--trusted-proxy-count=1" `
+        "--trusted-proxy-headers=x-forwarded-proto" `
         "config.wsgi:application"
 
     if ($LASTEXITCODE -ne 0) {
