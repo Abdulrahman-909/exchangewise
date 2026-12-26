@@ -1,3 +1,4 @@
+import { useLocalizedFormatting } from '../../../i18n/useLocalizedFormatting';
 import { useState } from 'react';
 
 import {
@@ -34,6 +35,12 @@ const initialSelection: StatementSelection = {
 export default function GeneralLedger({
     darkMode,
 }: GeneralLedgerProps) {
+
+    const {
+        t,
+        language,
+        date,
+    } = useLocalizedFormatting();
 
     const [draft, setDraft] =
         useState<StatementSelection>(initialSelection);
@@ -98,7 +105,7 @@ export default function GeneralLedger({
 
         if (!draft.accountId) {
             setValidationError(
-                'Select a ledger account.',
+                'accounting.ledger.accountRequired',
             );
             return;
         }
@@ -109,7 +116,7 @@ export default function GeneralLedger({
             draft.dateFrom > draft.dateTo
         ) {
             setValidationError(
-                'From date cannot be after To date.',
+                'accounting.ledger.invalidDates',
             );
             return;
         }
@@ -120,7 +127,7 @@ export default function GeneralLedger({
             )
         ) {
             setValidationError(
-                'Select a valid posting account.',
+                'accounting.ledger.validAccountRequired',
             );
             return;
         }
@@ -163,11 +170,11 @@ export default function GeneralLedger({
 
                     <div>
                         <h2 className="text-xl font-semibold">
-                            General Ledger
+                            {t('accounting.ledger.title')}
                         </h2>
 
                         <p className={`mt-1 text-sm ${muted}`}>
-                            Review posted account movements and running balances.
+                            {t('accounting.ledger.description')}
                         </p>
                     </div>
 
@@ -182,7 +189,7 @@ export default function GeneralLedger({
                         }}
                         className={`rounded-lg border px-4 py-2 text-sm disabled:opacity-50 ${button}`}
                     >
-                        Refresh
+                        {t('accounting.ledger.refresh')}
                     </button>
 
                 </div>
@@ -200,7 +207,7 @@ export default function GeneralLedger({
                         <label className="space-y-1">
 
                             <span className="block text-sm font-medium">
-                                Ledger account
+                                {t('accounting.ledger.account')}
                             </span>
 
                             <select
@@ -221,7 +228,7 @@ export default function GeneralLedger({
                             >
 
                                 <option value="">
-                                    Select ledger account
+                                    {t('accounting.ledger.selectAccount')}
                                 </option>
 
                                 {accounts.map((account) => (
@@ -230,9 +237,11 @@ export default function GeneralLedger({
                                         key={account.id}
                                         value={account.id}
                                     >
-                                        {account.code} - {account.name_en}
+                                        {account.code} - {language === 'fa'
+                                            ? account.name_fa || account.name_en
+                                            : account.name_en}
                                         {!account.is_active
-                                            ? ' (Inactive)'
+                                            ? ' (' + t('accounting.accounts.inactive') + ')'
                                             : ''}
                                     </option>
 
@@ -245,11 +254,12 @@ export default function GeneralLedger({
                         <label className="space-y-1">
 
                             <span className="block text-sm font-medium">
-                                From date
+                                {t('accounting.ledger.fromDate')}
                             </span>
 
                             <input
                                 type="date"
+                                dir="ltr"
                                 value={draft.dateFrom}
                                 onChange={(event) =>
                                     setDraft((previous) => ({
@@ -265,11 +275,12 @@ export default function GeneralLedger({
                         <label className="space-y-1">
 
                             <span className="block text-sm font-medium">
-                                To date
+                                {t('accounting.ledger.toDate')}
                             </span>
 
                             <input
                                 type="date"
+                                dir="ltr"
                                 value={draft.dateTo}
                                 onChange={(event) =>
                                     setDraft((previous) => ({
@@ -285,7 +296,7 @@ export default function GeneralLedger({
                         <label className="space-y-1">
 
                             <span className="block text-sm font-medium">
-                                Rows per page
+                                {t('accounting.ledger.pageSize')}
                             </span>
 
                             <select
@@ -317,7 +328,7 @@ export default function GeneralLedger({
 
                     {accountsQuery.isPending && (
                         <p className={`text-sm ${muted}`}>
-                            Loading ledger accounts...
+                            {t('accounting.ledger.loadingAccounts')}
                         </p>
                     )}
 
@@ -326,7 +337,7 @@ export default function GeneralLedger({
                         <div className="flex items-center gap-3 text-sm text-red-500">
 
                             <span>
-                                Unable to load ledger accounts.
+                                {t('accounting.ledger.accountsError')}
                             </span>
 
                             <button
@@ -336,7 +347,7 @@ export default function GeneralLedger({
                                 }}
                                 className="underline"
                             >
-                                Retry
+                                {t('accounting.ledger.retry')}
                             </button>
 
                         </div>
@@ -346,7 +357,7 @@ export default function GeneralLedger({
                     {validationError && (
 
                         <p role="alert" className="text-sm text-red-500">
-                            {validationError}
+                            {t(validationError)}
                         </p>
 
                     )}
@@ -361,7 +372,7 @@ export default function GeneralLedger({
                             }
                             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                         >
-                            Apply Filters
+                            {t('accounting.ledger.apply')}
                         </button>
 
                         <button
@@ -369,7 +380,7 @@ export default function GeneralLedger({
                             onClick={resetFilters}
                             className={`rounded-lg border px-4 py-2 text-sm ${button}`}
                         >
-                            Reset Filters
+                            {t('accounting.ledger.reset')}
                         </button>
 
                     </div>
@@ -383,8 +394,7 @@ export default function GeneralLedger({
                 <div className={`rounded-xl border p-8 text-center ${panel}`}>
 
                     <p className={muted}>
-                        Select a ledger account and apply filters
-                        to view its statement.
+                        {t('accounting.ledger.selectionRequired')}
                     </p>
 
                 </div>
@@ -395,7 +405,7 @@ export default function GeneralLedger({
                 statementQuery.isPending && (
 
                 <div className={`rounded-xl border p-6 ${panel}`}>
-                    Loading account statement...
+                    {t('accounting.ledger.loadingStatement')}
                 </div>
 
             )}
@@ -409,7 +419,7 @@ export default function GeneralLedger({
                 >
 
                     <p className="text-red-500">
-                        Unable to load the account statement.
+                        {t('accounting.ledger.statementError')}
                     </p>
 
                     <button
@@ -419,7 +429,7 @@ export default function GeneralLedger({
                         }}
                         className="mt-3 text-sm text-blue-500 underline"
                     >
-                        Retry
+                        {t('accounting.ledger.retry')}
                     </button>
 
                 </div>
@@ -448,9 +458,15 @@ export default function GeneralLedger({
 
                                 <p className={`mt-1 text-sm ${muted}`}>
 
-                                    {statement.account_type}
+                                    {t('accounting.accounts.type.' + statement.account_type, {
+                                        defaultValue: statement.account_type,
+                                    })}
                                     {' | '}
-                                    {statement.normal_balance}-normal account
+                                    {t('accounting.accounts.normalAccount', {
+                                        side: t('accounting.accounts.side.' + statement.normal_balance, {
+                                            defaultValue: statement.normal_balance,
+                                        }),
+                                    })}
                                     {' | '}
                                     {statement.currency}
 
@@ -460,9 +476,14 @@ export default function GeneralLedger({
 
                             <p className={`text-sm ${muted}`}>
 
-                                {statement.date_from ?? 'Beginning'}
-                                {' to '}
-                                {statement.date_to ?? 'Latest entry'}
+                                {t('accounting.ledger.period', {
+                                    from: statement.date_from
+                                        ? date(statement.date_from)
+                                        : t('accounting.ledger.beginning'),
+                                    to: statement.date_to
+                                        ? date(statement.date_to)
+                                        : t('accounting.ledger.latest'),
+                                })}
 
                             </p>
 
@@ -472,23 +493,23 @@ export default function GeneralLedger({
 
                             {[
                                 {
-                                    label: 'Opening balance',
+                                    label: 'accounting.ledger.openingBalance',
                                     amount: statement.opening_balance,
                                 },
                                 {
-                                    label: 'Period debit',
+                                    label: 'accounting.ledger.periodDebit',
                                     amount: statement.total_debit,
                                 },
                                 {
-                                    label: 'Period credit',
+                                    label: 'accounting.ledger.periodCredit',
                                     amount: statement.total_credit,
                                 },
                                 {
-                                    label: 'Net movement',
+                                    label: 'accounting.ledger.netMovement',
                                     amount: statement.net_movement,
                                 },
                                 {
-                                    label: 'Closing balance',
+                                    label: 'accounting.ledger.closingBalance',
                                     amount: statement.closing_balance,
                                 },
                             ].map((item) => (
@@ -499,7 +520,7 @@ export default function GeneralLedger({
                                 >
 
                                     <p className={`text-sm ${muted}`}>
-                                        {item.label}
+                                        {t(item.label)}
                                     </p>
 
                                     <p className="mt-2 break-words text-xl font-semibold tabular-nums">
@@ -518,8 +539,7 @@ export default function GeneralLedger({
 
                         <p className={`mt-4 text-sm ${muted}`}>
 
-                            Totals cover the entire selected period,
-                            including movements on other pages.
+                            {t('accounting.ledger.periodExplanation')}
 
                         </p>
 
@@ -530,12 +550,14 @@ export default function GeneralLedger({
                         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
 
                             <h3 className="font-semibold">
-                                Ledger Movements
+                                {t('accounting.ledger.movements')}
                             </h3>
 
                             <span className={`text-sm ${muted}`}>
 
-                                Total matching movements: {statement.count}
+                                {t('accounting.ledger.total', {
+                                    count: statement.count,
+                                })}
 
                             </span>
 
@@ -543,21 +565,21 @@ export default function GeneralLedger({
 
                         <div className="overflow-x-auto">
 
-                            <table className="w-full text-left text-sm">
+                            <table className="w-full text-start text-sm">
 
                                 <thead>
 
                                     <tr className={`border-y ${divider}`}>
 
-                                        <th className="p-3">Date</th>
-                                        <th className="p-3">Journal</th>
-                                        <th className="p-3">Source</th>
-                                        <th className="p-3">Description</th>
-                                        <th className="p-3 text-right">Debit</th>
-                                        <th className="p-3 text-right">Credit</th>
-                                        <th className="p-3 text-right">Running balance</th>
-                                        <th className="p-3">Status</th>
-                                        <th className="p-3">Details</th>
+                                        <th className="p-3">{t('accounting.ledger.date')}</th>
+                                        <th className="p-3">{t('accounting.ledger.journal')}</th>
+                                        <th className="p-3">{t('accounting.ledger.source')}</th>
+                                        <th className="p-3">{t('accounting.ledger.lineDescription')}</th>
+                                        <th className="p-3 text-right">{t('accounting.ledger.debit')}</th>
+                                        <th className="p-3 text-right">{t('accounting.ledger.credit')}</th>
+                                        <th className="p-3 text-right">{t('accounting.ledger.runningBalance')}</th>
+                                        <th className="p-3">{t('accounting.ledger.status')}</th>
+                                        <th className="p-3">{t('accounting.ledger.details')}</th>
 
                                     </tr>
 
@@ -573,7 +595,7 @@ export default function GeneralLedger({
                                                 colSpan={9}
                                                 className={`p-8 text-center ${muted}`}
                                             >
-                                                No ledger movements found for this period.
+                                                {t('accounting.ledger.empty')}
                                             </td>
 
                                         </tr>
@@ -588,7 +610,7 @@ export default function GeneralLedger({
                                         >
 
                                             <td className="whitespace-nowrap p-3">
-                                                {line.entry_date}
+                                                {date(line.entry_date)}
                                             </td>
 
                                             <td className="whitespace-nowrap p-3 font-medium">
@@ -596,7 +618,9 @@ export default function GeneralLedger({
                                             </td>
 
                                             <td className="p-3">
-                                                {line.source_type}
+                                                {t('accounting.journal.source.' + line.source_type, {
+                                                    defaultValue: line.source_type,
+                                                })}
                                             </td>
 
                                             <td className="p-3">
@@ -616,7 +640,9 @@ export default function GeneralLedger({
                                             </td>
 
                                             <td className="p-3 capitalize">
-                                                {line.journal_status}
+                                                {t('accounting.journal.status.' + line.journal_status, {
+                                                    defaultValue: line.journal_status,
+                                                })}
                                             </td>
 
                                             <td className="p-3">
@@ -630,7 +656,7 @@ export default function GeneralLedger({
                                                     }
                                                     className="font-medium text-blue-500 hover:underline"
                                                 >
-                                                    View Journal
+                                                    {t('accounting.ledger.viewJournal')}
                                                 </button>
 
                                             </td>
@@ -656,15 +682,18 @@ export default function GeneralLedger({
                                 onClick={() => changePage(page - 1)}
                                 className={`rounded-lg border px-3 py-2 text-sm disabled:opacity-50 ${button}`}
                             >
-                                Previous
+                                {t('accounting.ledger.previous')}
                             </button>
 
                             <span className={`text-sm ${muted}`}>
 
-                                Page {statement.page} of {Math.max(
-                                    1,
-                                    statement.total_pages,
-                                )}
+                                {t('accounting.ledger.page', {
+                                    page: statement.page,
+                                    total: Math.max(
+                                        1,
+                                        statement.total_pages,
+                                    ),
+                                })}
 
                             </span>
 
@@ -677,7 +706,7 @@ export default function GeneralLedger({
                                 onClick={() => changePage(page + 1)}
                                 className={`rounded-lg border px-3 py-2 text-sm disabled:opacity-50 ${button}`}
                             >
-                                Next
+                                {t('accounting.ledger.next')}
                             </button>
 
                         </div>
