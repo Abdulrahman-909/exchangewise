@@ -1330,13 +1330,13 @@ describe('Bilingual user directory', () => {
 
         expect(
             screen.queryByRole('button', {
-                name: 'Change role',
+                name: /^(Change role|تغییر نقش)$/,
             }),
         ).not.toBeInTheDocument();
 
         expect(
             screen.queryByRole('button', {
-                name: 'Reset password',
+                name: /^(Reset password|بازنشانی رمز عبور)$/,
             }),
         ).not.toBeInTheDocument();
 
@@ -1389,13 +1389,13 @@ describe('Bilingual user directory', () => {
 
         expect(
             screen.queryByRole('button', {
-                name: 'Change role',
+                name: /^(Change role|تغییر نقش)$/,
             }),
         ).not.toBeInTheDocument();
 
         expect(
             screen.queryByRole('button', {
-                name: 'Reset password',
+                name: /^(Reset password|بازنشانی رمز عبور)$/,
             }),
         ).not.toBeInTheDocument();
 
@@ -1868,6 +1868,406 @@ describe('Bilingual user registration and editing', () => {
 
         expect(onSaved)
             .toHaveBeenCalledWith(cashier);
+    });
+
+});
+
+describe('Bilingual administrative access controls', () => {
+
+    it('preserves role selection, warnings and explicit confirmation during language switching', async () => {
+
+        const { onChanged } = renderActions();
+
+        fireEvent.click(button('Change role'));
+
+        fill('New role', 'owner');
+
+        fireEvent.click(screen.getByRole('checkbox'));
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByLabelText('نقش جدید'),
+        ).toHaveValue('owner');
+
+        expect(
+            screen.getByRole('checkbox'),
+        ).toBeChecked();
+
+        expect(
+            screen.getByText(
+                'نقش مدیر سیستم صلاحیت کامل مدیریت برنامه را فراهم می‌کند.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'حساب مورد نظر: cashier-test',
+            ),
+        ).toBeInTheDocument();
+
+        expect(usersService.changeRole)
+            .not.toHaveBeenCalled();
+
+        fill('نقش جدید', 'accountant');
+
+        expect(
+            screen.getByRole('checkbox'),
+        ).not.toBeChecked();
+
+        expect(
+            button('تأیید عملیات'),
+        ).toBeDisabled();
+
+        fireEvent.click(screen.getByRole('checkbox'));
+
+        fireEvent.click(button('تأیید عملیات'));
+
+        await waitFor(() => {
+
+            expect(usersService.changeRole)
+                .toHaveBeenCalledWith(
+                    cashier.id,
+                    'accountant',
+                );
+
+            expect(onChanged).toHaveBeenCalledWith(
+                'Role changed to Accountant. The user must log in again.',
+            );
+        });
+
+        expect(usersService.changeRole)
+            .toHaveBeenCalledTimes(1);
+    });
+
+
+    it.each([
+        {
+            active: true,
+            english: 'Deactivate account',
+            dari: 'تأیید غیرفعال‌سازی حساب',
+            warning: 'دسترسی این حساب به ExchangeWise قطع خواهد شد. سوابق مالی موجود حفظ خواهند شد.',
+            result: 'Account deactivated successfully.',
+        },
+        {
+            active: false,
+            english: 'Activate account',
+            dari: 'تأیید فعال‌سازی حساب',
+            warning: 'این کاربر دوباره اجازه ورود خواهد داشت. نشست‌های قبلاً باطل‌شده همچنان نامعتبر خواهند ماند.',
+            result: 'Account activated successfully.',
+        },
+    ])('preserves account status actions when active=$active', async ({
+        active,
+        english,
+        dari,
+        warning,
+        result,
+    }) => {
+
+        const { onChanged } = renderActions({
+            ...cashier,
+            is_active: active,
+        });
+
+        fireEvent.click(button(english));
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: dari,
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(warning),
+        ).toBeInTheDocument();
+
+        expect(
+            button('تأیید عملیات'),
+        ).toBeDisabled();
+
+        expect(usersService.setActive)
+            .not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('checkbox'));
+
+        fireEvent.click(button('تأیید عملیات'));
+
+        await waitFor(() => {
+
+            expect(usersService.setActive)
+                .toHaveBeenCalledWith(
+                    cashier.id,
+                    !active,
+                );
+
+            expect(onChanged)
+                .toHaveBeenCalledWith(result);
+        });
+
+        expect(usersService.setActive)
+            .toHaveBeenCalledTimes(1);
+    });
+
+
+    it('translates password-reset validation without modifying credentials', async () => {
+
+        const { onChanged, onBusyChange } =
+            renderActions();
+
+        fireEvent.click(button('Reset password'));
+
+        fill('New password', password);
+
+        fill(
+            'Confirm new password',
+            'DifferentPassword!2026',
+        );
+
+        confirmOperation();
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Passwords do not match.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'رمزهای عبور مطابقت ندارند.',
+        );
+
+        expect(
+            screen.getByLabelText('رمز عبور جدید'),
+        ).toHaveValue(password);
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور جدید'),
+        ).toHaveValue(
+            'DifferentPassword!2026',
+        );
+
+        expect(usersService.resetPassword)
+            .not.toHaveBeenCalled();
+
+        fill('تأیید رمز عبور جدید', password);
+
+        fireEvent.click(button('تأیید عملیات'));
+
+        await waitFor(() => {
+
+            expect(usersService.resetPassword)
+                .toHaveBeenCalledWith(
+                    cashier.id,
+                    { new_password: password },
+                );
+
+            expect(onChanged).toHaveBeenCalledWith(
+                'Password reset successfully. The user must log in again.',
+            );
+        });
+
+        expect(onBusyChange)
+            .toHaveBeenLastCalledWith(false);
+
+        expect(
+            screen.queryByLabelText('رمز عبور جدید'),
+        ).not.toBeInTheDocument();
+    });
+
+
+    it('preserves pending-operation protection and clears credentials after a failed reset', async () => {
+
+        let reject!: (reason: Error) => void;
+
+        vi.mocked(usersService.resetPassword)
+            .mockReturnValueOnce(
+                new Promise((_, rejectRequest) => {
+                    reject = rejectRequest;
+                }),
+            );
+
+        const { onChanged, onBusyChange } =
+            renderActions();
+
+        fireEvent.click(button('Reset password'));
+
+        fill('New password', password);
+
+        fill('Confirm new password', password);
+
+        fireEvent.click(screen.getByRole('checkbox'));
+
+        const form =
+            button('Confirm operation').closest('form')!;
+
+        fireEvent.submit(form);
+
+        expect(usersService.resetPassword)
+            .toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            button('در حال اجرا...'),
+        ).toBeDisabled();
+
+        expect(
+            button('لغو'),
+        ).toBeDisabled();
+
+        expect(
+            screen.getByLabelText('رمز عبور جدید'),
+        ).toHaveValue('');
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور جدید'),
+        ).toHaveValue('');
+
+        fireEvent.submit(form);
+
+        expect(usersService.resetPassword)
+            .toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            reject(new Error('Password rejected.'));
+        });
+
+        expect(
+            await screen.findByRole('alert'),
+        ).toHaveTextContent(
+            'Password rejected.',
+        );
+
+        expect(
+            screen.getByLabelText('رمز عبور جدید'),
+        ).toHaveValue('');
+
+        expect(
+            screen.getByLabelText('تأیید رمز عبور جدید'),
+        ).toHaveValue('');
+
+        expect(onChanged)
+            .not.toHaveBeenCalled();
+
+        expect(onBusyChange)
+            .toHaveBeenLastCalledWith(false);
+    });
+
+
+    it.each([
+        {
+            label: 'current',
+            user: owner,
+        },
+        {
+            label: 'protected',
+            user: {
+                ...cashier,
+                is_protected: true,
+            },
+        },
+    ])('preserves restrictions for $label accounts in both languages', async ({
+        user,
+    }) => {
+
+        renderActions(user);
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'Change role',
+            }),
+        ).not.toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        for (const name of [
+            'تغییر نقش',
+            'فعال کردن حساب',
+            'غیرفعال کردن حساب',
+            'بازنشانی رمز عبور',
+        ]) {
+
+            expect(
+                screen.queryByRole('button', { name }),
+            ).not.toBeInTheDocument();
+        }
+
+        expect(usersService.changeRole)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.setActive)
+            .not.toHaveBeenCalled();
+
+        expect(usersService.resetPassword)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('localizes completed administrative notices without repeating API requests', async () => {
+
+        renderPage();
+
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'View cashier-test',
+            }),
+        );
+
+        await screen.findByRole('heading', {
+            name: 'User details',
+        });
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        fireEvent.click(button('تغییر نقش'));
+
+        fill('نقش جدید', 'accountant');
+
+        fireEvent.click(screen.getByRole('checkbox'));
+
+        fireEvent.click(button('تأیید عملیات'));
+
+        expect(
+            await screen.findByText(
+                'نقش کاربر به محاسب تغییر یافت. کاربر باید دوباره وارد سیستم شود.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(usersService.changeRole)
+            .toHaveBeenCalledWith(
+                cashier.id,
+                'accountant',
+            );
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText(
+                'Role changed to Accountant. The user must log in again.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(usersService.changeRole)
+            .toHaveBeenCalledTimes(1);
     });
 
 });

@@ -1,3 +1,5 @@
+import { userAccessNoticeKeys } from '../../i18n/userAccessResources';
+
 import { userDirectoryErrorKeys } from '../../i18n/userDirectoryResources';
 
 import { useAppLanguage } from '../../i18n';
@@ -323,7 +325,7 @@ function UsersContent({
                     role="status"
                     className="rounded-xl border border-emerald-500/40 p-4 text-emerald-500"
                 >
-                    {t(notice, { defaultValue: notice })}
+                    {t(userAccessNoticeKeys[notice] ?? notice, { defaultValue: notice })}
                 </p>
 
             )}
