@@ -1,3 +1,4 @@
+import { accountingJournalResources } from './accountingJournalResources';
 import { accountingAccountsResources } from './accountingAccountsResources';
 import { accountingPageResources } from './accountingPageResources';
 import { expenseHistoryResources } from './expenseHistoryResources';
@@ -32,6 +33,7 @@ import { dashboardResources } from './dashboardResources';
 export const resources = {
     en: {
         translation: {
+            ...accountingJournalResources.en,
             ...accountingAccountsResources.en,
             ...accountingPageResources.en,
             ...expenseHistoryResources.en,
@@ -104,6 +106,7 @@ export const resources = {
 
     fa: {
         translation: {
+            ...accountingJournalResources.fa,
             ...accountingAccountsResources.fa,
             ...accountingPageResources.fa,
             ...expenseHistoryResources.fa,
