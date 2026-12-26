@@ -1,12 +1,15 @@
-﻿import {
+import {
     describe,
     expect,
     it,
+    vi,
 } from 'vitest';
 
 import {
     buildFinancialReportCsv,
     financialReportFilename,
+    downloadFinancialReportCsv,
+    printFinancialReport,
 } from '../features/reports/components/reportExport';
 
 import type {
@@ -545,5 +548,336 @@ describe('Financial report filenames', () => {
         expect(
             financialReportFilename(report),
         ).toMatch(/^[a-zA-Z0-9_-]+$/);
+    });
+});
+
+describe('Bilingual financial report exports', () => {
+
+    it('preserves English export compatibility', () => {
+        const report = trialBalance();
+
+        expect(
+            buildFinancialReportCsv(report, 'en'),
+        ).toBe(buildFinancialReportCsv(report));
+    });
+
+    it('localizes trial balance without changing financial values', () => {
+        const report = trialBalance();
+
+        report.currencies[0].total_posted_debit =
+            '9007199254740993.123456';
+
+        report.currencies[0].accounts[0].account_name =
+            'Summary';
+
+        report.currencies[0].is_balanced = false;
+        report.currencies[0].difference = '0.000001';
+
+        const original = JSON.stringify(report);
+
+        const { header, rows } = parseRows(
+            buildFinancialReportCsv(report, 'fa'),
+        );
+
+        expect(header).toHaveLength(21);
+
+        expect(rows[0]).toMatchObject({
+            'گزارش': 'بیلانس آزمایشی',
+            'اسعار': 'EUR',
+            'تا تاریخ': '2026-12-23',
+            'شاخص مالی': 'مجموع بدهکار ثبت‌شده',
+            'مبلغ': '9007199254740993.123456',
+        });
+
+        expect(rows.find(
+            row => row['شاخص مالی'] === 'تفاوت',
+        )).toMatchObject({
+            'مبلغ': '0.000001',
+            'وضعیت': 'نامتوازن',
+        });
+
+        expect(rows.find(
+            row => row['کد حساب'] === '1100-EUR',
+        )).toMatchObject({
+            'نام حساب': 'Summary',
+            'نوع حساب': 'دارایی',
+            'ماهیت حساب': 'بدهکار',
+            'بدهکار': '550.000000',
+        });
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+    it('preserves negative profit and ISO dates in Dari', () => {
+        const report = profitLoss();
+
+        const { rows } = parseRows(
+            buildFinancialReportCsv(report, 'fa'),
+        );
+
+        expect(rows.find(
+            row => row['شاخص مالی'] === 'مفاد خالص',
+        )).toMatchObject({
+            'گزارش': 'مفاد و ضرر',
+            'از تاریخ': '2026-12-01',
+            'تا تاریخ': '2026-12-23',
+            'مبلغ': '-200.123456',
+            'وضعیت': 'ضرر',
+        });
+
+        expect(rows.find(
+            row => row['کد حساب'] === '5100-EUR',
+        )).toMatchObject({
+            'نام حساب': 'Operating Expenses',
+            'بخش': 'حساب‌های مصارف',
+            'وضعیت': 'غیرفعال',
+        });
+    });
+
+    it('localizes balance sheet classifications', () => {
+        const { rows } = parseRows(
+            buildFinancialReportCsv(balanceSheet(), 'fa'),
+        );
+
+        expect(rows.find(
+            row => row['شاخص مالی'] === 'مجموع دارایی‌ها',
+        )).toMatchObject({
+            'گزارش': 'بیلانس‌شیت',
+            'مبلغ': '500.000000',
+        });
+
+        expect(rows.find(
+            row => row['کد حساب'] === '2100-EUR',
+        )).toMatchObject({
+            'نوع حساب': 'بدهی',
+            'ماهیت حساب': 'بستانکار',
+            'مبلغ': '300.000000',
+        });
+    });
+
+    it('localizes daily cash reporting without changing balances', () => {
+        const { rows } = parseRows(
+            buildFinancialReportCsv(dailyReport(), 'fa'),
+        );
+
+        expect(rows.find(
+            row => row['کد حساب'] === '1100-EUR',
+        )).toMatchObject({
+            'گزارش': 'گزارش مالی روزانه',
+            'بخش': 'گردش‌های حساب‌های نقدی',
+            'بیلانس افتتاحیه': '100.000000',
+            'گردش خالص': '200.000000',
+            'بیلانس اختتامیه': '300.000000',
+        });
+    });
+
+    it('localizes empty report metadata', () => {
+        const report = trialBalance();
+
+        report.currencies = [];
+        report.currency_count = 0;
+        report.include_empty = true;
+
+        const { rows } = parseRows(
+            buildFinancialReportCsv(report, 'fa'),
+        );
+
+        expect(rows).toHaveLength(1);
+
+        expect(rows[0]).toMatchObject({
+            'بخش': 'گزارش',
+            'شمول حساب‌های بدون گردش': 'بلی',
+            'وضعیت': 'هیچ اسعار موجود نیست',
+            'مبلغ': '',
+        });
+    });
+
+    it('preserves CSV security safeguards in Dari', () => {
+        const report = trialBalance();
+
+        report.currencies[0].accounts[0].account_name =
+            '=SUM(1,2)';
+
+        expect(
+            buildFinancialReportCsv(report, 'fa'),
+        ).toContain(`"'=SUM(1,2)"`);
+
+        report.currencies[0].total_posted_debit =
+            '1.1234567';
+
+        expect(() =>
+            buildFinancialReportCsv(report, 'fa'),
+        ).toThrow(
+            'Invalid financial amount in report export.',
+        );
+    });
+
+    it('downloads localized CSV with UTF-8 BOM', () => {
+        const report = trialBalance();
+        const originalLanguage = document.documentElement.lang;
+        const capturedParts: BlobPart[][] = [];
+        const OriginalBlob = Blob;
+
+        class CapturingBlob extends OriginalBlob {
+            constructor(
+                parts: BlobPart[] = [],
+                options?: BlobPropertyBag,
+            ) {
+                super(parts, options);
+                capturedParts.push(parts);
+            }
+        }
+
+        const revoke = vi.fn();
+
+        vi.stubGlobal('Blob', CapturingBlob);
+
+        vi.stubGlobal('URL', class extends URL {
+            static createObjectURL = vi.fn(
+                () => 'blob:financial-report',
+            );
+            static revokeObjectURL = revoke;
+        });
+
+        const click = vi.spyOn(
+            HTMLAnchorElement.prototype,
+            'click',
+        ).mockImplementation(() => {});
+
+        vi.useFakeTimers();
+
+        try {
+            document.documentElement.lang = 'fa-AF';
+            downloadFinancialReportCsv(report);
+
+            expect(capturedParts[0][0]).toBe('\uFEFF');
+
+            expect(capturedParts[0][1]).toBe(
+                buildFinancialReportCsv(report, 'fa'),
+            );
+
+            document.documentElement.lang = 'en';
+            downloadFinancialReportCsv(report);
+
+            expect(capturedParts[1][1]).toBe(
+                buildFinancialReportCsv(report, 'en'),
+            );
+
+            expect(click).toHaveBeenCalledTimes(2);
+
+            vi.runOnlyPendingTimers();
+
+            expect(revoke).toHaveBeenCalledTimes(2);
+        } finally {
+            document.documentElement.lang = originalLanguage;
+            vi.useRealTimers();
+            vi.restoreAllMocks();
+            vi.unstubAllGlobals();
+        }
+    });
+});
+
+describe('Bilingual financial report printing', () => {
+
+    it.each([
+        ['fa', 'rtl', 'بیلانس آزمایشی'],
+        ['en', 'ltr', 'Trial Balance'],
+    ])('preserves %s language and %s printing direction', (
+        language,
+        direction,
+        heading,
+    ) => {
+        const source = document.createElement('article');
+
+        source.id = 'financial-report-document';
+        source.lang = language;
+        source.dir = direction;
+        source.textContent = `${heading} 550.123456 EUR`;
+
+        document.body.appendChild(source);
+
+        const printDocument =
+            document.implementation.createHTMLDocument();
+
+        const printWindow = {
+            document: printDocument,
+            opener: window,
+            focus: vi.fn(),
+            close: vi.fn(),
+            print: vi.fn(),
+            requestAnimationFrame: vi.fn(
+                (callback: FrameRequestCallback) => {
+                    callback(0);
+                    return 1;
+                },
+            ),
+        };
+
+        const open = vi.spyOn(window, 'open')
+            .mockReturnValue(
+                printWindow as unknown as Window,
+            );
+
+        try {
+            printFinancialReport(trialBalance());
+
+            expect(
+                printDocument.documentElement.lang,
+            ).toBe(language);
+
+            expect(
+                printDocument.documentElement.dir,
+            ).toBe(direction);
+
+            expect(
+                printDocument.body.textContent,
+            ).toContain(heading);
+
+            expect(
+                printDocument.body.textContent,
+            ).toContain('550.123456 EUR');
+
+            expect(
+                printDocument.head.querySelector('style')
+                    ?.textContent,
+            ).toContain('text-align: start;');
+
+            expect(printWindow.opener).toBeNull();
+
+            expect(printWindow.print)
+                .toHaveBeenCalledTimes(1);
+
+            expect(source.isConnected).toBe(true);
+        } finally {
+            source.remove();
+            open.mockRestore();
+        }
+    });
+
+    it('preserves missing report and blocked window safeguards', () => {
+        const report = trialBalance();
+
+        const open = vi.spyOn(window, 'open')
+            .mockReturnValue(null);
+
+        const source = document.createElement('article');
+        source.id = 'financial-report-document';
+
+        try {
+            expect(() => printFinancialReport(report))
+                .toThrow('Generate a report before printing.');
+
+            expect(open).not.toHaveBeenCalled();
+
+            document.body.appendChild(source);
+
+            expect(() => printFinancialReport(report))
+                .toThrow(
+                    'The print window was blocked. Allow pop-ups and try again.',
+                );
+        } finally {
+            source.remove();
+            open.mockRestore();
+        }
     });
 });
