@@ -1,3 +1,5 @@
+import { formatBusinessDate } from '../lib/localization';
+
 import { changeAppLanguage } from '../i18n';
 
 import {
@@ -24,6 +26,8 @@ import type {
     ReportRequest,
     TrialBalanceReport,
     ProfitLossReport,
+    BalanceSheetReport,
+    DailyFinancialReport,
 } from '../types/reports';
 
 const mocks = vi.hoisted(() => ({
@@ -1322,6 +1326,534 @@ describe('Financial Reports Page', () => {
 });
 
 describe('Financial Report Document', () => {
+
+    it('preserves independent currency reporting during language switching', async () => {
+
+        const report = makeTrialBalance();
+
+        report.currency_code = null;
+        report.currency_count = 2;
+
+        report.currencies[0].total_posted_debit = '550.123456';
+
+        report.currencies.push({
+            ...report.currencies[0],
+            currency: 'USD',
+            currency_name: 'US Dollar',
+            currency_is_active: false,
+            accounts: [],
+            account_count: 0,
+            total_posted_debit: '900.654321',
+        });
+
+        const original = JSON.stringify(report);
+
+        render(<ReportDocument report={report} />);
+
+        expect(
+            screen.getByRole('heading', { name: 'EUR - Euro' }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('heading', { name: 'USD - US Dollar' }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveAttribute('dir', 'ltr');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveAttribute('dir', 'rtl');
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveAttribute('lang', 'fa');
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'EUR - یورو',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('heading', {
+                name: /USD/,
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'اسعار غیرفعال - گزارش تاریخی',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('550.123456'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('900.654321'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('1100-EUR'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Cash - EUR'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('دارایی'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveTextContent(
+            formatBusinessDate('2026-12-23'),
+        );
+
+        expect(
+            screen.getByText(
+                'مبالغ به تفکیک اسعار اصلی گزارش شده‌اند. هیچ تبدیل اسعار انجام نشده است.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(JSON.stringify(report)).toBe(original);
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveAttribute('dir', 'ltr');
+
+        expect(
+            screen.getByRole('heading', { name: 'EUR - Euro' }),
+        ).toBeInTheDocument();
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+
+    it('translates reconciliation warnings without changing accounting differences', async () => {
+
+        const report = makeTrialBalance();
+
+        report.is_balanced = false;
+        report.currencies[0].is_balanced = false;
+        report.currencies[0].difference = '0.123456';
+
+        const original = JSON.stringify(report);
+
+        render(<ReportDocument report={report} />);
+
+        expect(
+            screen.getByText('Out of balance'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Difference: 0.123456 EUR'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText('نامتوازن'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('تفاوت: 0.123456 EUR'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'تفاوت حسابداری نیاز به بررسی دارد.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByText('متوازن'),
+        ).not.toBeInTheDocument();
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+
+    it('localizes profit and loss without changing negative financial amounts', async () => {
+
+        const report: ProfitLossReport = {
+
+            report_type: 'profit_and_loss',
+            date_from: '2026-12-01',
+            date_to: '2026-12-23',
+            currency_code: 'EUR',
+            currency_count: 1,
+            include_empty: false,
+
+            currencies: [{
+
+                currency: 'EUR',
+                currency_name: 'Euro',
+                currency_is_active: true,
+                decimal_places: 2,
+
+                revenue_accounts: [],
+
+                expense_accounts: [{
+                    account_id: 20,
+                    account_code: '5100-EUR',
+                    account_name: 'Office Expenses',
+                    account_type: 'expense',
+                    is_active: false,
+                    total_debit: '300.123456',
+                    total_credit: '0.000000',
+                    amount: '300.123456',
+                }],
+
+                revenue_account_count: 0,
+                expense_account_count: 1,
+                total_revenue: '100.000000',
+                total_expenses: '300.123456',
+                net_profit: '-200.123456',
+                result: 'loss',
+            }],
+        };
+
+        const original = JSON.stringify(report);
+
+        render(<ReportDocument report={report} />);
+
+        expect(
+            screen.getByText('Loss'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('-200.123456'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText('ضرر'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مفاد خالص'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('-200.123456'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('5100-EUR'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Office Expenses (غیرفعال)'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveTextContent(
+            formatBusinessDate(report.date_from),
+        );
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveTextContent(
+            formatBusinessDate(report.date_to),
+        );
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+
+    it('localizes balance sheet classifications and reconciliation totals', async () => {
+
+        const report: BalanceSheetReport = {
+
+            report_type: 'balance_sheet',
+            as_of: '2026-12-23',
+            currency_code: 'EUR',
+            currency_count: 1,
+            include_empty: false,
+            is_balanced: true,
+
+            currencies: [{
+
+                currency: 'EUR',
+                currency_name: 'Euro',
+                currency_is_active: true,
+                decimal_places: 2,
+
+                asset_account_count: 1,
+                liability_account_count: 1,
+                equity_account_count: 0,
+
+                total_assets: '500.123456',
+                total_liabilities: '300.000000',
+                recorded_equity: '0.000000',
+                accumulated_revenue: '300.123456',
+                accumulated_expenses: '100.000000',
+                unclosed_earnings: '200.123456',
+                total_equity: '200.123456',
+                total_liabilities_and_equity: '500.123456',
+                difference: '0.000000',
+                is_balanced: true,
+
+                asset_accounts: [{
+                    account_id: 1,
+                    account_code: '1100-EUR',
+                    account_name: 'Cash',
+                    account_type: 'asset',
+                    normal_balance: 'debit',
+                    amount: '500.123456',
+                }],
+
+                liability_accounts: [{
+                    account_id: 2,
+                    account_code: '2100-EUR',
+                    account_name: 'Customer Deposits',
+                    account_type: 'liability',
+                    normal_balance: 'credit',
+                    amount: '300.000000',
+                }],
+
+                equity_accounts: [],
+            }],
+        };
+
+        const original = JSON.stringify(report);
+
+        render(<ReportDocument report={report} />);
+
+        expect(
+            screen.getByText('Total assets'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText('مجموع دارایی‌ها'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مجموع بدهی‌ها'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مجموع سرمایه'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('متوازن'),
+        ).toBeInTheDocument();
+
+        const assetRow = screen.getByRole('row', {
+            name: /1100-EUR/,
+        });
+
+        expect(
+            within(assetRow).getByText('Cash'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(assetRow).getByText('بدهکار'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(assetRow).getByText('500.123456'),
+        ).toBeInTheDocument();
+
+        const liabilityRow = screen.getByRole('row', {
+            name: /2100-EUR/,
+        });
+
+        expect(
+            within(liabilityRow).getByText('Customer Deposits'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(liabilityRow).getByText('بستانکار'),
+        ).toBeInTheDocument();
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+
+    it('localizes daily financial reports while preserving ledger movements', async () => {
+
+        const report: DailyFinancialReport = {
+
+            report_type: 'daily_financial_report',
+            report_date: '2026-12-23',
+            currency_code: 'EUR',
+            currency_count: 1,
+            include_empty: false,
+            is_balanced: true,
+
+            currencies: [{
+
+                currency: 'EUR',
+                currency_name: 'Euro',
+                currency_is_active: true,
+                decimal_places: 2,
+
+                account_count: 1,
+                movement_account_count: 1,
+
+                opening_cash: '100.000000',
+                cash_debit: '550.123456',
+                cash_credit: '350.000000',
+                net_cash_movement: '200.123456',
+                closing_cash: '300.123456',
+
+                total_revenue: '0.000000',
+                total_expenses: '0.000000',
+                net_profit: '0.000000',
+
+                total_debit: '550.123456',
+                total_credit: '550.123456',
+                difference: '0.000000',
+                is_balanced: true,
+
+                accounts: [{
+                    account_id: 1,
+                    account_code: '1100-EUR',
+                    account_name: 'Main Register',
+                    account_type: 'asset',
+                    normal_balance: 'debit',
+                    is_active: true,
+                    is_cash: true,
+                    opening_balance: '100.000000',
+                    total_debit: '550.123456',
+                    total_credit: '350.000000',
+                    net_movement: '200.123456',
+                    closing_balance: '300.123456',
+                }],
+            }],
+        };
+
+        const original = JSON.stringify(report);
+
+        render(<ReportDocument report={report} />);
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Daily cash ledger summary',
+            }),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'خلاصه روزانه دفتر نقدی',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'عملکرد مالی روزانه',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('موجودی نقدی اختتامیه'),
+        ).toBeInTheDocument();
+
+        const row = screen.getByRole('row', {
+            name: /1100-EUR/,
+        });
+
+        expect(
+            within(row).getByText('Main Register (نقدی)'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(row).getByText('200.123456'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(row).getByText('300.123456'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveTextContent(
+            formatBusinessDate(report.report_date),
+        );
+
+        expect(
+            screen.getByText(
+                'تعداد حساب‌های دارای گردش روزانه: 1',
+            ),
+        ).toBeInTheDocument();
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+
+    it('translates empty financial report states without creating financial records', async () => {
+
+        const report = makeTrialBalance();
+
+        report.currencies = [];
+        report.currency_count = 0;
+
+        const original = JSON.stringify(report);
+
+        render(<ReportDocument report={report} />);
+
+        expect(
+            screen.getByText(
+                'No currencies available for this report.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('table'),
+        ).not.toBeInTheDocument();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText(
+                'هیچ اسعار برای این گزارش موجود نیست.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('table'),
+        ).not.toBeInTheDocument();
+
+        expect(JSON.stringify(report)).toBe(original);
+    });
+
+
+
+    beforeEach(async () => {
+
+        await changeAppLanguage('en');
+    });
 
     it('preserves six decimal places in financial amounts', () => {
 
