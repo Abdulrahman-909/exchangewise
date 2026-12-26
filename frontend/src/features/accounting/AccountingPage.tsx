@@ -1,3 +1,4 @@
+import { useLocalizedFormatting } from '../../i18n/useLocalizedFormatting';
 import GeneralLedger from './components/GeneralLedger';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
@@ -24,6 +25,8 @@ interface LayoutContext {
 
 export default function AccountingPage() {
 
+    const { t } = useLocalizedFormatting();
+
     const { darkMode } =
         useOutletContext<LayoutContext>();
 
@@ -38,7 +41,7 @@ export default function AccountingPage() {
 
             <p role="alert">
 
-                You do not have permission to view accounting.
+                {t('accounting.page.permissionDenied')}
 
             </p>
 
@@ -64,6 +67,8 @@ function AccountingContent({
 }: {
     darkMode: boolean;
 }) {
+
+    const { t } = useLocalizedFormatting();
 
     const [tab, setTab] =
         useState<'journal' | 'accounts' | 'ledger'>('journal');
@@ -94,14 +99,13 @@ function AccountingContent({
 
                         <h1 className="text-2xl font-bold">
 
-                            Accounting Journal and Ledger
+                            {t('accounting.page.title')}
 
                         </h1>
 
                         <p className="mt-2 opacity-70">
 
-                            Review accounting journals,
-                            ledger accounts and financial movements.
+                            {t('accounting.page.description')}
 
                         </p>
 
@@ -120,9 +124,9 @@ function AccountingContent({
                     <div className="flex flex-wrap gap-3 border-b border-slate-500/30 pb-4">
 
                         {([
-                            ['journal', 'General Journal'],
-                            ['accounts', 'Chart of Accounts'],
-                            ['ledger', 'General Ledger'],
+                            ['journal', 'accounting.page.journal'],
+                            ['accounts', 'accounting.page.accounts'],
+                            ['ledger', 'accounting.page.ledger'],
                         ] as const).map(([value, label]) => (
 
                             <button
@@ -137,7 +141,7 @@ function AccountingContent({
                                 onClick={() => setTab(value)}
                             >
 
-                                {label}
+                                {t(label)}
 
                             </button>
 
