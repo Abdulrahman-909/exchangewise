@@ -1,4 +1,6 @@
-﻿import { useState } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+
+import { useState } from 'react';
 
 import {
     useExchangeTransactions,
@@ -25,6 +27,7 @@ export default function ExchangeTransactionHistory({
 }: Props) {
 
     const { canView } = useExchangePermissions();
+    const { t, direction, date, dateTime, status, errorText } = useExchangeLocalization();
 
     const [type, setType] =
         useState<ExchangeTransactionType | ''>('');
@@ -69,14 +72,6 @@ export default function ExchangeTransactionHistory({
     const buttonClass =
         'rounded-lg border px-3 py-2 disabled:opacity-40';
 
-    function formatDate(value: string): string {
-
-        return new Intl.DateTimeFormat('en-GB', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            timeZone: 'Asia/Kabul',
-        }).format(new Date(value));
-    }
 
     function resetFilters() {
 
@@ -94,12 +89,12 @@ export default function ExchangeTransactionHistory({
     }
 
     return (
-        <section className="space-y-5" dir="ltr">
+        <section className="space-y-5" dir={direction}>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h2 className="text-xl font-bold">
-                    Exchange transaction history
+                    {t('exchangeTx.history')}
                 </h2>
 
                 <button
@@ -114,7 +109,7 @@ export default function ExchangeTransactionHistory({
                         }
                     }}
                 >
-                    Refresh
+                    {t('exchangeTx.refresh')}
                 </button>
 
             </div>
@@ -123,7 +118,7 @@ export default function ExchangeTransactionHistory({
 
                 <label className="space-y-2">
 
-                    <span>Transaction type</span>
+                    <span>{t('exchangeTx.transactionType')}</span>
 
                     <select
                         className={inputClass}
@@ -136,19 +131,20 @@ export default function ExchangeTransactionHistory({
                             setPage(1);
                         }}
                     >
-                        <option value="">All transactions</option>
-                        <option value="buy">Buy</option>
-                        <option value="sell">Sell</option>
+                        <option value="">{t('exchangeTx.allTransactions')}</option>
+                        <option value="buy">{t('exchangeTx.buy')}</option>
+                        <option value="sell">{t('exchangeTx.sell')}</option>
                     </select>
 
                 </label>
 
                 <label className="space-y-2">
 
-                    <span>From date</span>
+                    <span>{t('exchangeTx.fromDate')}</span>
 
                     <input
                         type="date"
+                        dir="ltr"
                         className={inputClass}
                         value={dateFrom}
                         max={dateTo || undefined}
@@ -162,10 +158,11 @@ export default function ExchangeTransactionHistory({
 
                 <label className="space-y-2">
 
-                    <span>To date</span>
+                    <span>{t('exchangeTx.toDate')}</span>
 
                     <input
                         type="date"
+                        dir="ltr"
                         className={inputClass}
                         value={dateTo}
                         min={dateFrom || undefined}
@@ -179,7 +176,7 @@ export default function ExchangeTransactionHistory({
 
                 <label className="space-y-2">
 
-                    <span>Rows per page</span>
+                    <span>{t('exchangeTx.rowsPerPage')}</span>
 
                     <select
                         className={inputClass}
@@ -211,13 +208,14 @@ export default function ExchangeTransactionHistory({
 
                 <label className="min-w-0 flex-1 space-y-2">
 
-                    <span>Transaction reference</span>
+                    <span>{t('exchangeTx.transactionReference')}</span>
 
                     <input
                         className={inputClass}
+                        dir="ltr"
                         value={reference}
                         maxLength={36}
-                        placeholder="Enter transaction UUID"
+                        placeholder={t('exchangeTx.enterReference')}
                         onChange={event =>
                             setReference(event.target.value)
                         }
@@ -229,7 +227,7 @@ export default function ExchangeTransactionHistory({
                     type="submit"
                     className={buttonClass}
                 >
-                    Search
+                    {t('exchangeTx.search')}
                 </button>
 
                 <button
@@ -237,20 +235,20 @@ export default function ExchangeTransactionHistory({
                     className={buttonClass}
                     onClick={resetFilters}
                 >
-                    Reset filters
+                    {t('exchangeTx.resetFilters')}
                 </button>
 
             </form>
 
             {historyQuery.isPending && (
-                <p>Loading exchange transactions...</p>
+                <p>{t('exchangeTx.loading')}</p>
             )}
 
             {historyQuery.isError && (
                 <div role="alert" className="space-y-2 text-red-500">
 
                     <p>
-                        {getApiErrorMessage(historyQuery.error)}
+                        {errorText(getApiErrorMessage(historyQuery.error))}
                     </p>
 
                     <button
@@ -258,7 +256,7 @@ export default function ExchangeTransactionHistory({
                         className={buttonClass}
                         onClick={() => setPage(1)}
                     >
-                        Return to first page
+                        {t('exchangeTx.firstPage')}
                     </button>
 
                 </div>
@@ -269,12 +267,12 @@ export default function ExchangeTransactionHistory({
                 <>
 
                     <p className="text-sm">
-                        Total transactions: {history.count}
+                        {t('exchangeTx.total', { count: history.count })}
                     </p>
 
                     <div className="overflow-x-auto rounded-lg border border-slate-500/30">
 
-                        <table className="w-full whitespace-nowrap text-left text-sm">
+                        <table className="w-full whitespace-nowrap text-start text-sm">
 
                             <thead className={
                                 darkMode
@@ -285,15 +283,15 @@ export default function ExchangeTransactionHistory({
                                 <tr>
 
                                     {[
-                                        'ID',
-                                        'Date',
-                                        'Register',
-                                        'Type',
-                                        'Base amount',
-                                        'Quote amount',
-                                        'Rate',
-                                        'Operator',
-                                        'Details',
+                                        t('exchangeTx.id'),
+                                        t('exchangeTx.date'),
+                                        t('exchangeTx.register'),
+                                        t('exchangeTx.type'),
+                                        t('exchangeTx.baseAmount'),
+                                        t('exchangeTx.quoteAmount'),
+                                        t('exchangeTx.rate'),
+                                        t('exchangeTx.operator'),
+                                        t('exchangeTx.details'),
                                     ].map(label => (
 
                                         <th
@@ -323,7 +321,7 @@ export default function ExchangeTransactionHistory({
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {item.business_date}
+                                            {date(item.business_date)}
                                         </td>
 
                                         <td className="px-4 py-3">
@@ -337,7 +335,7 @@ export default function ExchangeTransactionHistory({
                                                     ? 'font-semibold text-emerald-500'
                                                     : 'font-semibold text-blue-500'
                                             }>
-                                                {item.transaction_type.toUpperCase()}
+                                                {status(item.transaction_type)}
                                             </span>
 
                                         </td>
@@ -379,7 +377,7 @@ export default function ExchangeTransactionHistory({
                                                     setSelectedId(item.id)
                                                 }
                                             >
-                                                View
+                                                {t('exchangeTx.view')}
                                             </button>
 
                                         </td>
@@ -396,7 +394,7 @@ export default function ExchangeTransactionHistory({
                                             colSpan={9}
                                             className="p-8 text-center"
                                         >
-                                            No exchange transactions found.
+                                            {t('exchangeTx.empty')}
                                         </td>
 
                                     </tr>
@@ -422,11 +420,11 @@ export default function ExchangeTransactionHistory({
                                 setPage(value => Math.max(1, value - 1))
                             }
                         >
-                            Previous
+                            {t('exchangeTx.previous')}
                         </button>
 
                         <span className="text-sm">
-                            Page {history.page} of {history.total_pages}
+                            {t('exchangeTx.pageOf', { page: history.page, total: history.total_pages })}
                         </span>
 
                         <button
@@ -440,7 +438,7 @@ export default function ExchangeTransactionHistory({
                                 setPage(value => value + 1)
                             }
                         >
-                            Next
+                            {t('exchangeTx.next')}
                         </button>
 
                     </div>
@@ -456,7 +454,7 @@ export default function ExchangeTransactionHistory({
                     <div className="flex items-center justify-between">
 
                         <h3 className="text-lg font-bold">
-                            Transaction #{selectedId}
+                            {t('exchangeTx.transactionNumber', { id: selectedId })}
                         </h3>
 
                         <button
@@ -464,18 +462,18 @@ export default function ExchangeTransactionHistory({
                             className={buttonClass}
                             onClick={() => setSelectedId(0)}
                         >
-                            Close
+                            {t('exchangeTx.close')}
                         </button>
 
                     </div>
 
                     {detailQuery.isPending && (
-                        <p>Loading transaction details...</p>
+                        <p>{t('exchangeTx.loadingDetails')}</p>
                     )}
 
                     {detailQuery.isError && (
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(detailQuery.error)}
+                            {errorText(getApiErrorMessage(detailQuery.error))}
                         </p>
                     )}
 
@@ -484,30 +482,30 @@ export default function ExchangeTransactionHistory({
                         <dl className="grid gap-4 sm:grid-cols-2">
 
                             {[
-                                ['Type', detail.transaction_type.toUpperCase()],
-                                ['Register', detail.register_code],
-                                ['Session', `#${detail.session_id}`],
-                                ['Business date', detail.business_date],
+                                [t('exchangeTx.type'), status(detail.transaction_type)],
+                                [t('exchangeTx.register'), detail.register_code],
+                                [t('exchangeTx.session'), `#${detail.session_id}`],
+                                [t('exchangeTx.businessDate'), date(detail.business_date)],
                                 [
-                                    'Base amount',
+                                    t('exchangeTx.baseAmount'),
                                     `${formatMoney(detail.base_amount)} ${detail.base_currency}`,
                                 ],
                                 [
-                                    'Quote amount',
+                                    t('exchangeTx.quoteAmount'),
                                     `${formatMoney(detail.quote_amount)} ${detail.quote_currency}`,
                                 ],
                                 [
-                                    'Applied rate',
-                                    `${detail.applied_rate} per ${detail.unit_quantity} ${detail.base_currency}`,
+                                    t('exchangeTx.appliedRate'),
+                                    t('exchangeTx.rateDetail', { rate: detail.applied_rate, quantity: detail.unit_quantity, currency: detail.base_currency }),
                                 ],
-                                ['Operator', detail.created_by],
-                                ['Incoming movement', `#${detail.incoming_movement_id}`],
-                                ['Outgoing movement', `#${detail.outgoing_movement_id}`],
-                                ['Incoming journal', detail.incoming_journal_number],
-                                ['Outgoing journal', detail.outgoing_journal_number],
-                                ['Recorded at (Kabul)', formatDate(detail.created_at)],
-                                ['Reference', detail.reference],
-                                ['Notes', detail.notes || '-'],
+                                [t('exchangeTx.operator'), detail.created_by],
+                                [t('exchangeTx.incomingMovement'), `#${detail.incoming_movement_id}`],
+                                [t('exchangeTx.outgoingMovement'), `#${detail.outgoing_movement_id}`],
+                                [t('exchangeTx.incomingJournal'), detail.incoming_journal_number],
+                                [t('exchangeTx.outgoingJournal'), detail.outgoing_journal_number],
+                                [t('exchangeTx.recordedAt'), dateTime(detail.created_at)],
+                                [t('exchangeTx.reference'), detail.reference],
+                                [t('exchangeTx.notes'), detail.notes || '-'],
                             ].map(([label, value]) => (
 
                                 <div key={label} className="min-w-0">

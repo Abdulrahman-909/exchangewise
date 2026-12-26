@@ -7,6 +7,9 @@ import {
 
 import type { FormEvent } from 'react';
 
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { expenseFinancialErrorKeys } from '../../../i18n/expenseFinancialResources';
+
 import { isAxiosError } from 'axios';
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -129,6 +132,39 @@ function FinancialContent({
     darkMode: boolean;
 }) {
 
+    const {
+        t,
+        language,
+        direction,
+        date,
+        currencyName,
+        errorText,
+    } = useExchangeLocalization();
+
+    function localizedError(message: string): string {
+
+        const precision = /^This currency supports (\d+) decimal places\.$/.exec(message);
+
+        if (precision) {
+
+            return t('expense.financial.precision', {
+                places: precision[1],
+            });
+        }
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                expenseFinancialErrorKeys,
+                message,
+            )
+        ) {
+
+            return t(expenseFinancialErrorKeys[message]);
+        }
+
+        return errorText(message);
+    }
+
     const queryClient =
         useQueryClient();
 
@@ -166,7 +202,10 @@ function FinancialContent({
         useState('');
 
     const [message, setMessage] =
-        useState('');
+        useState<{
+            id: number;
+            journal: string;
+        } | null>(null);
 
     const [originalPayload, setOriginalPayload] =
         useState<ExpenseTransactionCreate | null>(null);
@@ -445,12 +484,10 @@ function FinancialContent({
 
         setError('');
 
-        setMessage(
-
-            `Transaction #${transaction.id} recorded successfully. ` +
-
-            `Journal: ${transaction.journal_number}`,
-        );
+        setMessage({
+            id: transaction.id,
+            journal: transaction.journal_number,
+        });
     }
 
 
@@ -469,7 +506,7 @@ function FinancialContent({
 
         setError('');
 
-        setMessage('');
+        setMessage(null);
 
         let saved = false;
 
@@ -560,7 +597,7 @@ function FinancialContent({
 
         setError('');
 
-        setMessage('');
+        setMessage(null);
 
         if (
 
@@ -615,12 +652,11 @@ function FinancialContent({
             }
 
             const confirmed = window.confirm(
-
-                `Record ${operation} of ${validatedAmount} ` +
-
-                `${selectedCurrency.code} using ` +
-
-                `${selectedSession.register_code}?`,
+                t('expense.financial.confirm.' + operation, {
+                    amount: validatedAmount,
+                    currency: selectedCurrency.code,
+                    register: selectedSession.register_code,
+                }),
             );
 
             if (!confirmed) {
@@ -687,7 +723,7 @@ function FinancialContent({
 
         setError('');
 
-        setMessage('');
+        setMessage(null);
 
         try {
 
@@ -740,16 +776,19 @@ function FinancialContent({
 
 
     return (
-        <div className="space-y-5">
+        <div dir={direction} className="space-y-5">
 
             <h2 className="text-xl font-bold">
-                Income and Expense Operations
+                {t('expense.financial.title')}
             </h2>
 
             {message && (
 
                 <p role="status" className="text-emerald-500">
-                    {message}
+                    {t('expense.financial.recorded', {
+                        id: message.id,
+                        journal: message.journal,
+                    })}
                 </p>
 
             )}
@@ -757,7 +796,7 @@ function FinancialContent({
             {error && (
 
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {localizedError(error)}
                 </p>
 
             )}
@@ -767,15 +806,13 @@ function FinancialContent({
                 <div className="space-y-3 rounded-xl border border-amber-500 p-4">
 
                     <h3 className="font-bold text-amber-500">
-                        Transaction verification required
+                        {t('expense.financial.verificationRequired')}
                     </h3>
 
                     {pendingReference === INVALID_STORAGE ? (
 
                         <p>
-                            Recovery storage is invalid or unavailable.
-                            Contact an administrator before recording
-                            further transactions.
+                            {t('expense.financial.invalidStorage')}
                         </p>
 
                     ) : (
@@ -783,12 +820,11 @@ function FinancialContent({
                         <>
 
                             <p className="break-all text-sm">
-                                Reference: {pendingReference}
+                                {t('expense.financial.reference', { reference: pendingReference })}
                             </p>
 
                             <p>
-                                New financial operations are locked
-                                until this transaction is verified.
+                                {t('expense.financial.locked')}
                             </p>
 
                             <div className="flex flex-wrap gap-3">
@@ -801,7 +837,7 @@ function FinancialContent({
                                         void verify();
                                     }}
                                 >
-                                    Verify Transaction
+                                    {t('expense.financial.verify')}
                                 </button>
 
                                 {originalPayload?.reference === pendingReference && (
@@ -813,7 +849,7 @@ function FinancialContent({
                                         onClick={() => {
 
                                             if (window.confirm(
-                                                'Retry the original transaction with the same reference?',
+                                                t('expense.financial.retryConfirm'),
                                             )) {
 
                                                 void send(
@@ -823,7 +859,7 @@ function FinancialContent({
                                             }
                                         }}
                                     >
-                                        Retry Original Transaction
+                                        {t('expense.financial.retry')}
                                     </button>
 
                                 )}
@@ -852,7 +888,7 @@ function FinancialContent({
 
                         <label className="space-y-1">
 
-                            <span>Operation</span>
+                            <span>{t('expense.financial.operation')}</span>
 
                             <select
                                 className={inputClass}
@@ -869,11 +905,11 @@ function FinancialContent({
                                 }}
                             >
                                 <option value="expense">
-                                    Record Expense
+                                    {t('expense.financial.recordExpense')}
                                 </option>
 
                                 <option value="income">
-                                    Record Income
+                                    {t('expense.financial.recordIncome')}
                                 </option>
 
                             </select>
@@ -884,7 +920,7 @@ function FinancialContent({
 
                             <label className="block space-y-1">
 
-                                <span>Category</span>
+                                <span>{t('expense.financial.category')}</span>
 
                                 <select
                                     className={inputClass}
@@ -895,7 +931,7 @@ function FinancialContent({
                                     }
                                 >
                                     <option value="">
-                                        Select category
+                                        {t('expense.financial.selectCategory')}
                                     </option>
 
                                     {categories.data?.results.map(category => (
@@ -904,7 +940,11 @@ function FinancialContent({
                                             key={category.id}
                                             value={category.id}
                                         >
-                                            {category.code} - {category.name_en}
+                                            {category.code} - {
+                                                language === 'fa' && category.name_fa
+                                                    ? category.name_fa
+                                                    : category.name_en
+                                            }
                                         </option>
 
                                     ))}
@@ -926,10 +966,10 @@ function FinancialContent({
                                         setCategoryPage(value => value - 1);
                                     }}
                                 >
-                                    Previous
+                                    {t('expense.financial.previous')}
                                 </button>
 
-                                <span>Page {categoryPage}</span>
+                                <span>{t('expense.financial.page', { page: categoryPage })}</span>
 
                                 <button
                                     type="button"
@@ -942,7 +982,7 @@ function FinancialContent({
                                         setCategoryPage(value => value + 1);
                                     }}
                                 >
-                                    Next
+                                    {t('expense.financial.next')}
                                 </button>
 
                             </div>
@@ -953,7 +993,7 @@ function FinancialContent({
 
                             <label className="block space-y-1">
 
-                                <span>Currency</span>
+                                <span>{t('expense.financial.currency')}</span>
 
                                 <select
                                     className={inputClass}
@@ -972,7 +1012,7 @@ function FinancialContent({
                                 >
 
                                     <option value="">
-                                        Select currency
+                                        {t('expense.financial.selectCurrency')}
                                     </option>
 
                                     {currencies.data?.results.map(currency => (
@@ -981,7 +1021,7 @@ function FinancialContent({
                                             key={currency.id}
                                             value={currency.id}
                                         >
-                                            {currency.code} - {currency.name_en}
+                                            {currency.code} - {currencyName(currency.code, currency.name_en)}
                                         </option>
 
                                     ))}
@@ -1005,10 +1045,10 @@ function FinancialContent({
                                         setCurrencyPage(value => value - 1);
                                     }}
                                 >
-                                    Previous
+                                    {t('expense.financial.previous')}
                                 </button>
 
-                                <span>Page {currencyPage}</span>
+                                <span>{t('expense.financial.page', { page: currencyPage })}</span>
 
                                 <button
                                     type="button"
@@ -1023,7 +1063,7 @@ function FinancialContent({
                                         setCurrencyPage(value => value + 1);
                                     }}
                                 >
-                                    Next
+                                    {t('expense.financial.next')}
                                 </button>
 
                             </div>
@@ -1032,7 +1072,7 @@ function FinancialContent({
 
                         <label className="space-y-1">
 
-                            <span>Open cash session</span>
+                            <span>{t('expense.financial.cashSession')}</span>
 
                             <select
                                 className={inputClass}
@@ -1046,7 +1086,7 @@ function FinancialContent({
                                 }
                             >
                                 <option value="">
-                                    Select cash session
+                                    {t('expense.financial.selectSession')}
                                 </option>
 
                                 {eligibleSessions.map(session => (
@@ -1055,7 +1095,7 @@ function FinancialContent({
                                         key={session.id}
                                         value={session.id}
                                     >
-                                        {session.register_code} - {session.business_date}
+                                        {session.register_code} - {date(session.business_date)}
                                     </option>
 
                                 ))}
@@ -1069,10 +1109,10 @@ function FinancialContent({
                     <div className="rounded-xl border border-slate-500/30 p-4">
 
                         <p className="text-sm opacity-70">
-                            Available register cash
+                            {t('expense.financial.availableCash')}
                         </p>
 
-                        <p className="mt-2 text-xl font-bold">
+                        <p dir="ltr" className="mt-2 text-xl font-bold">
 
                             {balance.data
                                 ? formatMoney(balance.data.balance)
@@ -1087,8 +1127,7 @@ function FinancialContent({
                     {selectedCurrency && !eligibleSessions.length && (
 
                         <p className="text-amber-500">
-                            No current business-date open cash session
-                            supports this currency.
+                            {t('expense.financial.noSessions')}
                         </p>
 
                     )}
@@ -1096,7 +1135,7 @@ function FinancialContent({
                     {selectedSession && counts.isSuccess && !openingCount && (
 
                         <p className="text-amber-500">
-                            Record the opening cash count first.
+                            {t('expense.financial.openingRequired')}
                         </p>
 
                     )}
@@ -1104,8 +1143,7 @@ function FinancialContent({
                     {closingCount && (
 
                         <p className="text-amber-500">
-                            A closing cash count has already been recorded.
-                            Financial operations are not available.
+                            {t('expense.financial.closingRecorded')}
                         </p>
 
                     )}
@@ -1113,8 +1151,7 @@ function FinancialContent({
                     {queryFailed && (
 
                         <p role="alert" className="text-red-500">
-                            Required financial information could not be loaded.
-                            Refresh before proceeding.
+                            {t('expense.financial.queryFailed')}
                         </p>
 
                     )}
@@ -1124,12 +1161,16 @@ function FinancialContent({
                         <label className="space-y-1">
 
                             <span>
-                                Amount ({selectedCurrency?.code ?? 'currency'})
+                                {t('expense.financial.amount', {
+                                    currency: selectedCurrency?.code
+                                        ?? t('expense.financial.currencyPlaceholder'),
+                                })}
                             </span>
 
                             <input
                                 className={inputClass}
                                 inputMode="decimal"
+                                dir="ltr"
                                 required
                                 maxLength={32}
                                 value={amount}
@@ -1142,7 +1183,7 @@ function FinancialContent({
 
                         <label className="space-y-1">
 
-                            <span>External reference</span>
+                            <span>{t('expense.financial.externalReference')}</span>
 
                             <input
                                 className={inputClass}
@@ -1161,7 +1202,7 @@ function FinancialContent({
 
                     <label className="block space-y-1">
 
-                        <span>Notes</span>
+                        <span>{t('expense.financial.notes')}</span>
 
                         <textarea
                             className={inputClass}
@@ -1178,11 +1219,10 @@ function FinancialContent({
                     <p className="rounded-lg border border-slate-500/30 p-3 text-sm">
 
                         {operation === 'income'
-                            ? 'Cash in - Other income will be credited.'
-                            : 'Cash out - Operating expenses will be debited.'}
+                            ? t('expense.financial.incomeExplanation')
+                            : t('expense.financial.expenseExplanation')}
 
-                        {' '}A corresponding accounting journal
-                        will be created automatically.
+                        {' '}{t('expense.financial.automaticJournal')}
 
                     </p>
 
@@ -1192,10 +1232,10 @@ function FinancialContent({
                         disabled={!ready || !amount.trim()}
                     >
                         {busy
-                            ? 'Recording...'
+                            ? t('expense.financial.recording')
                             : operation === 'income'
-                                ? 'Record Income'
-                                : 'Record Expense'}
+                                ? t('expense.financial.recordIncome')
+                                : t('expense.financial.recordExpense')}
                     </button>
 
                 </fieldset>

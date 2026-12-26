@@ -1,4 +1,6 @@
-﻿import { useState } from 'react';
+import { useLocalizedFormatting } from '../../../i18n/useLocalizedFormatting';
+
+import { useState } from 'react';
 
 import type {
     DashboardFinancialTrend,
@@ -19,17 +21,17 @@ interface Props {
 const series = [
     {
         key: 'total_revenue',
-        label: 'Revenue',
+        label: 'dashboard.revenue',
         color: 'bg-emerald-500',
     },
     {
         key: 'total_expenses',
-        label: 'Expenses',
+        label: 'dashboard.expenses',
         color: 'bg-amber-500',
     },
     {
         key: 'net_profit',
-        label: 'Net profit',
+        label: 'dashboard.netProfit',
         color: 'bg-blue-500',
     },
 ] as const;
@@ -92,6 +94,8 @@ export default function FinancialTrendChart({
     darkMode,
 }: Props) {
 
+    const { t, date, shortDate, currencyName } = useLocalizedFormatting();
+
     const [currency, setCurrency] = useState('');
 
     const selected = (
@@ -105,7 +109,7 @@ export default function FinancialTrendChart({
 
         return (
             <p className="py-8 text-center opacity-70">
-                No financial trend data available.
+                {t('dashboard.noTrend')}
             </p>
         );
     }
@@ -123,15 +127,15 @@ export default function FinancialTrendChart({
             <div className="flex flex-wrap items-center justify-between gap-4">
 
                 <p className="text-sm opacity-70">
-                    {report.date_from} to {report.date_to}
+                    {t('dashboard.dateRange', { from: date(report.date_from), to: date(report.date_to) })}
                 </p>
 
                 <label className="flex items-center gap-2 text-sm">
 
-                    Currency
+                    {t('dashboard.currency')}
 
                     <select
-                        aria-label="Financial trend currency"
+                        aria-label={t('dashboard.trendCurrency')}
                         value={selected.currency}
                         onChange={event =>
                             setCurrency(event.target.value)
@@ -145,7 +149,7 @@ export default function FinancialTrendChart({
                                 key={item.currency}
                                 value={item.currency}
                             >
-                                {item.currency} - {item.currency_name}
+                                {item.currency} - {currencyName(item.currency, item.currency_name)}
                             </option>
 
                         ))}
@@ -169,7 +173,7 @@ export default function FinancialTrendChart({
                             className={`h-3 w-3 rounded-sm ${item.color}`}
                         />
 
-                        {item.label}
+                        {t(item.label)}
 
                     </span>
 
@@ -203,7 +207,7 @@ export default function FinancialTrendChart({
 
                                         <div
                                             key={item.key}
-                                            title={`${item.label}: ${formatDashboardMoney(day[item.key])} ${selected.currency}`}
+                                            title={`${t(item.label)}: ${formatDashboardMoney(day[item.key])} ${selected.currency}`}
                                             className={`w-2 rounded-t sm:w-4 ${item.color}`}
                                             style={{
                                                 height: value > BigInt(0)
@@ -231,7 +235,7 @@ export default function FinancialTrendChart({
 
                                         <div
                                             key={item.key}
-                                            title={`${item.label}: ${formatDashboardMoney(day[item.key])} ${selected.currency}`}
+                                            title={`${t(item.label)}: ${formatDashboardMoney(day[item.key])} ${selected.currency}`}
                                             className={`w-2 rounded-b sm:w-4 ${item.color}`}
                                             style={{
                                                 height: value < BigInt(0)
@@ -246,7 +250,7 @@ export default function FinancialTrendChart({
                             </div>
 
                             <div className="mt-2 text-center text-xs opacity-70">
-                                {day.date.slice(5)}
+                                {shortDate(day.date)}
                             </div>
 
                         </div>
@@ -260,23 +264,23 @@ export default function FinancialTrendChart({
             <div className="overflow-x-auto">
 
                 <table
-                    aria-label="Daily financial trend values"
-                    className="w-full text-left text-sm"
+                    aria-label={t('dashboard.trendTable')}
+                    className="w-full text-start text-sm"
                 >
 
                     <thead>
 
                         <tr className="border-b border-slate-500/20">
 
-                            <th className="p-3">Date</th>
+                            <th className="p-3">{t('dashboard.date')}</th>
 
                             {series.map(item => (
 
                                 <th
                                     key={item.key}
-                                    className="p-3 text-right"
+                                    className="p-3 text-start"
                                 >
-                                    {item.label}
+                                    {t(item.label)}
                                 </th>
 
                             ))}
@@ -295,14 +299,14 @@ export default function FinancialTrendChart({
                             >
 
                                 <td className="whitespace-nowrap p-3">
-                                    {day.date}
+                                    {date(day.date)}
                                 </td>
 
                                 {series.map(item => (
 
                                     <td
                                         key={item.key}
-                                        className="whitespace-nowrap p-3 text-right tabular-nums"
+                                        dir="ltr" className="whitespace-nowrap p-3 text-start tabular-nums"
                                     >
                                         {formatDashboardMoney(day[item.key])}
                                     </td>

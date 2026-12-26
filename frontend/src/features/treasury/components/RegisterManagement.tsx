@@ -1,4 +1,6 @@
-﻿import { useState } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { treasuryRegisterMessageKeys } from '../../../i18n/treasuryRegisterResources';
+import { useState } from 'react';
 
 import type { FormEvent } from 'react';
 
@@ -48,6 +50,36 @@ const emptyRegister = {
 export default function RegisterManagement({
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        language,
+        direction,
+        errorText,
+    } = useExchangeLocalization();
+
+    function messageText(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                treasuryRegisterMessageKeys,
+                message,
+            )
+        ) {
+            return t(treasuryRegisterMessageKeys[message]);
+        }
+
+        return errorText(message);
+    }
+
+    function localizedName(
+        item: { name_en: string; name_fa: string },
+    ): string {
+
+        return language === 'fa'
+            ? item.name_fa || item.name_en
+            : item.name_en || item.name_fa;
+    }
 
     const { canManage } = useTreasuryPermissions();
 
@@ -365,6 +397,7 @@ export default function RegisterManagement({
     return (
 
         <section
+            dir={direction}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
@@ -380,11 +413,11 @@ export default function RegisterManagement({
                     <div>
 
                         <h2 className="text-lg font-bold">
-                            Register Configuration
+                            {t('treasury.register.title')}
                         </h2>
 
                         <p className={`mt-1 text-sm ${mutedClass}`}>
-                            Manage registers and dedicated currency accounts.
+                            {t('treasury.register.description')}
                         </p>
 
                     </div>
@@ -398,7 +431,7 @@ export default function RegisterManagement({
                     className={buttonClass}
                 >
                     <Plus size={17} />
-                    New Register
+                    {t('treasury.register.newRegister')}
                 </button>
 
             </div>
@@ -410,7 +443,7 @@ export default function RegisterManagement({
                     role="alert"
                     className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500"
                 >
-                    {error}
+                    {messageText(error)}
                 </div>
 
             )}
@@ -422,7 +455,7 @@ export default function RegisterManagement({
                     role="status"
                     className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-600"
                 >
-                    {success}
+                    {messageText(success)}
                 </div>
 
             )}
@@ -439,13 +472,13 @@ export default function RegisterManagement({
 
                         <h3 className="font-semibold">
                             {editingId === null
-                                ? 'Create Cash Register'
-                                : 'Edit Cash Register'}
+                                ? t('treasury.register.createTitle')
+                                : t('treasury.register.editTitle')}
                         </h3>
 
                         <button
                             type="button"
-                            aria-label="Cancel editing"
+                            aria-label={t('treasury.register.cancelEditing')}
                             onClick={cancelEdit}
                             disabled={busy}
                         >
@@ -461,7 +494,7 @@ export default function RegisterManagement({
 
                         <label className="space-y-1 text-sm">
 
-                            <span>Register code</span>
+                            <span>{t('treasury.register.registerCode')}</span>
 
                             <input
                                 dir="ltr"
@@ -483,7 +516,7 @@ export default function RegisterManagement({
 
                         <label className="space-y-1 text-sm">
 
-                            <span>English name</span>
+                            <span>{t('treasury.register.englishName')}</span>
 
                             <input
                                 dir="ltr"
@@ -504,7 +537,7 @@ export default function RegisterManagement({
 
                         <label className="space-y-1 text-sm">
 
-                            <span>Dari name</span>
+                            <span>{t('treasury.register.dariName')}</span>
 
                             <input
                                 dir="rtl"
@@ -525,7 +558,7 @@ export default function RegisterManagement({
 
                         <label className="space-y-1 text-sm md:col-span-2">
 
-                            <span>Description</span>
+                            <span>{t('treasury.register.descriptionLabel')}</span>
 
                             <textarea
                                 rows={3}
@@ -549,10 +582,10 @@ export default function RegisterManagement({
                         className={buttonClass}
                     >
                         {busy
-                            ? 'Saving...'
+                            ? t('treasury.register.saving')
                             : editingId === null
-                                ? 'Create Register'
-                                : 'Save Changes'}
+                                ? t('treasury.register.createRegister')
+                                : t('treasury.register.saveChanges')}
                     </button>
 
                 </form>
@@ -562,14 +595,14 @@ export default function RegisterManagement({
 
             {registers.isPending && (
                 <p className={mutedClass}>
-                    Loading registers...
+                    {t('treasury.register.loadingRegisters')}
                 </p>
             )}
 
 
             {registers.isError && (
                 <p role="alert" className="text-sm text-red-500">
-                    Register information could not be loaded.
+                    {t('treasury.register.registerLoadError')}
                 </p>
             )}
 
@@ -583,11 +616,11 @@ export default function RegisterManagement({
                         <thead className={mutedClass}>
 
                             <tr>
-                                <th className="p-3 text-start">Code</th>
-                                <th className="p-3 text-start">Register</th>
-                                <th className="p-3 text-start">Status</th>
-                                <th className="p-3 text-start">Currencies</th>
-                                <th className="p-3 text-start">Actions</th>
+                                <th className="p-3 text-start">{t('treasury.register.code')}</th>
+                                <th className="p-3 text-start">{t('treasury.register.register')}</th>
+                                <th className="p-3 text-start">{t('treasury.register.status')}</th>
+                                <th className="p-3 text-start">{t('treasury.register.currencies')}</th>
+                                <th className="p-3 text-start">{t('treasury.register.actions')}</th>
                             </tr>
 
                         </thead>
@@ -610,13 +643,13 @@ export default function RegisterManagement({
                                     </td>
 
                                     <td className="p-3">
-                                        {register.name_en}
+                                        {localizedName(register)}
                                     </td>
 
                                     <td className="p-3">
                                         {register.is_active
-                                            ? 'Active'
-                                            : 'Inactive'}
+                                            ? t('treasury.register.active')
+                                            : t('treasury.register.inactive')}
                                     </td>
 
                                     <td className="p-3">
@@ -629,10 +662,12 @@ export default function RegisterManagement({
                                                 .map(item =>
                                                     item.is_active
                                                         ? item.currency
-                                                        : `${item.currency} (inactive)`
+                                                        : t('treasury.register.inactiveCurrency', {
+                                                            currency: item.currency,
+                                                        })
                                                 )
                                                 .join(', ') || '-'
-                                            : 'Unavailable'}
+                                            : t('treasury.register.unavailable')}
 
                                     </td>
 
@@ -645,7 +680,7 @@ export default function RegisterManagement({
                                             className="inline-flex items-center gap-2 text-primary"
                                         >
                                             <Pencil size={15} />
-                                            Edit
+                                            {t('treasury.register.edit')}
                                         </button>
 
                                     </td>
@@ -676,14 +711,13 @@ export default function RegisterManagement({
                     />
 
                     <h3 className="font-semibold">
-                        Configure Currency Account
+                        {t('treasury.register.configureTitle')}
                     </h3>
 
                 </div>
 
                 <p className={`text-sm ${mutedClass}`}>
-                    Each register requires a dedicated ledger account
-                    for each supported currency.
+                    {t('treasury.register.configureDescription')}
                 </p>
 
 
@@ -693,8 +727,8 @@ export default function RegisterManagement({
                         {registers.isError ||
                          mappings.isError ||
                          ledgerAccounts.isError
-                            ? 'Configuration data could not be loaded. Refresh before continuing.'
-                            : 'Loading configuration data...'}
+                            ? t('treasury.register.configurationError')
+                            : t('treasury.register.loadingConfiguration')}
                     </p>
 
                 )}
@@ -707,7 +741,7 @@ export default function RegisterManagement({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Cash register</span>
+                        <span>{t('treasury.register.cashRegister')}</span>
 
                         <select
                             required
@@ -723,7 +757,7 @@ export default function RegisterManagement({
                         >
 
                             <option value="">
-                                Select register
+                                {t('treasury.register.selectRegister')}
                             </option>
 
                             {activeRegisters.map(register => (
@@ -732,7 +766,7 @@ export default function RegisterManagement({
                                     key={register.id}
                                     value={register.id}
                                 >
-                                    {register.code} - {register.name_en}
+                                    {register.code} - {localizedName(register)}
                                 </option>
 
                             ))}
@@ -744,7 +778,7 @@ export default function RegisterManagement({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Currency</span>
+                        <span>{t('treasury.register.currency')}</span>
 
                         <select
                             required
@@ -760,7 +794,7 @@ export default function RegisterManagement({
                         >
 
                             <option value="">
-                                Select currency
+                                {t('treasury.register.selectCurrency')}
                             </option>
 
                             {availableCurrencies.map(([id, code]) => (
@@ -778,7 +812,7 @@ export default function RegisterManagement({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Ledger account</span>
+                        <span>{t('treasury.register.ledgerAccount')}</span>
 
                         <select
                             required
@@ -791,7 +825,7 @@ export default function RegisterManagement({
                         >
 
                             <option value="">
-                                Select account
+                                {t('treasury.register.selectAccount')}
                             </option>
 
                             {availableAccounts.map(account => (
@@ -800,7 +834,7 @@ export default function RegisterManagement({
                                     key={account.id}
                                     value={account.id}
                                 >
-                                    {account.code} - {account.name_en}
+                                    {account.code} - {localizedName(account)}
                                 </option>
 
                             ))}
@@ -817,8 +851,7 @@ export default function RegisterManagement({
                     availableCurrencies.length === 0 && (
 
                     <p className="text-sm text-amber-600">
-                        No unused cash ledger accounts are available
-                        for this register.
+                        {t('treasury.register.noAvailableAccounts')}
                     </p>
 
                 )}
@@ -839,8 +872,8 @@ export default function RegisterManagement({
                     <Link2 size={16} />
 
                     {createMapping.isPending
-                        ? 'Configuring...'
-                        : 'Configure Account'}
+                        ? t('treasury.register.configuring')
+                        : t('treasury.register.configureAccount')}
 
                 </button>
 

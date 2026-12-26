@@ -1,3 +1,4 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 import { useState } from 'react';
 
 import {
@@ -54,6 +55,13 @@ export default function JournalHistory({
     darkMode: boolean;
 }) {
 
+    const {
+        t,
+        language,
+        date,
+        errorText,
+    } = useExchangeLocalization();
+
     const [draft, setDraft] =
         useState<JournalFilters>({
             ...initialFilters,
@@ -103,7 +111,7 @@ export default function JournalHistory({
         ) {
 
             setError(
-                'The start date cannot be after the end date.',
+                'accounting.journal.invalidDates',
             );
 
             return;
@@ -159,7 +167,7 @@ export default function JournalHistory({
 
                 <h2 className="text-xl font-bold">
 
-                    General Journal
+                    {t('accounting.journal.title')}
 
                 </h2>
 
@@ -171,7 +179,7 @@ export default function JournalHistory({
                         void journals.refetch();
                     }}
                 >
-                    Refresh
+                    {t('accounting.journal.refresh')}
                 </button>
 
             </div>
@@ -190,7 +198,7 @@ export default function JournalHistory({
 
                     <label className="space-y-1">
 
-                        <span>Journal status</span>
+                        <span>{t('accounting.journal.journalStatus')}</span>
 
                         <select
                             className={inputClass}
@@ -207,13 +215,13 @@ export default function JournalHistory({
                             }
                         >
 
-                            <option value="">All statuses</option>
+                            <option value="">{t('accounting.journal.allStatuses')}</option>
 
-                            <option value="posted">Posted</option>
+                            <option value="posted">{t('accounting.journal.status.posted')}</option>
 
-                            <option value="draft">Draft</option>
+                            <option value="draft">{t('accounting.journal.status.draft')}</option>
 
-                            <option value="reversed">Reversed</option>
+                            <option value="reversed">{t('accounting.journal.status.reversed')}</option>
 
                         </select>
 
@@ -221,7 +229,7 @@ export default function JournalHistory({
 
                     <label className="space-y-1">
 
-                        <span>Transaction source</span>
+                        <span>{t('accounting.journal.transactionSource')}</span>
 
                         <select
                             className={inputClass}
@@ -238,7 +246,7 @@ export default function JournalHistory({
                             }
                         >
 
-                            <option value="">All sources</option>
+                            <option value="">{t('accounting.journal.allSources')}</option>
 
                             {sources.map(source => (
 
@@ -247,7 +255,7 @@ export default function JournalHistory({
                                     value={source}
                                 >
 
-                                    {source[0].toUpperCase() + source.slice(1)}
+                                    {t('accounting.journal.source.' + source, { defaultValue: source })}
 
                                 </option>
 
@@ -259,7 +267,7 @@ export default function JournalHistory({
 
                     <label className="space-y-1">
 
-                        <span>Ledger account</span>
+                        <span>{t('accounting.journal.ledgerAccount')}</span>
 
                         <select
                             className={inputClass}
@@ -277,7 +285,7 @@ export default function JournalHistory({
                             }
                         >
 
-                            <option value="">All accounts</option>
+                            <option value="">{t('accounting.journal.allAccounts')}</option>
 
                             {accounts.data?.map(account => (
 
@@ -286,9 +294,11 @@ export default function JournalHistory({
                                     value={account.id}
                                 >
 
-                                    {account.code} - {account.name_en}
+                                    {account.code} - {language === 'fa'
+                                        ? account.name_fa || account.name_en
+                                        : account.name_en}
 
-                                    {!account.is_active ? ' (Inactive)' : ''}
+                                    {!account.is_active ? ' (' + t('accounting.journal.inactive') + ')' : ''}
 
                                 </option>
 
@@ -300,10 +310,11 @@ export default function JournalHistory({
 
                     <label className="space-y-1">
 
-                        <span>From date</span>
+                        <span>{t('accounting.journal.fromDate')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             className={inputClass}
                             value={draft.date_from ?? ''}
                             onChange={event =>
@@ -320,10 +331,11 @@ export default function JournalHistory({
 
                     <label className="space-y-1">
 
-                        <span>To date</span>
+                        <span>{t('accounting.journal.toDate')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             className={inputClass}
                             value={draft.date_to ?? ''}
                             onChange={event =>
@@ -340,7 +352,7 @@ export default function JournalHistory({
 
                     <label className="space-y-1">
 
-                        <span>Ordering</span>
+                        <span>{t('accounting.journal.ordering')}</span>
 
                         <select
                             className={inputClass}
@@ -357,13 +369,13 @@ export default function JournalHistory({
 
                             <option value="-entry_date,-id">
 
-                                Newest first
+                                {t('accounting.journal.newest')}
 
                             </option>
 
                             <option value="entry_date,id">
 
-                                Oldest first
+                                {t('accounting.journal.oldest')}
 
                             </option>
 
@@ -375,12 +387,12 @@ export default function JournalHistory({
 
                 <label className="block space-y-1">
 
-                    <span>Search journals</span>
+                    <span>{t('accounting.journal.search')}</span>
 
                     <input
                         className={inputClass}
                         maxLength={150}
-                        placeholder="Journal number, description or reference"
+                        placeholder={t('accounting.journal.searchPlaceholder')}
                         value={draft.search ?? ''}
                         onChange={event =>
                             setDraft(previous => ({
@@ -400,7 +412,7 @@ export default function JournalHistory({
                         type="submit"
                         className="rounded-lg bg-blue-600 px-4 py-2 text-white"
                     >
-                        Apply Filters
+                        {t('accounting.journal.apply')}
                     </button>
 
                     <button
@@ -408,7 +420,7 @@ export default function JournalHistory({
                         className={secondaryButton}
                         onClick={resetFilters}
                     >
-                        Reset Filters
+                        {t('accounting.journal.reset')}
                     </button>
 
                 </div>
@@ -419,7 +431,7 @@ export default function JournalHistory({
 
                 <p role="alert" className="text-red-500">
 
-                    {error}
+                    {t(error)}
 
                 </p>
 
@@ -429,7 +441,7 @@ export default function JournalHistory({
 
                 <p role="alert" className="text-red-500">
 
-                    Ledger account filters could not be loaded.
+                    {t('accounting.journal.accountFilterError')}
 
                 </p>
 
@@ -437,7 +449,7 @@ export default function JournalHistory({
 
             {journals.isPending && (
 
-                <p>Loading journals...</p>
+                <p>{t('accounting.journal.loading')}</p>
 
             )}
 
@@ -445,7 +457,7 @@ export default function JournalHistory({
 
                 <p role="alert" className="text-red-500">
 
-                    {getApiErrorMessage(journals.error)}
+                    {errorText(getApiErrorMessage(journals.error))}
 
                 </p>
 
@@ -457,26 +469,28 @@ export default function JournalHistory({
 
                     <p className="text-sm opacity-70">
 
-                        Total matching journals: {journals.data.count}
+                        {t('accounting.journal.total', {
+                            count: journals.data.count,
+                        })}
 
                     </p>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
 
                                 <tr className="border-b border-slate-500/30">
 
                                     {[
-                                        'Journal',
-                                        'Date',
-                                        'Description',
-                                        'Source',
-                                        'Status',
-                                        'Operator',
-                                        'Details',
+                                        'accounting.journal.journal',
+                                        'accounting.journal.date',
+                                        'accounting.journal.description',
+                                        'accounting.journal.source',
+                                        'accounting.journal.status',
+                                        'accounting.journal.operator',
+                                        'accounting.journal.details',
                                     ].map(label => (
 
                                         <th
@@ -484,7 +498,7 @@ export default function JournalHistory({
                                             className="whitespace-nowrap p-3"
                                         >
 
-                                            {label}
+                                            {t(label)}
 
                                         </th>
 
@@ -515,7 +529,7 @@ export default function JournalHistory({
 
                                         <td className="whitespace-nowrap p-3">
 
-                                            {journal.entry_date}
+                                            {date(journal.entry_date)}
 
                                         </td>
 
@@ -527,7 +541,9 @@ export default function JournalHistory({
 
                                         <td className="p-3 capitalize">
 
-                                            {journal.source_type}
+                                            {t('accounting.journal.source.' + journal.source_type, {
+                                                defaultValue: journal.source_type,
+                                            })}
 
                                         </td>
 
@@ -541,7 +557,9 @@ export default function JournalHistory({
                                                         : 'text-slate-500'
                                             }`}>
 
-                                                {journal.status}
+                                                {t('accounting.journal.status.' + journal.status, {
+                                                    defaultValue: journal.status,
+                                                })}
 
                                             </span>
 
@@ -563,7 +581,7 @@ export default function JournalHistory({
                                                 }
                                             >
 
-                                                View
+                                                {t('accounting.journal.view')}
 
                                             </button>
 
@@ -583,7 +601,7 @@ export default function JournalHistory({
 
                         <p className="py-4 opacity-70">
 
-                            No journals found.
+                            {t('accounting.journal.empty')}
 
                         </p>
 
@@ -602,11 +620,11 @@ export default function JournalHistory({
                             }
                         >
 
-                            Previous
+                            {t('accounting.journal.previous')}
 
                         </button>
 
-                        <span>Page {filters.page ?? 1}</span>
+                        <span>{t('accounting.journal.page', { page: filters.page ?? 1 })}</span>
 
                         <button
                             type="button"
@@ -619,7 +637,7 @@ export default function JournalHistory({
                             }
                         >
 
-                            Next
+                            {t('accounting.journal.next')}
 
                         </button>
 

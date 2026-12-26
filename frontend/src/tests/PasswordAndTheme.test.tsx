@@ -1,4 +1,4 @@
-﻿import {
+import {
     afterAll,
     afterEach,
     beforeAll,
@@ -252,11 +252,11 @@ function fillPasswords(
     confirmation = next,
 ) {
 
-    fill('Current password', current);
+    fill("رمز عبور فعلی", current);
 
-    fill('New password', next);
+    fill("رمز عبور جدید", next);
 
-    fill('Confirm new password', confirmation);
+    fill("تکرار رمز عبور جدید", confirmation);
 }
 
 
@@ -297,7 +297,7 @@ describe('Personal password management', () => {
 
         expect(
             screen.getByRole('dialog', {
-                name: 'Change Password',
+                name: "تغییر رمز عبور",
             }),
         ).toBeInTheDocument();
     });
@@ -310,13 +310,13 @@ describe('Personal password management', () => {
         fillPasswords('');
 
         fireEvent.submit(
-            button('Change Password').closest('form')!,
+            button("تغییر رمز عبور").closest('form')!,
         );
 
         expect(
             screen.getByRole('alert'),
         ).toHaveTextContent(
-            'Enter a valid current password.',
+            "رمز عبور فعلی معتبر را وارد کنید.",
         );
 
         expect(
@@ -335,13 +335,13 @@ describe('Personal password management', () => {
         );
 
         fireEvent.submit(
-            button('Change Password').closest('form')!,
+            button("تغییر رمز عبور").closest('form')!,
         );
 
         expect(
             screen.getByRole('alert'),
         ).toHaveTextContent(
-            'The new password must contain between 8 and 256 characters.',
+            "رمز عبور جدید باید بین ۸ تا ۲۵۶ نویسه داشته باشد.",
         );
 
         expect(
@@ -361,13 +361,13 @@ describe('Personal password management', () => {
         );
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         expect(
             screen.getByRole('alert'),
         ).toHaveTextContent(
-            'The new passwords do not match.',
+            "رمزهای عبور جدید یکسان نیستند.",
         );
 
         expect(
@@ -386,13 +386,13 @@ describe('Personal password management', () => {
         );
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         expect(
             screen.getByRole('alert'),
         ).toHaveTextContent(
-            'The new password must differ from the current password.',
+            "رمز عبور جدید باید با رمز عبور فعلی متفاوت باشد.",
         );
 
         expect(
@@ -408,7 +408,7 @@ describe('Personal password management', () => {
         fillPasswords();
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         await waitFor(() => {
@@ -432,15 +432,15 @@ describe('Personal password management', () => {
         ).not.toHaveBeenCalled();
 
         expect(
-            screen.getByLabelText('Current password'),
+            screen.getByLabelText("رمز عبور فعلی"),
         ).toHaveValue('');
 
         expect(
-            screen.getByLabelText('New password'),
+            screen.getByLabelText("رمز عبور جدید"),
         ).toHaveValue('');
 
         expect(
-            screen.getByLabelText('Confirm new password'),
+            screen.getByLabelText("تکرار رمز عبور جدید"),
         ).toHaveValue('');
     });
 
@@ -455,7 +455,7 @@ describe('Personal password management', () => {
         );
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         await waitFor(() => {
@@ -495,21 +495,21 @@ describe('Personal password management', () => {
         fillPasswords();
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         expect(
             await screen.findByRole('alert'),
         ).toHaveTextContent(
-            'Incorrect current password.',
+            "رمز عبور فعلی اشتباه است.",
         );
 
         expect(
-            screen.getByLabelText('Current password'),
+            screen.getByLabelText("رمز عبور فعلی"),
         ).toHaveValue('');
 
         expect(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         ).toBeEnabled();
 
         expect(
@@ -538,21 +538,21 @@ describe('Personal password management', () => {
         fillPasswords();
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         await screen.findByRole('alert');
 
         expect(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         ).toBeDisabled();
 
         expect(
-            screen.getByLabelText('New password'),
+            screen.getByLabelText("رمز عبور جدید"),
         ).toBeDisabled();
 
         fireEvent.click(
-            button('Verify Session'),
+            button("بررسی نشست کاربری"),
         );
 
         await waitFor(() => {
@@ -590,17 +590,17 @@ describe('Personal password management', () => {
         fillPasswords();
 
         fireEvent.click(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         );
 
         expect(
             await screen.findByRole('button', {
-                name: 'Verify Session',
+                name: "بررسی نشست کاربری",
             }),
         ).toBeInTheDocument();
 
         expect(
-            button('Change Password'),
+            button("تغییر رمز عبور"),
         ).toBeDisabled();
     });
 
@@ -624,7 +624,7 @@ describe('Personal password management', () => {
         fillPasswords();
 
         const form =
-            button('Change Password').closest('form')!;
+            button("تغییر رمز عبور").closest('form')!;
 
         fireEvent.submit(form);
 
@@ -635,11 +635,11 @@ describe('Personal password management', () => {
         ).toHaveBeenCalledTimes(1);
 
         expect(
-            button('Cancel'),
+            button("انصراف"),
         ).toBeDisabled();
 
         expect(
-            button('Close password dialog'),
+            button("بستن پنجره تغییر رمز عبور"),
         ).toBeDisabled();
 
         await act(async () => {
@@ -661,7 +661,7 @@ describe('Personal password management', () => {
 
         fillPasswords();
 
-        fireEvent.click(button('Cancel'));
+        fireEvent.click(button("انصراف"));
 
         expect(onClose).toHaveBeenCalledTimes(1);
 
@@ -713,7 +713,7 @@ describe('Password change account menu', () => {
 
         expect(
             screen.getByRole('dialog', {
-                name: 'Change Password',
+                name: "تغییر رمز عبور",
             }),
         ).toBeInTheDocument();
     });
@@ -754,7 +754,7 @@ describe('Password change account menu', () => {
 
         fillPasswords();
 
-        fireEvent.click(button('Cancel'));
+        fireEvent.click(button("انصراف"));
 
         expect(
             screen.queryByRole('dialog'),
@@ -765,15 +765,15 @@ describe('Password change account menu', () => {
         fireEvent.click(button(passwordLabel));
 
         expect(
-            screen.getByLabelText('Current password'),
+            screen.getByLabelText("رمز عبور فعلی"),
         ).toHaveValue('');
 
         expect(
-            screen.getByLabelText('New password'),
+            screen.getByLabelText("رمز عبور جدید"),
         ).toHaveValue('');
 
         expect(
-            screen.getByLabelText('Confirm new password'),
+            screen.getByLabelText("تکرار رمز عبور جدید"),
         ).toHaveValue('');
     });
 });

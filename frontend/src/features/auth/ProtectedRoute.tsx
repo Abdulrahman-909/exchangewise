@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../../i18n'
+import LanguageSwitch from '../../components/layout/LanguageSwitch'
 
 import {
   Navigate,
@@ -34,6 +36,7 @@ export default function ProtectedRoute() {
   } = useAuth()
 
   const location = useLocation()
+  const { t, direction } = useAppLanguage()
 
 
   if (isLoading) {
@@ -47,7 +50,7 @@ export default function ProtectedRoute() {
         />
 
         <p className="text-slate-500">
-          در حال بررسی حساب کاربری...
+          {t('auth.verifyingProgress')}
         </p>
 
       </div>
@@ -60,11 +63,15 @@ export default function ProtectedRoute() {
 
     return (
       <div
-        dir="rtl"
+        dir={direction}
         className="min-h-screen flex items-center justify-center bg-slate-50 p-6"
       >
 
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
+
+          <div className="mb-5 flex justify-end">
+            <LanguageSwitch />
+          </div>
 
           <AlertCircle
             size={48}
@@ -72,11 +79,11 @@ export default function ProtectedRoute() {
           />
 
           <h2 className="text-xl font-bold text-slate-900 mb-3">
-            خطا در اتصال به سرور
+            {t('auth.connectionTitle')}
           </h2>
 
           <p className="text-slate-500 mb-6">
-            {sessionError}
+            {t(sessionError, { defaultValue: sessionError })}
           </p>
 
           <button
@@ -87,7 +94,7 @@ export default function ProtectedRoute() {
 
             <RefreshCw size={18} />
 
-            تلاش مجدد
+            {t('auth.retry')}
 
           </button>
 

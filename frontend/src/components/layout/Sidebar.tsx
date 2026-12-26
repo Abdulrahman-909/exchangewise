@@ -1,4 +1,4 @@
-
+import { useAppLanguage } from '../../i18n'
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -24,23 +24,22 @@ import type { UserRole } from '../../types/auth'
 
 interface MenuItem {
   id: ModuleId
-  label: string
   icon: LucideIcon
 }
 
 
 const menuItems: MenuItem[] = [
-  { id: 'dashboard', label: 'داشبورد', icon: LayoutDashboard },
-  { id: 'exchange', label: 'تبادله اسعار', icon: ArrowLeftRight },
-  { id: 'remittances', label: 'حواله‌ها', icon: Send },
-  { id: 'treasury', label: 'خزانه', icon: Wallet },
-  { id: 'partners', label: 'صرافان همکار', icon: Handshake },
-  { id: 'customers', label: 'مشتریان', icon: Users },
-  { id: 'expenses', label: 'مصارف', icon: Receipt },
-  { id: 'journal', label: 'دفتر روزنامه', icon: BookOpen },
-  { id: 'reports', label: 'گزارشات', icon: ChartColumn },
-  { id: 'users', label: 'کاربران', icon: UserRoundCog },
-  { id: 'settings', label: 'تنظیمات', icon: Settings },
+  { id: 'dashboard', icon: LayoutDashboard },
+  { id: 'exchange', icon: ArrowLeftRight },
+  { id: 'remittances', icon: Send },
+  { id: 'treasury', icon: Wallet },
+  { id: 'partners', icon: Handshake },
+  { id: 'customers', icon: Users },
+  { id: 'expenses', icon: Receipt },
+  { id: 'journal', icon: BookOpen },
+  { id: 'reports', icon: ChartColumn },
+  { id: 'users', icon: UserRoundCog },
+  { id: 'settings', icon: Settings },
 ]
 
 
@@ -60,6 +59,8 @@ export default function Sidebar({
   onNavigate,
   role,
 }: SidebarProps) {
+
+  const { t, language } = useAppLanguage()
 
   const visibleMenuItems = menuItems.filter((item) =>
     canAccessModule(role, item.id)
@@ -91,7 +92,7 @@ export default function Sidebar({
             </h1>
 
             <p className="mt-1 text-xs text-slate-400">
-              سیستم مدیریت صرافی
+              {t('sidebar.brand')}
             </p>
           </div>
         )}
@@ -108,21 +109,21 @@ export default function Sidebar({
           onClick={onToggle}
           aria-label={
             collapsed
-              ? 'باز کردن منو'
-              : 'جمع کردن منو'
+              ? t('sidebar.expand')
+              : t('sidebar.collapse')
           }
           aria-expanded={!collapsed}
           className="flex w-full items-center justify-center gap-2 rounded-lg p-3 text-slate-400 hover:bg-slate-800 hover:text-white"
         >
 
           {collapsed ? (
-            <PanelRightOpen size={20} />
+            <PanelRightOpen size={20} className={language === 'en' ? 'rotate-180' : undefined} />
           ) : (
             <>
-              <PanelRightClose size={20} />
+              <PanelRightClose size={20} className={language === 'en' ? 'rotate-180' : undefined} />
 
               <span className="text-sm">
-                جمع کردن منو
+                {t('sidebar.collapse')}
               </span>
             </>
           )}
@@ -135,13 +136,14 @@ export default function Sidebar({
       {/* Role-based navigation */}
 
       <nav
-        aria-label="منوی اصلی"
+        aria-label={t('sidebar.navigation')}
         className="flex-1 space-y-1 overflow-y-auto px-3"
       >
 
         {visibleMenuItems.map((item) => {
 
           const Icon = item.icon
+          const label = t(`modules.${item.id}`)
           const isActive = activePage === item.id
 
           return (
@@ -150,8 +152,8 @@ export default function Sidebar({
               type="button"
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              title={collapsed ? item.label : undefined}
-              aria-label={item.label}
+              title={collapsed ? label : undefined}
+              aria-label={label}
               aria-current={isActive ? 'page' : undefined}
               className={`
                 flex w-full items-center gap-3
@@ -169,7 +171,7 @@ export default function Sidebar({
               <Icon size={20} className="shrink-0" />
 
               {!collapsed && (
-                <span>{item.label}</span>
+                <span>{label}</span>
               )}
 
             </button>

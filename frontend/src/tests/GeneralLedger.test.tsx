@@ -1,4 +1,8 @@
-﻿import {
+import { formatBusinessDate } from '../lib/localization';
+
+import { changeAppLanguage } from '../i18n';
+
+import {
     beforeEach,
     describe,
     expect,
@@ -7,6 +11,7 @@
 } from 'vitest';
 
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -269,7 +274,691 @@ function renderLedger() {
 
 describe('General Ledger', () => {
 
-    beforeEach(() => {
+
+    it('preserves ledger filters and account eligibility during language switching', async () => {
+
+        renderLedger();
+
+        selectAccount();
+
+
+        fireEvent.change(
+            screen.getByLabelText('From date'),
+            {
+                target: { value: '2026-12-01' },
+            },
+        );
+
+        fireEvent.change(
+            screen.getByLabelText('To date'),
+            {
+                target: { value: '2026-12-25' },
+            },
+        );
+
+        fireEvent.change(
+            screen.getByLabelText('Rows per page'),
+            {
+                target: { value: '10' },
+            },
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'دفتر کل',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('حساب دفتر کل'),
+        ).toHaveValue('9');
+
+        expect(
+            screen.getByLabelText('از تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-01');
+
+        expect(
+            screen.getByLabelText('تا تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-25');
+
+        expect(
+            screen.getByLabelText('تعداد ردیف در هر صفحه'),
+        ).toHaveValue('10');
+
+
+        const options = within(
+            screen.getByLabelText('حساب دفتر کل'),
+        );
+
+
+        expect(
+            options.queryByRole('option', {
+                name: '1100 - Cash',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            options.getByRole('option', {
+                name: '1100-PKR - Cash - PKR',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            options.getByRole('option', {
+                name: /TEST-OLD.*غیرفعال/,
+            }),
+        ).toBeInTheDocument();
+
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            0,
+            expect.any(Object),
+            false,
+        );
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'تطبیق فیلترها',
+            }),
+        );
+
+
+        const expected: Filters = {
+
+            date_from: '2026-12-01',
+
+            date_to: '2026-12-25',
+
+            page: 1,
+
+            page_size: 10,
+        };
+
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            9,
+            expected,
+            true,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            9,
+            expected,
+            true,
+        );
+
+        expect(
+            screen.getByLabelText('Ledger account'),
+        ).toHaveValue('9');
+    });
+
+
+
+    it('preserves full-period totals and running balances during bilingual pagination', async () => {
+
+        renderLedger();
+
+        selectAccount();
+
+
+        fireEvent.change(
+            screen.getByLabelText('Rows per page'),
+            {
+                target: { value: '2' },
+            },
+        );
+
+
+        applyFilters();
+
+
+        expect(
+            screen.getByText('Page 1 of 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getAllByText('1,300.000000'),
+        ).toHaveLength(2);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText('بیلانس افتتاحیه'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مجموع بدهکار دوره'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مجموع بستانکار دوره'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('بیلانس اختتامیه'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getAllByText('1,300.000000'),
+        ).toHaveLength(2);
+
+
+        const firstRow = screen.getByRole('row', {
+            name: /JE-2026-000018/,
+        });
+
+
+        expect(
+            within(firstRow).getByText('700.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(firstRow).getByText('300.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(firstRow).getByText('خزانه'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(firstRow).getByText('ثبت نهایی‌شده'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(firstRow).getByText(
+                formatBusinessDate('2026-12-23'),
+            ),
+        ).toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'بعدی',
+            }),
+        );
+
+
+        expect(
+            screen.getByText('صفحه 2 از 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getAllByText('1,300.000000'),
+        ).toHaveLength(2);
+
+        expect(
+            within(
+                screen.getByRole('row', {
+                    name: /JE-2026-000019/,
+                }),
+            ).getByText('1,000.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            9,
+            {
+                date_from: undefined,
+                date_to: undefined,
+                page: 2,
+                page_size: 2,
+            },
+            true,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText('Page 2 of 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getAllByText('1,300.000000'),
+        ).toHaveLength(2);
+    });
+
+
+
+    it('translates ledger validation errors without requesting invalid statements', async () => {
+
+        renderLedger();
+
+        applyFilters();
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Select a ledger account.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'یک حساب دفتر کل را انتخاب کنید.',
+        );
+
+
+        fireEvent.change(
+            screen.getByLabelText('حساب دفتر کل'),
+            {
+                target: { value: '9' },
+            },
+        );
+
+        fireEvent.change(
+            screen.getByLabelText('از تاریخ (میلادی)'),
+            {
+                target: { value: '2026-12-25' },
+            },
+        );
+
+        fireEvent.change(
+            screen.getByLabelText('تا تاریخ (میلادی)'),
+            {
+                target: { value: '2026-12-23' },
+            },
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'تطبیق فیلترها',
+            }),
+        );
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'تاریخ آغاز نمی‌تواند بعد از تاریخ پایان باشد.',
+        );
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            0,
+            expect.any(Object),
+            false,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'From date cannot be after To date.',
+        );
+
+        expect(
+            screen.getByLabelText('From date'),
+        ).toHaveValue('2026-12-25');
+    });
+
+
+
+    it('preserves historical opening and closing balances in empty periods', async () => {
+
+        renderLedger();
+
+        selectAccount(8);
+
+
+        fireEvent.change(
+            screen.getByLabelText('From date'),
+            {
+                target: { value: '2026-12-24' },
+            },
+        );
+
+
+        applyFilters();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getAllByText('200.000000'),
+        ).toHaveLength(2);
+
+        expect(
+            screen.getByText(
+                'هیچ گردش حسابی در این دوره یافت نشد.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'از '
+                    + formatBusinessDate('2026-12-24')
+                    + ' تا آخرین ثبت',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            8,
+            expect.objectContaining({
+                date_from: '2026-12-24',
+                page: 1,
+            }),
+            true,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getAllByText('200.000000'),
+        ).toHaveLength(2);
+
+        expect(
+            screen.getByText(
+                'No ledger movements found for this period.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+
+
+    it('preserves selected journal identity and statement refresh during language switching', async () => {
+
+        renderLedger();
+
+        selectAccount();
+
+        applyFilters();
+
+
+        const row = screen.getByRole('row', {
+            name: /JE-2026-000018/,
+        });
+
+
+        fireEvent.click(
+            within(row).getByRole('button', {
+                name: 'View Journal',
+            }),
+        );
+
+
+        expect(
+            screen.getByText('Journal details 18'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText('Journal details 18'),
+        ).toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'تازه‌سازی',
+            }),
+        );
+
+
+        expect(
+            mocks.refreshStatement,
+        ).toHaveBeenCalledTimes(1);
+
+        expect(
+            screen.getByText('Journal details 18'),
+        ).toBeInTheDocument();
+
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            9,
+            {
+                date_from: undefined,
+                date_to: undefined,
+                page: 1,
+                page_size: 25,
+            },
+            true,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText('Journal details 18'),
+        ).toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Close Journal',
+            }),
+        );
+
+
+        expect(
+            screen.queryByText('Journal details 18'),
+        ).not.toBeInTheDocument();
+    });
+
+
+
+    it('translates account-loading failures while preserving retry and eligibility safeguards', async () => {
+
+        mocks.accounts.mockReturnValue({
+
+            data: undefined,
+
+            isPending: false,
+
+            isFetching: false,
+
+            isError: true,
+
+            refetch: mocks.refreshAccounts,
+        });
+
+
+        renderLedger();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText(
+                'بارگذاری حسابات دفتر کل امکان‌پذیر نبود.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('حساب دفتر کل'),
+        ).toBeDisabled();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'تطبیق فیلترها',
+            }),
+        ).toBeDisabled();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'تلاش دوباره',
+            }),
+        );
+
+
+        expect(
+            mocks.refreshAccounts,
+        ).toHaveBeenCalledTimes(1);
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            0,
+            expect.any(Object),
+            false,
+        );
+    });
+
+
+
+    it('preserves the selected statement when translated retrieval errors are retried', async () => {
+
+        mocks.statement.mockReturnValue({
+
+            data: undefined,
+
+            isPending: false,
+
+            isFetching: false,
+
+            isError: true,
+
+            refetch: mocks.refreshStatement,
+        });
+
+
+        renderLedger();
+
+        selectAccount();
+
+        applyFilters();
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Unable to load the account statement.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'بارگذاری صورت‌حساب امکان‌پذیر نبود.',
+        );
+
+        expect(
+            screen.queryByRole('table'),
+        ).not.toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'تلاش دوباره',
+            }),
+        );
+
+
+        expect(
+            mocks.refreshStatement,
+        ).toHaveBeenCalledTimes(1);
+
+        expect(
+            mocks.statement,
+        ).toHaveBeenLastCalledWith(
+            9,
+            {
+                date_from: undefined,
+                date_to: undefined,
+                page: 1,
+                page_size: 25,
+            },
+            true,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Unable to load the account statement.',
+        );
+    });
+
+
+
+    beforeEach(async () => {
+
+        await changeAppLanguage('en');
 
         vi.clearAllMocks();
 

@@ -1,7 +1,12 @@
-﻿import type { ReactNode } from 'react';
+import { changeAppLanguage } from '../i18n';
+
+import { formatBusinessDate } from '../lib/localization';
+
+import type { ReactNode } from 'react';
 
 import {
     beforeEach,
+    afterEach,
     describe,
     expect,
     it,
@@ -9,6 +14,8 @@ import {
 } from 'vitest';
 
 import {
+    act,
+    cleanup,
     fireEvent,
     render,
     screen,
@@ -417,9 +424,23 @@ function renderPage() {
 async function waitForDashboard() {
 
     await screen.findByText(
-        'Business date: 2026-12-25',
+        `تاریخ کاری: ${formatBusinessDate('2026-12-25')}`,
     );
 }
+
+
+beforeEach(async () => {
+
+    await changeAppLanguage('fa');
+});
+
+
+afterEach(async () => {
+
+    cleanup();
+
+    await changeAppLanguage('fa');
+});
 
 
 describe('Dashboard permissions and API integration', () => {
@@ -453,7 +474,7 @@ describe('Dashboard permissions and API integration', () => {
         expect(
             screen.getByRole('alert'),
         ).toHaveTextContent(
-            'Dashboard access is unavailable.',
+            'دسترسی به داشبورد امکان‌پذیر نیست.',
         );
 
         expect(
@@ -485,7 +506,7 @@ describe('Dashboard permissions and API integration', () => {
         renderPage();
 
         expect(
-            screen.getByText('Loading dashboard...'),
+            screen.getByText('در حال بارگیری داشبورد...'),
         ).toBeInTheDocument();
     });
 
@@ -518,13 +539,13 @@ describe('Dashboard permissions and API integration', () => {
             await waitForDashboard();
 
             for (const name of [
-                'Treasury',
-                'Currency Exchange',
-                'Remittances',
-                'Customers',
-                'Partners',
-                'Daily Financial Performance',
-                'Seven-Day Financial Trend',
+                'خزانه',
+                'تبادله اسعار',
+                'حواله‌ها',
+                'مشتریان',
+                'صرافان همکار',
+                'عملکرد مالی روزانه',
+                'روند مالی هفت روز اخیر',
             ]) {
 
                 expect(
@@ -543,9 +564,9 @@ describe('Dashboard permissions and API integration', () => {
         await waitForDashboard();
 
         for (const name of [
-            'Treasury',
-            'Currency Exchange',
-            'Remittances',
+            'خزانه',
+            'تبادله اسعار',
+            'حواله‌ها',
         ]) {
 
             expect(
@@ -554,10 +575,10 @@ describe('Dashboard permissions and API integration', () => {
         }
 
         for (const name of [
-            'Customers',
-            'Partners',
-            'Daily Financial Performance',
-            'Seven-Day Financial Trend',
+            'مشتریان',
+            'صرافان همکار',
+            'عملکرد مالی روزانه',
+            'روند مالی هفت روز اخیر',
         ]) {
 
             expect(
@@ -576,13 +597,13 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.getByText(
-                'Your account does not have access to financial dashboard information.',
+                'حساب کاربری شما اجازه مشاهده معلومات مالی داشبورد را ندارد.',
             ),
         ).toBeInTheDocument();
 
         expect(
             screen.queryByRole('heading', {
-                name: 'Treasury',
+                name: 'خزانه',
             }),
         ).not.toBeInTheDocument();
     });
@@ -604,13 +625,13 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.queryByRole('heading', {
-                name: 'Customers',
+                name: 'مشتریان',
             }),
         ).not.toBeInTheDocument();
 
         expect(
             screen.queryByRole('heading', {
-                name: 'Daily Financial Performance',
+                name: 'عملکرد مالی روزانه',
             }),
         ).not.toBeInTheDocument();
     });
@@ -638,7 +659,7 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.getByText(
-                '1 cash session(s) from earlier business dates remain open.',
+                '1 جلسه نقدی از تاریخ‌های کاری قبلی هنوز باز است.',
             ),
         ).toBeInTheDocument();
     });
@@ -659,7 +680,7 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.queryByText(
-                /from earlier business dates remain open/,
+                /از تاریخ‌های کاری قبلی هنوز باز است/,
             ),
         ).not.toBeInTheDocument();
     });
@@ -671,7 +692,7 @@ describe('Dashboard permissions and API integration', () => {
         await waitForDashboard();
 
         const table = screen.getByRole('table', {
-            name: "Today's currency pairs",
+            name: "جفت اسعار معامله‌شده امروز",
         });
 
         expect(
@@ -690,11 +711,11 @@ describe('Dashboard permissions and API integration', () => {
         await waitForDashboard();
 
         const table = screen.getByRole('table', {
-            name: 'Outstanding remittances',
+            name: 'حواله‌های در انتظار پرداخت',
         });
 
         expect(
-            within(table).getByText('Outgoing'),
+            within(table).getByText('صادره'),
         ).toBeInTheDocument();
 
         expect(
@@ -724,7 +745,7 @@ describe('Dashboard permissions and API integration', () => {
         await waitForDashboard();
 
         const select = screen.getByRole('combobox', {
-            name: 'Financial trend currency',
+            name: 'واحد پولی روند مالی',
         });
 
         expect(select).toHaveValue('AFN');
@@ -738,7 +759,7 @@ describe('Dashboard permissions and API integration', () => {
         expect(select).toHaveValue('USD');
 
         const table = screen.getByRole('table', {
-            name: 'Daily financial trend values',
+            name: 'ارقام روزانه روند مالی',
         });
 
         expect(
@@ -758,7 +779,7 @@ describe('Dashboard permissions and API integration', () => {
 
         fireEvent.change(
             screen.getByRole('combobox', {
-                name: 'Financial trend currency',
+                name: 'واحد پولی روند مالی',
             }),
             {
                 target: {
@@ -768,7 +789,7 @@ describe('Dashboard permissions and API integration', () => {
         );
 
         const table = screen.getByRole('table', {
-            name: 'Daily financial trend values',
+            name: 'ارقام روزانه روند مالی',
         });
 
         expect(
@@ -792,7 +813,7 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.getByText(
-                'No financial trend data available.',
+                'معلومات روند مالی موجود نیست.',
             ),
         ).toBeInTheDocument();
     });
@@ -817,19 +838,19 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.getByText(
-                'No exchange transactions today.',
+                'امروز هیچ معامله اسعار ثبت نشده است.',
             ),
         ).toBeInTheDocument();
 
         expect(
             screen.getByText(
-                'No remittances registered today.',
+                'امروز هیچ حواله‌ای ثبت نشده است.',
             ),
         ).toBeInTheDocument();
 
         expect(
             screen.getByText(
-                'No outstanding remittances.',
+                'هیچ حواله‌ای در انتظار پرداخت نیست.',
             ),
         ).toBeInTheDocument();
     });
@@ -851,7 +872,7 @@ describe('Dashboard permissions and API integration', () => {
 
         fireEvent.click(
             screen.getByRole('button', {
-                name: 'Refresh dashboard',
+                name: 'تازه‌سازی داشبورد',
             }),
         );
 
@@ -874,12 +895,12 @@ describe('Dashboard permissions and API integration', () => {
 
         fireEvent.click(
             screen.getByRole('button', {
-                name: 'Refresh dashboard',
+                name: 'تازه‌سازی داشبورد',
             }),
         );
 
         const button = await screen.findByRole('button', {
-            name: 'Refreshing...',
+            name: 'در حال تازه‌سازی...',
         });
 
         expect(button).toBeDisabled();
@@ -900,12 +921,12 @@ describe('Dashboard permissions and API integration', () => {
         expect(
             await screen.findByRole('alert'),
         ).toHaveTextContent(
-            'Dashboard connection failed.',
+            'بارگیری داشبورد انجام نشد. دوباره تلاش کنید.',
         );
 
         fireEvent.click(
             screen.getByRole('button', {
-                name: 'Refresh dashboard',
+                name: 'تازه‌سازی داشبورد',
             }),
         );
 
@@ -928,19 +949,19 @@ describe('Dashboard permissions and API integration', () => {
 
         fireEvent.click(
             screen.getByRole('button', {
-                name: 'Refresh dashboard',
+                name: 'تازه‌سازی داشبورد',
             }),
         );
 
         expect(
             await screen.findByRole('alert'),
         ).toHaveTextContent(
-            'Unable to refresh dashboard.',
+            'بارگیری داشبورد انجام نشد. دوباره تلاش کنید.',
         );
 
         expect(
             screen.queryByRole('heading', {
-                name: 'Treasury',
+                name: 'خزانه',
             }),
         ).not.toBeInTheDocument();
     });
@@ -967,13 +988,13 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.queryByRole('heading', {
-                name: 'Treasury',
+                name: 'خزانه',
             }),
         ).not.toBeInTheDocument();
 
         expect(
             await screen.findByText(
-                'Your account does not have access to financial dashboard information.',
+                'حساب کاربری شما اجازه مشاهده معلومات مالی داشبورد را ندارد.',
             ),
         ).toBeInTheDocument();
     });
@@ -994,12 +1015,12 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.queryByRole('heading', {
-                name: 'Treasury',
+                name: 'خزانه',
             }),
         ).not.toBeInTheDocument();
 
         expect(
-            screen.getByText('Loading dashboard...'),
+            screen.getByText('در حال بارگیری داشبورد...'),
         ).toBeInTheDocument();
 
         await waitFor(() => {
@@ -1009,6 +1030,159 @@ describe('Dashboard permissions and API integration', () => {
             ).toHaveBeenCalledTimes(2);
         });
     });
+
+
+    it('switches dashboard content between languages', async () => {
+
+        renderPage();
+
+        await waitForDashboard();
+
+        const requestCount = mocks.get.mock.calls.length;
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Business Dashboard',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Business date: 2026-12-25'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Treasury',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('link', {
+                name: 'Open Treasury',
+            }),
+        ).toHaveAttribute('href', '/treasury');
+
+        expect(
+            mocks.get,
+        ).toHaveBeenCalledTimes(requestCount);
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+        await waitForDashboard();
+
+        expect(
+            mocks.get,
+        ).toHaveBeenCalledTimes(requestCount);
+    });
+
+
+    it('preserves selected chart currency and monetary values during translation', async () => {
+
+        renderPage();
+
+        await waitForDashboard();
+
+        fireEvent.change(
+            screen.getByRole('combobox'),
+            {
+                target: {
+                    value: 'USD',
+                },
+            },
+        );
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('combobox', {
+                name: 'Financial trend currency',
+            }),
+        ).toHaveValue('USD');
+
+        const table = screen.getByRole('table', {
+            name: 'Daily financial trend data',
+        });
+
+        expect(
+            within(table).getByText('-3.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            within(table).getAllByRole('row'),
+        ).toHaveLength(8);
+
+        expect(
+            screen.getAllByText('1,004.000000').length,
+        ).toBeGreaterThan(0);
+    });
+
+
+    it('preserves viewer restrictions in English', async () => {
+
+        setUser('viewer');
+
+        renderPage();
+
+        await waitForDashboard();
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText(
+                'Your account does not have access to financial dashboard information.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Treasury',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Daily Financial Performance',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+
+    it('translates dashboard loading errors', async () => {
+
+        mocks.get.mockRejectedValueOnce(
+            new Error('Connection failed.'),
+        );
+
+        renderPage();
+
+        await screen.findByRole('alert');
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Unable to load dashboard. Please try again.',
+        );
+    });
+
 
     it('supports dark mode', async () => {
 
@@ -1025,7 +1199,7 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.getByRole('heading', {
-                name: 'Treasury',
+                name: 'خزانه',
             }).closest('section'),
         ).toHaveClass('bg-slate-900');
     });
@@ -1038,19 +1212,19 @@ describe('Dashboard permissions and API integration', () => {
 
         expect(
             screen.getByRole('link', {
-                name: 'Open Treasury',
+                name: 'باز کردن خزانه',
             }),
         ).toHaveAttribute('href', '/treasury');
 
         expect(
             screen.getByRole('link', {
-                name: 'Open Customers',
+                name: 'باز کردن مشتریان',
             }),
         ).toHaveAttribute('href', '/customers');
 
         expect(
             screen.getByRole('link', {
-                name: 'Open Daily Financial Performance',
+                name: 'باز کردن عملکرد مالی روزانه',
             }),
         ).toHaveAttribute('href', '/reports');
     });

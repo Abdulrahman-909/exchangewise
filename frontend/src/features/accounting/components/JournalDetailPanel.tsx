@@ -1,3 +1,4 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 import { useJournalEntry } from '../../../hooks/useAccounting';
 
 import { getApiErrorMessage } from '../../../lib/apiErrors';
@@ -46,6 +47,8 @@ function CurrencyTotals({
     lines: JournalEntryLine[];
 }) {
 
+    const { t } = useExchangeLocalization();
+
     const totals = new Map<string, {
 
         debit: bigint;
@@ -87,7 +90,7 @@ function CurrencyTotals({
 
             <p role="alert" className="text-red-500">
 
-                Journal totals could not be calculated.
+                {t('accounting.journal.totalsError')}
 
             </p>
 
@@ -105,7 +108,7 @@ function CurrencyTotals({
 
             <h4 className="font-bold">
 
-                Totals by currency
+                {t('accounting.journal.totals')}
 
             </h4>
 
@@ -126,7 +129,7 @@ function CurrencyTotals({
 
                         <div className="flex justify-between gap-3">
 
-                            <span>Debit</span>
+                            <span>{t('accounting.journal.debit')}</span>
 
                             <strong>{displayUnits(total.debit)}</strong>
 
@@ -134,7 +137,7 @@ function CurrencyTotals({
 
                         <div className="flex justify-between gap-3">
 
-                            <span>Credit</span>
+                            <span>{t('accounting.journal.credit')}</span>
 
                             <strong>{displayUnits(total.credit)}</strong>
 
@@ -147,8 +150,8 @@ function CurrencyTotals({
                         }>
 
                             {total.debit === total.credit
-                                ? 'Balanced'
-                                : 'Unbalanced'}
+                                ? t('accounting.journal.balanced')
+                                : t('accounting.journal.unbalanced')}
 
                         </p>
 
@@ -174,6 +177,12 @@ export default function JournalDetailPanel({
     onSelectJournal: (id: number) => void;
 }) {
 
+    const {
+        t,
+        date,
+        errorText,
+    } = useExchangeLocalization();
+
     const detail = useJournalEntry(journalId);
 
     const journal = detail.data;
@@ -186,7 +195,7 @@ export default function JournalDetailPanel({
 
                 <h3 className="text-lg font-bold">
 
-                    Journal Details
+                    {t('accounting.journal.detailTitle')}
 
                 </h3>
 
@@ -196,7 +205,7 @@ export default function JournalDetailPanel({
                     onClick={onClose}
                 >
 
-                    Close
+                    {t('accounting.journal.close')}
 
                 </button>
 
@@ -204,7 +213,7 @@ export default function JournalDetailPanel({
 
             {detail.isPending && (
 
-                <p>Loading journal...</p>
+                <p>{t('accounting.journal.loadingDetail')}</p>
 
             )}
 
@@ -212,7 +221,7 @@ export default function JournalDetailPanel({
 
                 <p role="alert" className="text-red-500">
 
-                    {getApiErrorMessage(detail.error)}
+                    {errorText(getApiErrorMessage(detail.error))}
 
                 </p>
 
@@ -225,14 +234,20 @@ export default function JournalDetailPanel({
                     <dl className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 
                         {[
-                            ['Journal number', journal.entry_number],
-                            ['Journal date', journal.entry_date],
-                            ['Status', journal.status],
-                            ['Transaction source', journal.source_type],
-                            ['Source reference', journal.source_reference || '-'],
-                            ['Operator', journal.created_by_username],
-                            ['Posted by', journal.posted_by_username || '-'],
-                            ['Description', journal.description || '-'],
+                            ['accounting.journal.journalNumber', journal.entry_number],
+                            ['accounting.journal.journalDate', date(journal.entry_date)],
+                            ['accounting.journal.status',
+                                t('accounting.journal.status.' + journal.status, {
+                                    defaultValue: journal.status,
+                                })],
+                            ['accounting.journal.transactionSource',
+                                t('accounting.journal.source.' + journal.source_type, {
+                                    defaultValue: journal.source_type,
+                                })],
+                            ['accounting.journal.sourceReference', journal.source_reference || '-'],
+                            ['accounting.journal.operator', journal.created_by_username],
+                            ['accounting.journal.postedBy', journal.posted_by_username || '-'],
+                            ['accounting.journal.description', journal.description || '-'],
                         ].map(([label, value]) => (
 
                             <div
@@ -242,7 +257,7 @@ export default function JournalDetailPanel({
 
                                 <dt className="text-sm opacity-70">
 
-                                    {label}
+                                    {t(label)}
 
                                 </dt>
 
@@ -262,7 +277,9 @@ export default function JournalDetailPanel({
 
                         <div className="rounded-lg border border-amber-500/40 p-3">
 
-                            Reversal of journal #{journal.reversal_of}
+                            {t('accounting.journal.reversalOf', {
+                                id: journal.reversal_of,
+                            })}
 
                             {' '}
 
@@ -274,7 +291,7 @@ export default function JournalDetailPanel({
                                 }
                             >
 
-                                View original journal
+                                {t('accounting.journal.viewOriginal')}
 
                             </button>
 
@@ -284,25 +301,25 @@ export default function JournalDetailPanel({
 
                     <h4 className="font-bold">
 
-                        Journal Lines
+                        {t('accounting.journal.lines')}
 
                     </h4>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
 
                                 <tr className="border-b border-slate-500/30">
 
                                     {[
-                                        'Line',
-                                        'Account',
-                                        'Currency',
-                                        'Debit',
-                                        'Credit',
-                                        'Description',
+                                        'accounting.journal.line',
+                                        'accounting.journal.account',
+                                        'accounting.journal.currency',
+                                        'accounting.journal.debit',
+                                        'accounting.journal.credit',
+                                        'accounting.journal.description',
                                     ].map(label => (
 
                                         <th
@@ -310,7 +327,7 @@ export default function JournalDetailPanel({
                                             className="p-3"
                                         >
 
-                                            {label}
+                                            {t(label)}
 
                                         </th>
 
@@ -381,7 +398,7 @@ export default function JournalDetailPanel({
 
                         <p className="opacity-70">
 
-                            No journal lines found.
+                            {t('accounting.journal.emptyLines')}
 
                         </p>
 

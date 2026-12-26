@@ -1,3 +1,5 @@
+import { useAppLanguage } from '../../i18n'
+import LanguageSwitch from '../../components/layout/LanguageSwitch'
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -23,6 +25,7 @@ import { useAuth } from '../../hooks/useAuth'
 export default function LoginPage() {
 
   const { login, isAuthenticated, isLoading } = useAuth()
+  const { t, direction } = useAppLanguage()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -57,21 +60,21 @@ export default function LoginPage() {
 
         if (status === 429) {
           setError(
-            'تعداد تلاش‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.'
+            'auth.rateLimit'
           )
         } else if (status === 400 || status === 401) {
-          setError('نام کاربری یا رمز عبور اشتباه است.')
+          setError('auth.invalidCredentials')
         } else if (status === 403) {
           setError(
-            'درخواست ورود تایید نشد. لطفاً دوباره تلاش کنید.'
+            'auth.requestDenied'
           )
         } else {
-          setError('ارتباط با سرور برقرار نشد.')
+          setError('auth.connectionError')
         }
 
       } else {
 
-        setError('خطایی رخ داده است. دوباره تلاش کنید.')
+        setError('auth.unexpectedError')
 
       }
 
@@ -90,7 +93,7 @@ export default function LoginPage() {
         <LoaderCircle
           className="animate-spin text-teal-600"
           size={36}
-          aria-label="در حال بررسی حساب کاربری"
+          aria-label={t('auth.verifying')}
         />
       </div>
     )
@@ -105,7 +108,7 @@ export default function LoginPage() {
   return (
 
     <div
-      dir="rtl"
+      dir={direction}
       className="min-h-screen grid lg:grid-cols-2 bg-slate-50"
     >
 
@@ -121,36 +124,36 @@ export default function LoginPage() {
 
           <h1
             dir="ltr"
-            className="text-5xl font-bold text-right mb-4"
+            className={`text-5xl font-bold mb-4 ${direction === 'rtl' ? 'text-right' : 'text-left'}`}
           >
             ExchangeWise
           </h1>
 
           <p className="text-xl text-slate-300 mb-12">
-            سیستم جامع مدیریت صرافی
+            {t('auth.systemDescription')}
           </p>
 
           <div className="space-y-7">
 
             <div className="flex items-center gap-4">
               <ShieldCheck className="text-teal-400" size={28} />
-              <span>مدیریت مصون معاملات مالی</span>
+              <span>{t('auth.secureTransactions')}</span>
             </div>
 
             <div className="flex items-center gap-4">
               <Wallet className="text-teal-400" size={28} />
-              <span>مدیریت خزانه و تبادله اسعار</span>
+              <span>{t('auth.treasuryManagement')}</span>
             </div>
 
             <div className="flex items-center gap-4">
               <Network className="text-teal-400" size={28} />
-              <span>فعالیت در شبکه محلی بدون انترنت</span>
+              <span>{t('auth.offlineNetwork')}</span>
             </div>
 
           </div>
 
           <div className="mt-16 border-t border-slate-700 pt-6 text-sm text-slate-400">
-            ExchangeWise — نسخه آزمایشی
+            {t('auth.previewVersion')}
           </div>
 
         </div>
@@ -164,6 +167,10 @@ export default function LoginPage() {
 
         <div className="w-full max-w-md">
 
+          <div className="mb-6 flex justify-end">
+            <LanguageSwitch />
+          </div>
+
           <div className="text-center mb-10">
 
             <div className="mx-auto w-16 h-16 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center mb-5">
@@ -171,11 +178,11 @@ export default function LoginPage() {
             </div>
 
             <h2 className="text-3xl font-bold text-slate-900">
-              خوش آمدید
+              {t('auth.welcome')}
             </h2>
 
             <p className="mt-3 text-slate-500">
-              برای ادامه وارد حساب کاربری خود شوید.
+              {t('auth.signInDescription')}
             </p>
 
           </div>
@@ -192,7 +199,7 @@ export default function LoginPage() {
                 className="flex items-center gap-3 rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700"
               >
                 <AlertCircle size={20} className="shrink-0" />
-                <span>{error}</span>
+                <span>{t(error)}</span>
               </div>
             )}
 
@@ -203,14 +210,14 @@ export default function LoginPage() {
                 htmlFor="username"
                 className="block text-sm font-medium text-slate-700 mb-2"
               >
-                نام کاربری
+                {t('auth.username')}
               </label>
 
               <div className="relative">
 
                 <UserRound
                   size={20}
-                  className="absolute right-4 top-4 text-slate-400"
+                  className="absolute start-4 top-4 text-slate-400"
                 />
 
                 <input
@@ -221,10 +228,10 @@ export default function LoginPage() {
                     setUsername(event.target.value)
                   }
                   autoComplete="username"
-                  placeholder="نام کاربری"
+                  placeholder={t('auth.username')}
                   required
                   disabled={isSubmitting}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-4 pr-12 pl-4 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-4 ps-12 pe-4 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                 />
 
               </div>
@@ -238,14 +245,14 @@ export default function LoginPage() {
                 htmlFor="password"
                 className="block text-sm font-medium text-slate-700 mb-2"
               >
-                رمز عبور
+                {t('auth.password')}
               </label>
 
               <div className="relative">
 
                 <LockKeyhole
                   size={20}
-                  className="absolute right-4 top-4 text-slate-400"
+                  className="absolute start-4 top-4 text-slate-400"
                 />
 
                 <input
@@ -256,10 +263,10 @@ export default function LoginPage() {
                     setPassword(event.target.value)
                   }
                   autoComplete="current-password"
-                  placeholder="رمز عبور"
+                  placeholder={t('auth.password')}
                   required
                   disabled={isSubmitting}
-                  className="w-full rounded-xl border border-slate-300 bg-white py-4 pr-12 pl-12 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-4 ps-12 pe-12 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
                 />
 
                 <button
@@ -269,10 +276,10 @@ export default function LoginPage() {
                   }
                   aria-label={
                     showPassword
-                      ? 'پنهان کردن رمز عبور'
-                      : 'نمایش رمز عبور'
+                      ? t('auth.hidePassword')
+                      : t('auth.showPassword')
                   }
-                  className="absolute left-4 top-4 text-slate-400 hover:text-slate-700"
+                  className="absolute end-4 top-4 text-slate-400 hover:text-slate-700"
                 >
                   {showPassword
                     ? <EyeOff size={20} />
@@ -303,8 +310,8 @@ export default function LoginPage() {
               )}
 
               {isSubmitting
-                ? 'در حال ورود...'
-                : 'ورود به سیستم'
+                ? t('auth.signingIn')
+                : t('auth.signIn')
               }
 
             </button>
@@ -313,7 +320,7 @@ export default function LoginPage() {
 
 
           <p className="text-center text-sm text-slate-400 mt-10">
-            ExchangeWise — سیستم مدیریت صرافی
+            {t('auth.footer')}
           </p>
 
         </div>

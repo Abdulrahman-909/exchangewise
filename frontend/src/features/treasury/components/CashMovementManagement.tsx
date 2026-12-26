@@ -1,3 +1,5 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { treasuryMovementErrorKeys } from '../../../i18n/treasuryMovementResources';
 import { useAuth } from '../../../hooks/useAuth';
 
 import {
@@ -59,17 +61,17 @@ interface Props {
 const operations = [
     {
         type: 'cash_in',
-        label: 'Cash In',
+        label: 'treasury.movement.operation.cash_in',
         icon: ArrowDownLeft,
     },
     {
         type: 'cash_out',
-        label: 'Cash Out',
+        label: 'treasury.movement.operation.cash_out',
         icon: ArrowUpRight,
     },
     {
         type: 'transfer',
-        label: 'Cash Transfer',
+        label: 'treasury.movement.operation.transfer',
         icon: ArrowLeftRight,
     },
 ] as const;
@@ -97,6 +99,50 @@ function CashMovementForm({
     darkMode,
     userId,
 }: Props & { userId: number }) {
+
+    const {
+        t,
+        language,
+        direction,
+        date,
+        errorText,
+    } = useExchangeLocalization();
+
+    function localizedError(message: string): string {
+
+        const precision = message.match(
+            /^This currency supports (\d+) decimal places\.$/,
+        );
+
+        if (precision) {
+            return t('treasury.movement.error.precision', {
+                places: precision[1],
+            });
+        }
+
+        const clearFailure =
+            'Transaction confirmed, but recovery storage could not be cleared. ';
+
+        if (message.startsWith(clearFailure)) {
+
+            return t('treasury.movement.error.clearFailed', {
+                detail: localizedError(
+                    message.slice(clearFailure.length),
+                ),
+            });
+        }
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                treasuryMovementErrorKeys,
+                message,
+            )
+        ) {
+            return t(treasuryMovementErrorKeys[message]);
+        }
+
+        return errorText(message);
+    }
 
     const permissions = useTreasuryPermissions();
 
@@ -570,6 +616,7 @@ function CashMovementForm({
     return (
 
         <section
+            dir={direction}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
@@ -583,11 +630,11 @@ function CashMovementForm({
                 <div>
 
                     <h2 className="text-lg font-bold">
-                        Cash Movements
+                        {t('treasury.movement.title')}
                     </h2>
 
                     <p className={`mt-1 text-sm ${mutedClass}`}>
-                        Record cash deposits, withdrawals and transfers.
+                        {t('treasury.movement.description')}
                     </p>
 
                 </div>
@@ -616,7 +663,7 @@ function CashMovementForm({
 
                         <operation.icon size={20} />
 
-                        {operation.label}
+                        {t(operation.label)}
 
                     </button>
 
@@ -631,7 +678,7 @@ function CashMovementForm({
                     role="alert"
                     className="rounded-lg bg-red-500/10 p-4 text-sm text-red-500"
                 >
-                    {error}
+                    {localizedError(error)}
                 </p>
 
             )}
@@ -645,24 +692,32 @@ function CashMovementForm({
                 >
 
                     <p className="font-semibold text-emerald-600">
-                        Transaction recorded successfully.
+                        {t('treasury.movement.recorded')}
                     </p>
 
                     <p>
-                        Amount: {formatMoney(result.amount)}
-                        {' '}{result.currency}
+                        {t('treasury.movement.resultAmount', {
+                            amount: formatMoney(result.amount),
+                            currency: result.currency,
+                        })}
                     </p>
 
                     <p>
-                        Transaction ID: #{result.id}
+                        {t('treasury.movement.transactionId', {
+                            id: result.id,
+                        })}
                     </p>
 
                     <p>
-                        Journal: {result.journal_entry_number}
+                        {t('treasury.movement.journal', {
+                            journal: result.journal_entry_number,
+                        })}
                     </p>
 
                     <p className="break-all">
-                        Reference: {result.reference}
+                        {t('treasury.movement.reference', {
+                            reference: result.reference,
+                        })}
                     </p>
 
                 </div>
@@ -678,15 +733,13 @@ function CashMovementForm({
                 >
 
                     <p className="font-semibold text-red-500">
-                        Transaction recovery is blocked
+                        {t('treasury.movement.recoveryBlocked')}
                     </p>
 
-                    <p>{recoveryError}</p>
+                    <p>{localizedError(recoveryError)}</p>
 
                     <p>
-                        Do not create a replacement transaction.
-                        Ask an administrator to verify the original
-                        transaction and recovery record.
+                        {t('treasury.movement.replacementWarning')}
                     </p>
 
                 </div>
@@ -699,25 +752,31 @@ function CashMovementForm({
                 <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
 
                     <p className="font-semibold">
-                        Transaction requires verification
+                        {t('treasury.movement.verificationRequired')}
                     </p>
 
                     <p>
-                        Do not create another transaction for the
-                        same cash movement. Retry only with the
-                        original reference and unchanged details.
+                        {t('treasury.movement.duplicateWarning')}
                     </p>
 
                     <p>
-                        Operation: {pending.type}
+                        {t('treasury.movement.pendingOperation', {
+                            operation: t(
+                                'treasury.movement.operation.' + pending.type,
+                            ),
+                        })}
                     </p>
 
                     <p>
-                        Amount: {formatMoney(pending.payload.amount)}
+                        {t('treasury.movement.pendingAmount', {
+                            amount: formatMoney(pending.payload.amount),
+                        })}
                     </p>
 
                     <p className="whitespace-pre-wrap break-words">
-                        Description: {pending.payload.description}
+                        {t('treasury.movement.pendingDescription', {
+                            description: pending.payload.description,
+                        })}
                     </p>
 
                     {pending.type === 'transfer' ? (
@@ -725,19 +784,19 @@ function CashMovementForm({
                         <div className="space-y-1">
 
                             <p>
-                                Source session: {pending.payload.source_session_id}
+                                {t('treasury.movement.pendingSourceSession', { id: pending.payload.source_session_id })}
                             </p>
 
                             <p>
-                                Source account: {pending.payload.source_register_account_id}
+                                {t('treasury.movement.pendingSourceAccount', { id: pending.payload.source_register_account_id })}
                             </p>
 
                             <p>
-                                Destination session: {pending.payload.destination_session_id}
+                                {t('treasury.movement.pendingDestinationSession', { id: pending.payload.destination_session_id })}
                             </p>
 
                             <p>
-                                Destination account: {pending.payload.destination_register_account_id}
+                                {t('treasury.movement.pendingDestinationAccount', { id: pending.payload.destination_register_account_id })}
                             </p>
 
                         </div>
@@ -747,15 +806,15 @@ function CashMovementForm({
                         <div className="space-y-1">
 
                             <p>
-                                Session: {pending.payload.session_id}
+                                {t('treasury.movement.pendingSession', { id: pending.payload.session_id })}
                             </p>
 
                             <p>
-                                Register account: {pending.payload.register_account_id}
+                                {t('treasury.movement.pendingRegisterAccount', { id: pending.payload.register_account_id })}
                             </p>
 
                             <p>
-                                Counterpart account: {pending.payload.counterpart_account_id}
+                                {t('treasury.movement.pendingCounterpartAccount', { id: pending.payload.counterpart_account_id })}
                             </p>
 
                         </div>
@@ -763,7 +822,9 @@ function CashMovementForm({
                     )}
 
                     <p className="break-all">
-                        Reference: {pending.payload.reference}
+                        {t('treasury.movement.reference', {
+                            reference: pending.payload.reference,
+                        })}
                     </p>
 
                     <button
@@ -772,14 +833,14 @@ function CashMovementForm({
                         onClick={() => {
 
                             if (window.confirm(
-                                'Retry the original transaction with exactly the same reference and details?'
+                                t('treasury.movement.retryConfirm')
                             )) {
 
                                 void executeMovement(pending);
                             }
                         }}
                     >
-                        Retry Original Transaction
+                        {t('treasury.movement.retry')}
                     </button>
 
                 </div>
@@ -801,8 +862,8 @@ function CashMovementForm({
 
                         <span>
                             {type === 'transfer'
-                                ? 'Source session'
-                                : 'Cash session'}
+                                ? t('treasury.movement.sourceSession')
+                                : t('treasury.movement.cashSession')}
                         </span>
 
                         <select
@@ -819,7 +880,7 @@ function CashMovementForm({
                         >
 
                             <option value="">
-                                Select open session
+                                {t('treasury.movement.selectSession')}
                             </option>
 
                             {sessionList.map(session => (
@@ -829,7 +890,7 @@ function CashMovementForm({
                                     value={session.id}
                                 >
                                     {session.register_code}
-                                    {' - '}{session.business_date}
+                                    {' - '}{date(session.business_date)}
                                 </option>
 
                             ))}
@@ -841,7 +902,7 @@ function CashMovementForm({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Currency account</span>
+                        <span>{t('treasury.movement.currencyAccount')}</span>
 
                         <select
                             required
@@ -860,7 +921,7 @@ function CashMovementForm({
                         >
 
                             <option value="">
-                                Select currency account
+                                {t('treasury.movement.selectCurrencyAccount')}
                             </option>
 
                             {sourceAccounts.map(account => (
@@ -886,7 +947,7 @@ function CashMovementForm({
 
                             <label className="space-y-1 text-sm">
 
-                                <span>Destination session</span>
+                                <span>{t('treasury.movement.destinationSession')}</span>
 
                                 <select
                                     required
@@ -904,7 +965,7 @@ function CashMovementForm({
                                 >
 
                                     <option value="">
-                                        Select destination
+                                        {t('treasury.movement.selectDestination')}
                                     </option>
 
                                     {destinationSessions.map(session => (
@@ -925,7 +986,7 @@ function CashMovementForm({
 
                             <label className="space-y-1 text-sm">
 
-                                <span>Destination currency account</span>
+                                <span>{t('treasury.movement.destinationCurrencyAccount')}</span>
 
                                 <select
                                     required
@@ -943,7 +1004,7 @@ function CashMovementForm({
                                 >
 
                                     <option value="">
-                                        Select account
+                                        {t('treasury.movement.selectAccount')}
                                     </option>
 
                                     {destinationAccounts.map(account => (
@@ -968,7 +1029,7 @@ function CashMovementForm({
 
                         <label className="space-y-1 text-sm md:col-span-2">
 
-                            <span>Counterpart ledger account</span>
+                            <span>{t('treasury.movement.counterpartLedgerAccount')}</span>
 
                             <select
                                 required
@@ -986,7 +1047,7 @@ function CashMovementForm({
                             >
 
                                 <option value="">
-                                    Select ledger account
+                                    {t('treasury.movement.selectLedgerAccount')}
                                 </option>
 
                                 {counterpartAccounts.map(account => (
@@ -996,7 +1057,9 @@ function CashMovementForm({
                                         value={account.id}
                                     >
                                         {account.code}
-                                        {' - '}{account.name_en}
+                                        {' - '}{language === 'fa'
+                                            ? account.name_fa || account.name_en
+                                            : account.name_en || account.name_fa}
                                     </option>
 
                                 ))}
@@ -1011,7 +1074,9 @@ function CashMovementForm({
                     <label className="space-y-1 text-sm">
 
                         <span>
-                            Amount {selectedAccount?.currency ?? ''}
+                            {t('treasury.movement.amount', {
+                                currency: selectedAccount?.currency ?? '',
+                            })}
                         </span>
 
                         <input
@@ -1034,7 +1099,7 @@ function CashMovementForm({
                     <div className={`rounded-lg border p-3 ${panelClass}`}>
 
                         <p className={`text-xs ${mutedClass}`}>
-                            Current ledger balance
+                            {t('treasury.movement.ledgerBalance')}
                         </p>
 
                         <p
@@ -1054,7 +1119,7 @@ function CashMovementForm({
 
                     <label className="space-y-1 text-sm md:col-span-2">
 
-                        <span>Transaction description</span>
+                        <span>{t('treasury.movement.transactionDescription')}</span>
 
                         <textarea
                             required
@@ -1077,9 +1142,7 @@ function CashMovementForm({
                  sourceAccounts.length === 0 && (
 
                     <p className="text-sm text-amber-600">
-                        No eligible currency accounts. Record opening
-                        counts before performing cash movements.
-                        Accounts with closing counts cannot be used.
+                        {t('treasury.movement.noEligibleAccounts')}
                     </p>
 
                 )}
@@ -1093,8 +1156,7 @@ function CashMovementForm({
                   balance.isError) && (
 
                     <p role="alert" className="text-sm text-red-500">
-                        Required financial data could not be loaded.
-                        Refresh before submitting.
+                        {t('treasury.movement.loadError')}
                     </p>
 
                 )}
@@ -1112,12 +1174,12 @@ function CashMovementForm({
                 >
 
                     {busy
-                        ? 'Processing transaction...'
+                        ? t('treasury.movement.processing')
                         : type === 'cash_in'
-                            ? 'Record Cash In'
+                            ? t('treasury.movement.recordCashIn')
                             : type === 'cash_out'
-                                ? 'Record Cash Out'
-                                : 'Record Transfer'}
+                                ? t('treasury.movement.recordCashOut')
+                                : t('treasury.movement.recordTransfer')}
 
                 </button>
 

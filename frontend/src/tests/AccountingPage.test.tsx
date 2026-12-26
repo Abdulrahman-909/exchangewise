@@ -1,4 +1,6 @@
-﻿import {
+import { changeAppLanguage } from '../i18n';
+
+import {
     beforeEach,
     describe,
     expect,
@@ -7,6 +9,7 @@
 } from 'vitest';
 
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -71,7 +74,9 @@ vi.mock(
 
 describe('Accounting Page', () => {
 
-    beforeEach(() => {
+    beforeEach(async () => {
+
+        await changeAppLanguage('en');
 
         vi.clearAllMocks();
 
@@ -271,4 +276,204 @@ describe('Accounting Page', () => {
             ),
         ).toBeInTheDocument();
     });
+
+
+    it('preserves the selected accounting section during language switching', async () => {
+
+        render(<AccountingPage />);
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Chart of Accounts',
+            }),
+        );
+
+        expect(
+            screen.getByText('Chart of accounts panel'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'دفتر روزنامه و دفتر کل حسابداری',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'چارت حسابات',
+            }),
+        ).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+
+        expect(
+            screen.getByText('Chart of accounts panel'),
+        ).toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'دفتر کل',
+            }),
+        );
+
+        expect(
+            screen.getByText('General ledger panel'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByRole('button', {
+                name: 'General Ledger',
+            }),
+        ).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+
+        expect(
+            screen.getByText('General ledger panel'),
+        ).toBeInTheDocument();
+    });
+
+
+
+    it('translates accounting access restrictions without granting permission', async () => {
+
+        mocks.permissions.mockReturnValue({
+            canView: false,
+        });
+
+        render(<AccountingPage />);
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'You do not have permission to view accounting.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'شما صلاحیت مشاهده معلومات حسابداری را ندارید.',
+        );
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'دفتر روزنامه عمومی',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByText('Journal history panel - light'),
+        ).not.toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'You do not have permission to view accounting.',
+        );
+    });
+
+
+
+    it('preserves authenticated-user isolation and dark mode in Dari', async () => {
+
+        mocks.outlet.mockReturnValue({
+            darkMode: true,
+            pageTitle: 'Accounting',
+        });
+
+        const { rerender } = render(
+            <AccountingPage />,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText('Journal history panel - dark'),
+        ).toBeInTheDocument();
+
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'دفتر کل',
+            }),
+        );
+
+
+        expect(
+            screen.getByText('General ledger panel'),
+        ).toBeInTheDocument();
+
+
+        mocks.auth.mockReturnValue({
+
+            user: {
+
+                id: 2,
+
+                username: 'accountant',
+
+                is_active: true,
+
+                role: 'accountant',
+            },
+        });
+
+
+        rerender(<AccountingPage />);
+
+
+        expect(
+            screen.getByRole('button', {
+                name: 'دفتر روزنامه عمومی',
+            }),
+        ).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+
+        expect(
+            screen.getByText('Journal history panel - dark'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByText('General ledger panel'),
+        ).not.toBeInTheDocument();
+    });
+
 });

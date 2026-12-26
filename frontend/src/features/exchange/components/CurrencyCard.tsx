@@ -1,4 +1,6 @@
-﻿import type { Currency } from '../../../types/currency'
+import { useAppLanguage } from '../../../i18n'
+
+import type { Currency } from '../../../types/currency'
 
 import {
   CheckCircle,
@@ -19,6 +21,8 @@ export default function CurrencyCard({
   currency,
   darkMode,
 }: CurrencyCardProps) {
+
+  const { t, language } = useAppLanguage()
 
   const panelClass = darkMode
     ? 'border-slate-700 bg-slate-800'
@@ -66,18 +70,9 @@ export default function CurrencyCard({
 
         <h3 className="text-lg font-bold">
 
-          {currency.name_fa}
+          {language === 'fa' ? (currency.name_fa || currency.name_en) : (currency.name_en || currency.name_fa)}
 
         </h3>
-
-        <p
-          dir="ltr"
-          className={`mt-1 text-right text-sm ${mutedClass}`}
-        >
-
-          {currency.name_en}
-
-        </p>
 
       </div>
 
@@ -115,14 +110,14 @@ export default function CurrencyCard({
 
           )}
 
-          {currency.is_active ? 'فعال' : 'غیرفعال'}
+          {currency.is_active ? t('exchangeRate.active') : t('exchangeRate.inactive')}
 
         </div>
 
 
         <span className={`text-xs ${mutedClass}`}>
 
-          اعشار: {currency.decimal_places}
+          {t('exchangeRate.decimals', { count: currency.decimal_places })}
 
         </span>
 

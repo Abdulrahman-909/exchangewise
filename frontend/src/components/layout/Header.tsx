@@ -1,4 +1,6 @@
-
+import { formatKabulCalendarDate } from '../../lib/localization'
+import { useAppLanguage } from '../../i18n'
+import LanguageSwitch from './LanguageSwitch'
 import { useState } from 'react'
 
 import {
@@ -16,7 +18,6 @@ import {
 } from 'lucide-react'
 
 import { useAuth } from '../../hooks/useAuth'
-import type { UserRole } from '../../types/auth'
 import ChangePasswordDialog from '../../features/users/components/ChangePasswordDialog'
 
 
@@ -27,14 +28,6 @@ interface HeaderProps {
 }
 
 
-const roleLabels: Record<UserRole, string> = {
-  owner: 'مدیر سیستم',
-  manager: 'مدیر اجرایی',
-  accountant: 'محاسب',
-  cashier: 'صندوق‌دار',
-  viewer: 'مشاهده‌کننده',
-}
-
 
 export default function Header({
   title,
@@ -43,36 +36,38 @@ export default function Header({
 }: HeaderProps) {
 
   const { user, logout } = useAuth()
+  const { t, language } = useAppLanguage()
 
   const [menuOpen, setMenuOpen] = useState(false)
 
   const [passwordDialogOpen, setPasswordDialogOpen] =
     useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState('')
+  const [logoutError, setLogoutError] = useState(false)
 
 
-  const today = new Intl.DateTimeFormat(
-    'fa-AF-u-ca-persian',
-    {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long',
-      timeZone: 'Asia/Kabul',
-    },
-  ).format(new Date())
+  const today = language === 'fa'
+    ? formatKabulCalendarDate()
+    : new Intl.DateTimeFormat('en-GB', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+        timeZone: 'Asia/Kabul',
+      }).format(new Date())
 
 
   const displayName =
     user?.full_name?.trim() ||
     user?.username ||
-    'کاربر'
+    t('common.user')
 
 
   const displayRole = user
-    ? roleLabels[user.role] || 'کاربر'
-    : 'کاربر'
+    ? t(`roles.${user.role}`, {
+        defaultValue: t('common.user'),
+      }) || t('common.user')
+    : t('common.user')
 
 
   const handleLogout = async () => {
@@ -80,7 +75,7 @@ export default function Header({
     if (isLoggingOut) return
 
     setIsLoggingOut(true)
-    setLogoutError('')
+    setLogoutError(false)
 
     try {
 
@@ -90,9 +85,7 @@ export default function Header({
 
     } catch {
 
-      setLogoutError(
-        'خروج از سیستم انجام نشد. دوباره تلاش کنید.'
-      )
+      setLogoutError(true)
 
     } finally {
 
@@ -127,7 +120,7 @@ export default function Header({
         </h2>
 
         <p className="mt-1 text-xs text-slate-500">
-          سیستم مدیریت صرافی ExchangeWise
+          {t('header.subtitle')}
         </p>
 
       </div>
@@ -149,6 +142,8 @@ export default function Header({
         </div>
 
 
+        <LanguageSwitch darkMode={darkMode} />
+
         {/* Theme switch */}
 
         <button
@@ -156,8 +151,8 @@ export default function Header({
           onClick={onToggleTheme}
           aria-label={
             darkMode
-              ? 'فعال کردن حالت روشن'
-              : 'فعال کردن حالت تاریک'
+              ? t('header.lightMode')
+              : t('header.darkMode')
           }
           className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-500/10"
         >
@@ -175,8 +170,8 @@ export default function Header({
         <button
           type="button"
           disabled
-          title="اطلاعیه‌ها هنوز فعال نشده‌اند"
-          aria-label="اطلاعیه‌ها"
+          title={t('header.notificationsUnavailable')}
+          aria-label={t('header.notifications')}
           className="rounded-lg p-2 text-slate-400"
         >
 
@@ -203,7 +198,7 @@ export default function Header({
 
           <button
             type="button"
-            aria-label="حساب کاربری"
+            aria-label={t('header.account')}
             aria-expanded={menuOpen}
             aria-controls="user-profile-panel"
             onClick={() => setMenuOpen(!menuOpen)}
@@ -217,7 +212,7 @@ export default function Header({
             </div>
 
 
-            <div className="hidden text-right sm:block">
+            <div className="hidden text-start sm:block">
 
               <p className="text-sm font-bold">
                 {displayName}
@@ -259,7 +254,7 @@ export default function Header({
               <div
                 id="user-profile-panel"
                 className={`
-                  absolute left-0 top-full z-40
+                  absolute end-0 top-full z-40
                   mt-3 w-72 max-w-[calc(100vw-2rem)]
                   rounded-2xl border shadow-xl
                   ${
@@ -316,8 +311,8 @@ export default function Header({
 
                     <span className="text-sm">
                       {user?.is_active
-                        ? 'حساب کاربری فعال'
-                        : 'حساب کاربری'
+                        ? t('header.activeAccount')
+                        : t('header.account')
                       }
                     </span>
 
@@ -350,7 +345,7 @@ export default function Header({
                         className="text-blue-500"
                       />
 
-                      <span>تغییر رمز عبور</span>
+                      <span>{t('header.changePassword')}</span>
 
                     </button>
 
@@ -375,7 +370,7 @@ export default function Header({
                         className="shrink-0"
                       />
 
-                      <span>{logoutError}</span>
+                      <span>{t('header.logoutError')}</span>
 
                     </div>
 
@@ -402,8 +397,8 @@ export default function Header({
                     <span>
 
                       {isLoggingOut
-                        ? 'در حال خروج...'
-                        : 'خروج از سیستم'
+                        ? t('header.loggingOut')
+                        : t('header.logout')
                       }
 
                     </span>

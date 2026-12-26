@@ -1,4 +1,4 @@
-
+import { useAppLanguage } from '../../i18n'
 import { useEffect, useState } from 'react'
 
 import {
@@ -13,36 +13,11 @@ import Header from './Header'
 import { useAuth } from '../../hooks/useAuth'
 
 
-const pageTitles: Record<string, string> = {
-
-  dashboard: 'داشبورد',
-
-  exchange: 'تبادله اسعار',
-
-  remittances: 'حواله‌ها',
-
-  treasury: 'خزانه',
-
-  partners: 'صرافان همکار',
-
-  customers: 'مشتریان',
-
-  expenses: 'مصارف',
-
-  journal: 'دفتر روزنامه',
-
-  reports: 'گزارشات',
-
-  users: 'کاربران',
-
-  settings: 'تنظیمات',
-
-}
-
 
 export default function MainLayout() {
 
   const { user } = useAuth()
+  const { t, direction } = useAppLanguage()
 
   const [collapsed, setCollapsed] = useState(false)
 
@@ -87,7 +62,9 @@ export default function MainLayout() {
 
 
   const pageTitle =
-    pageTitles[activePage] ?? 'داشبورد'
+    t(`modules.${activePage}`, {
+      defaultValue: t('modules.dashboard'),
+    })
 
 
   function handleNavigate(page: string) {
@@ -100,7 +77,7 @@ export default function MainLayout() {
   return (
 
     <div
-      dir="rtl"
+      dir={direction}
       className={`
         flex min-h-screen
         transition-colors duration-200

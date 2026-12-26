@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import type { FormEvent } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import {
     useCustomers,
@@ -32,6 +33,8 @@ export default function CustomerManagement({
     selectedId,
     onSelect,
 }: Props) {
+
+    const { t, direction, errorText } = useExchangeLocalization();
 
     const { canManage } = useCustomerPermissions();
 
@@ -111,8 +114,8 @@ export default function CustomerManagement({
 
             onSelect(result.id);
             setMessage(editingId
-                ? 'Customer updated successfully.'
-                : 'Customer created successfully.');
+                ? 'customer.management.updated'
+                : 'customer.management.created');
             setShowForm(false);
 
         } catch (err) {
@@ -123,21 +126,21 @@ export default function CustomerManagement({
     }
 
     const fields = [
-        ['code', 'Customer Code', 12],
-        ['name', 'Customer Name', 150],
-        ['province', 'Province', 100],
-        ['city', 'City', 100],
-        ['phone', 'Phone', 30],
-        ['address', 'Address', 1000],
-        ['notes', 'Notes', 2000],
+        ['code', 'customer.management.codeField', 12],
+        ['name', 'customer.management.nameField', 150],
+        ['province', 'customer.management.province', 100],
+        ['city', 'customer.management.city', 100],
+        ['phone', 'customer.management.phone', 30],
+        ['address', 'customer.management.address', 1000],
+        ['notes', 'customer.management.notes', 2000],
     ] as const;
 
     return (
-        <div className="space-y-5">
+        <div dir={direction} className="space-y-5">
 
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold">
-                    Customers
+                    {t('customer.management.listTitle')}
                 </h2>
 
                 {canManage && (
@@ -147,20 +150,20 @@ export default function CustomerManagement({
                         onClick={openNew}
                         className="rounded-lg bg-blue-600 px-4 py-2 text-white"
                     >
-                        + New Customer
+                        {t('customer.management.add')}
                     </button>
                 )}
             </div>
 
             {message && (
                 <p role="status" className="text-emerald-500">
-                    {message}
+                    {t(message)}
                 </p>
             )}
 
             {error && (
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {errorText(error)}
                 </p>
             )}
 
@@ -170,15 +173,16 @@ export default function CustomerManagement({
                     className="space-y-4 rounded-xl border border-slate-500/30 p-4"
                 >
                     <h3 className="font-bold">
-                        {editingId ? 'Edit Customer' : 'New Customer'}
+                        {editingId ? t('customer.management.editTitle') : t('customer.management.new')}
                     </h3>
 
                     <div className="grid gap-4 md:grid-cols-2">
                         {fields.map(([key, label, maxLength]) => (
                             <label key={key} className="space-y-1">
-                                <span className="text-sm">{label}</span>
+                                <span className="text-sm">{t(label)}</span>
                                 <input
                                     className={inputClass}
+                                    dir={key === 'code' || key === 'phone' ? 'ltr' : 'auto'}
                                     value={form[key] ?? ''}
                                     maxLength={maxLength}
                                     required={['code', 'name'].includes(key)}
@@ -197,7 +201,7 @@ export default function CustomerManagement({
                             disabled={busy}
                             className="rounded-lg bg-blue-600 px-4 py-2 text-white"
                         >
-                            {busy ? 'Saving...' : 'Save Customer'}
+                            {busy ? t('customer.management.saving') : t('customer.management.save')}
                         </button>
 
                         <button
@@ -206,7 +210,7 @@ export default function CustomerManagement({
                             onClick={() => setShowForm(false)}
                             className="rounded-lg border px-4 py-2"
                         >
-                            Cancel
+                            {t('customer.management.cancel')}
                         </button>
                     </div>
                 </form>
@@ -214,8 +218,8 @@ export default function CustomerManagement({
 
             <input
                 className={inputClass}
-                aria-label="Search customers"
-                placeholder="Search by code, name, phone or location..."
+                aria-label={t('customer.management.search')}
+                placeholder={t('customer.management.searchPlaceholder')}
                 maxLength={150}
                 value={search}
                 onChange={event => {
@@ -224,26 +228,26 @@ export default function CustomerManagement({
                 }}
             />
 
-            {customers.isPending && <p>Loading customers...</p>}
+            {customers.isPending && <p>{t('customer.management.loading')}</p>}
 
             {customers.isError && (
                 <p className="text-red-500">
-                    {getApiErrorMessage(customers.error)}
+                    {errorText(getApiErrorMessage(customers.error))}
                 </p>
             )}
 
             {customers.data && (
                 <>
                     <p className="text-sm opacity-70">
-                        Total matching customers: {customers.data.count}
+                        {t('customer.management.total', { count: customers.data.count })}
                     </p>
 
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
                             <thead>
                                 <tr className="border-b border-slate-500/30">
-                                    {['Code', 'Name', 'Province', 'Phone', 'Status', 'Actions'].map(label => (
-                                        <th key={label} className="p-3">{label}</th>
+                                    {['customer.management.code', 'customer.management.name', 'customer.management.province', 'customer.management.phone', 'customer.management.status', 'customer.management.actions'].map(label => (
+                                        <th key={label} className="p-3">{t(label)}</th>
                                     ))}
                                 </tr>
                             </thead>
@@ -255,19 +259,19 @@ export default function CustomerManagement({
                                             selectedId === customer.id ? 'bg-blue-500/10' : ''
                                         }`}
                                     >
-                                        <td className="p-3 font-medium">{customer.code}</td>
+                                        <td dir="ltr" className="p-3 font-medium">{customer.code}</td>
                                         <td className="p-3">{customer.name}</td>
                                         <td className="p-3">{customer.province}</td>
-                                        <td className="p-3">{customer.phone || '-'}</td>
+                                        <td dir="ltr" className="p-3">{customer.phone || '-'}</td>
                                         <td className="p-3">
-                                            {customer.is_active ? 'Active' : 'Inactive'}
+                                            {customer.is_active ? t('customer.management.active') : t('customer.management.inactive')}
                                         </td>
-                                        <td className="space-x-3 whitespace-nowrap p-3">
+                                        <td className="space-x-3 whitespace-nowrap p-3 rtl:space-x-reverse">
                                             <button
                                                 onClick={() => onSelect(customer.id)}
                                                 className="text-blue-500"
                                             >
-                                                View
+                                                {t('customer.management.view')}
                                             </button>
 
                                             {canManage && (
@@ -276,7 +280,7 @@ export default function CustomerManagement({
                                                     onClick={() => openEdit(customer)}
                                                     className="text-blue-500"
                                                 >
-                                                    Edit
+                                                    {t('customer.management.edit')}
                                                 </button>
                                             )}
                                         </td>
@@ -287,7 +291,7 @@ export default function CustomerManagement({
                     </div>
 
                     {!customers.data.results.length && (
-                        <p className="py-4 opacity-70">No customers found.</p>
+                        <p className="py-4 opacity-70">{t('customer.management.empty')}</p>
                     )}
 
                     <div className="flex items-center gap-4">
@@ -296,11 +300,14 @@ export default function CustomerManagement({
                             onClick={() => setPage(value => value - 1)}
                             className="rounded border px-3 py-2 disabled:opacity-40"
                         >
-                            Previous
+                            {t('customer.management.previous')}
                         </button>
 
                         <span>
-                            Page {customers.data.page} of {customers.data.total_pages}
+                            {t('customer.management.page', {
+                                page: customers.data.page,
+                                total: customers.data.total_pages,
+                            })}
                         </span>
 
                         <button
@@ -308,7 +315,7 @@ export default function CustomerManagement({
                             onClick={() => setPage(value => value + 1)}
                             className="rounded border px-3 py-2 disabled:opacity-40"
                         >
-                            Next
+                            {t('customer.management.next')}
                         </button>
                     </div>
                 </>

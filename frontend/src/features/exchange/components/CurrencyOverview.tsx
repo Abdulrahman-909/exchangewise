@@ -1,4 +1,6 @@
-﻿import { useState } from 'react'
+import { useAppLanguage } from '../../../i18n'
+
+import { useState } from 'react'
 
 import {
   LoaderCircle,
@@ -24,6 +26,8 @@ interface CurrencyOverviewProps {
 export default function CurrencyOverview({
   darkMode,
 }: CurrencyOverviewProps) {
+
+  const { t, direction } = useAppLanguage()
 
   const [page, setPage] = useState(1)
 
@@ -61,7 +65,7 @@ export default function CurrencyOverview({
         />
 
         <p className={mutedClass}>
-          در حال دریافت اسعار...
+          {t('exchangeRate.loadingCurrencies')}
         </p>
 
       </div>
@@ -86,7 +90,7 @@ export default function CurrencyOverview({
         />
 
         <p className="font-medium text-red-500">
-          دریافت معلومات اسعار موفق نشد.
+          {t('exchangeRate.currencyLoadError')}
         </p>
 
         <button
@@ -101,7 +105,7 @@ export default function CurrencyOverview({
             className={isFetching ? 'animate-spin' : ''}
           />
 
-          تلاش دوباره
+          {t('exchangeRate.retry')}
 
         </button>
 
@@ -124,7 +128,7 @@ export default function CurrencyOverview({
         />
 
         <p className={mutedClass}>
-          هیچ اسعاری در سیستم ثبت نشده است.
+          {t('exchangeRate.noCurrencies')}
         </p>
 
       </div>
@@ -142,7 +146,7 @@ export default function CurrencyOverview({
 
         <p className={`text-sm ${mutedClass}`}>
 
-          تعداد مجموعی اسعار: {data?.count ?? 0}
+          {t('exchangeRate.currencyCount', { count: data?.count ?? 0 })}
 
         </p>
 
@@ -158,7 +162,7 @@ export default function CurrencyOverview({
             className={isFetching ? 'animate-spin' : ''}
           />
 
-          تازه‌سازی
+          {t('exchangeRate.refresh')}
 
         </button>
 
@@ -191,15 +195,15 @@ export default function CurrencyOverview({
             className="flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-2 text-sm text-primary disabled:opacity-40"
           >
 
-            <ChevronRight size={16} />
+            <ChevronRight size={16} className={direction === 'ltr' ? 'rotate-180' : undefined} />
 
-            قبلی
+            {t('exchangeRate.previous')}
 
           </button>
 
           <span className={`text-sm ${mutedClass}`}>
 
-            صفحه {page}
+            {t('exchangeRate.page', { page: page })}
 
           </span>
 
@@ -210,9 +214,9 @@ export default function CurrencyOverview({
             className="flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-2 text-sm text-primary disabled:opacity-40"
           >
 
-            بعدی
+            {t('exchangeRate.next')}
 
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} className={direction === 'ltr' ? 'rotate-180' : undefined} />
 
           </button>
 

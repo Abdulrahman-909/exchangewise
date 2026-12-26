@@ -1,4 +1,5 @@
-﻿import type {
+import { useLocalizedFormatting } from '../../../i18n/useLocalizedFormatting';
+import type {
     RemittanceDetail,
 } from '../../../types/remittances';
 
@@ -9,20 +10,18 @@ interface Props {
 }
 
 
-function formatDate(value: string): string {
-
-    return new Intl.DateTimeFormat('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Asia/Kabul',
-    }).format(new Date(value));
-}
-
 
 export default function RemittanceDetailPanel({
     detail,
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        date,
+        dateTime,
+        status: statusLabel,
+    } = useLocalizedFormatting();
 
     const amount = (value: string) =>
         `${value} ${detail.currency_code}`;
@@ -32,31 +31,31 @@ export default function RemittanceDetailPanel({
         : 'bg-slate-100';
 
     const fields = [
-        ['Remittance number', detail.number],
-        ['Direction', detail.direction.toUpperCase()],
-        ['Status', detail.status.toUpperCase()],
-        ['Partner', `${detail.partner_code} - ${detail.partner_name}`],
-        ['Sender', detail.sender_name],
-        ['Sender phone', detail.sender_phone || '-'],
-        ['Receiver', detail.receiver_name],
-        ['Receiver phone', detail.receiver_phone || '-'],
-        ['Principal amount', amount(detail.amount)],
-        ['Commission mode', detail.commission_mode],
-        ['Commission method', detail.commission_method],
-        ['Standard commission', amount(detail.standard_commission)],
-        ['Sender commission', amount(detail.sender_commission)],
-        ['Receiver commission', amount(detail.receiver_commission)],
-        ['Commission discount', amount(detail.commission_discount)],
-        ['Total commission', amount(detail.total_commission)],
-        ['Customer amount', amount(detail.customer_amount)],
-        ['Payout amount', amount(detail.payout_amount)],
-        ['Commission reason', detail.commission_reason || '-'],
-        ['Business date', detail.business_date],
-        ['Operator', detail.operator],
-        ['External reference', detail.external_reference || '-'],
-        ['Transaction reference', detail.reference],
-        ['Recorded at (Kabul)', formatDate(detail.created_at)],
-        ['Notes', detail.notes || '-'],
+        ['remittance.read.remittanceNumber', detail.number],
+        ['remittance.read.direction', statusLabel(detail.direction)],
+        ['remittance.read.status', statusLabel(detail.status)],
+        ['remittance.read.partner', `${detail.partner_code} - ${detail.partner_name}`],
+        ['remittance.read.sender', detail.sender_name],
+        ['remittance.read.senderPhone', detail.sender_phone || '-'],
+        ['remittance.read.receiver', detail.receiver_name],
+        ['remittance.read.receiverPhone', detail.receiver_phone || '-'],
+        ['remittance.read.principalAmount', amount(detail.amount)],
+        ['remittance.read.commissionMode', t('remittance.read.mode.' + detail.commission_mode)],
+        ['remittance.read.commissionMethod', t('remittance.read.method.' + detail.commission_method)],
+        ['remittance.read.standardCommission', amount(detail.standard_commission)],
+        ['remittance.read.senderCommission', amount(detail.sender_commission)],
+        ['remittance.read.receiverCommission', amount(detail.receiver_commission)],
+        ['remittance.read.commissionDiscount', amount(detail.commission_discount)],
+        ['remittance.read.totalCommission', amount(detail.total_commission)],
+        ['remittance.read.customerAmount', amount(detail.customer_amount)],
+        ['remittance.read.payoutAmount', amount(detail.payout_amount)],
+        ['remittance.read.commissionReason', detail.commission_reason || '-'],
+        ['remittance.read.businessDate', date(detail.business_date)],
+        ['remittance.read.operator', detail.operator],
+        ['remittance.read.externalReference', detail.external_reference || '-'],
+        ['remittance.read.transactionReference', detail.reference],
+        ['remittance.read.recordedAt', dateTime(detail.created_at)],
+        ['remittance.read.notes', detail.notes || '-'],
     ];
 
     return (
@@ -69,7 +68,7 @@ export default function RemittanceDetailPanel({
                     <div key={label} className="min-w-0">
 
                         <dt className="text-sm opacity-70">
-                            {label}
+                            {t(label)}
                         </dt>
 
                         <dd className="break-words font-medium">
@@ -85,32 +84,32 @@ export default function RemittanceDetailPanel({
             <div className="space-y-3">
 
                 <h4 className="font-bold">
-                    Payment history
+                    {t('remittance.read.paymentHistory')}
                 </h4>
 
                 <div className="overflow-x-auto rounded-lg border border-slate-500/30">
 
-                    <table className="w-full whitespace-nowrap text-left text-sm">
+                    <table className="w-full whitespace-nowrap text-start text-sm">
 
                         <thead className={headerClass}>
 
                             <tr>
 
                                 {[
-                                    'Operation',
-                                    'Amount',
-                                    'Date',
-                                    'Session',
-                                    'Journal',
-                                    'Allocation journal',
-                                    'Operator',
+                                    'remittance.read.operation',
+                                    'remittance.read.amount',
+                                    'remittance.read.date',
+                                    'remittance.read.session',
+                                    'remittance.read.journal',
+                                    'remittance.read.allocationJournal',
+                                    'remittance.read.operator',
                                 ].map(label => (
 
                                     <th
                                         key={label}
                                         className="px-4 py-3 font-semibold"
                                     >
-                                        {label}
+                                        {t(label)}
                                     </th>
 
                                 ))}
@@ -129,15 +128,15 @@ export default function RemittanceDetailPanel({
                                 >
 
                                     <td className="px-4 py-3">
-                                        {payment.operation}
+                                        {t('remittance.read.payment.' + payment.operation)}
                                     </td>
 
                                     <td className="px-4 py-3">
-                                        {amount(payment.amount)}
+                                        <bdi dir="ltr">{amount(payment.amount)}</bdi>
                                     </td>
 
                                     <td className="px-4 py-3">
-                                        {payment.business_date}
+                                        {date(payment.business_date)}
                                     </td>
 
                                     <td className="px-4 py-3">
@@ -164,7 +163,7 @@ export default function RemittanceDetailPanel({
 
                                 <tr>
                                     <td colSpan={7} className="p-6 text-center">
-                                        No payment records.
+                                        {t('remittance.read.noPayments')}
                                     </td>
                                 </tr>
 
@@ -181,7 +180,7 @@ export default function RemittanceDetailPanel({
             <div className="space-y-3">
 
                 <h4 className="font-bold">
-                    Transaction events
+                    {t('remittance.read.transactionEvents')}
                 </h4>
 
                 {detail.events.map(event => (
@@ -194,11 +193,11 @@ export default function RemittanceDetailPanel({
                         <div className="flex flex-wrap justify-between gap-2">
 
                             <span className="font-semibold">
-                                {event.event_type.toUpperCase()}
+                                {t('remittance.read.event.' + event.event_type)}
                             </span>
 
                             <span className="text-sm opacity-70">
-                                {formatDate(event.performed_at)}
+                                {dateTime(event.performed_at)}
                             </span>
 
                         </div>
@@ -206,9 +205,11 @@ export default function RemittanceDetailPanel({
                         <p className="mt-2 text-sm">
                             {event.operator}
                             {' | '}
-                            {event.previous_status || 'New'}
+                            {event.previous_status
+                                ? statusLabel(event.previous_status)
+                                : t('remittance.read.new')}
                             {' -> '}
-                            {event.new_status}
+                            {statusLabel(event.new_status)}
                         </p>
 
                         {event.description && (
@@ -225,7 +226,7 @@ export default function RemittanceDetailPanel({
 
                 {detail.events.length === 0 && (
                     <p className="text-sm opacity-70">
-                        No transaction events.
+                        {t('remittance.read.noEvents')}
                     </p>
                 )}
 

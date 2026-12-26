@@ -1,4 +1,6 @@
-﻿import { useRef, useState } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { commissionRuleMessageKeys } from '../../../i18n/commissionRuleResources';
+import { useRef, useState } from 'react';
 
 import { useCurrencies } from '../../../hooks/useCurrencies';
 
@@ -73,6 +75,27 @@ function comparableMoney(value: string): string {
 export default function CommissionRuleManagement({
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        language,
+        direction: layoutDirection,
+        errorText,
+    } = useExchangeLocalization();
+
+    function messageText(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                commissionRuleMessageKeys,
+                message,
+            )
+        ) {
+            return t(commissionRuleMessageKeys[message]);
+        }
+
+        return errorText(message);
+    }
 
     const { canView, canManage } =
         useRemittancePermissions();
@@ -209,12 +232,25 @@ export default function CommissionRuleManagement({
             }
 
             if (!window.confirm([
-                'Create this commission rule?',
-                `Currency: ${currency.code}`,
-                `Direction: ${direction}`,
-                `Minimum: ${minimum}`,
-                `Maximum: ${maximum ?? 'Unlimited'}`,
-                `Commission: ${commission}`,
+                t('commission.rules.confirmCreate'),
+                t('commission.rules.confirmCurrency', {
+                    currency: currency.code,
+                }),
+                t('commission.rules.confirmDirection', {
+                    direction: t(
+                        'commission.rules.' + direction,
+                    ),
+                }),
+                t('commission.rules.confirmMinimum', {
+                    amount: minimum,
+                }),
+                t('commission.rules.confirmMaximum', {
+                    amount: maximum
+                        ?? t('commission.rules.unlimited'),
+                }),
+                t('commission.rules.confirmCommission', {
+                    amount: commission,
+                }),
             ].join('\n'))) {
 
                 return;
@@ -261,11 +297,21 @@ export default function CommissionRuleManagement({
         }
 
         if (!window.confirm([
-            `Deactivate commission rule #${rule.id}?`,
-            `Currency: ${rule.currency_code}`,
-            `Direction: ${rule.direction}`,
-            `Commission: ${rule.commission_amount}`,
-            'This will not modify existing remittances.',
+            t('commission.rules.confirmDeactivate', {
+                id: rule.id,
+            }),
+            t('commission.rules.confirmCurrency', {
+                currency: rule.currency_code,
+            }),
+            t('commission.rules.confirmDirection', {
+                direction: t(
+                    'commission.rules.' + rule.direction,
+                ),
+            }),
+            t('commission.rules.confirmCommission', {
+                amount: rule.commission_amount,
+            }),
+            t('commission.rules.confirmExisting'),
         ].join('\n'))) {
 
             return;
@@ -307,14 +353,14 @@ export default function CommissionRuleManagement({
 
     return (
         <section
-            dir="ltr"
+            dir={layoutDirection}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h2 className="text-xl font-bold">
-                    Commission rules
+                    {t('commission.rules.title')}
                 </h2>
 
                 <button
@@ -323,7 +369,7 @@ export default function CommissionRuleManagement({
                     disabled={busy || rulesQuery.isFetching}
                     onClick={() => void rulesQuery.refetch()}
                 >
-                    Refresh
+                    {t('commission.rules.refresh')}
                 </button>
 
             </div>
@@ -331,7 +377,7 @@ export default function CommissionRuleManagement({
             {error && (
 
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {messageText(error)}
                 </p>
 
             )}
@@ -339,7 +385,7 @@ export default function CommissionRuleManagement({
             {message && (
 
                 <p role="status" className="text-emerald-600">
-                    {message}
+                    {messageText(message)}
                 </p>
 
             )}
@@ -355,7 +401,7 @@ export default function CommissionRuleManagement({
                 >
 
                     <h3 className="font-bold">
-                        Create commission rule
+                        {t('commission.rules.createTitle')}
                     </h3>
 
                     <fieldset
@@ -367,7 +413,7 @@ export default function CommissionRuleManagement({
 
                             <label className="space-y-2">
 
-                                <span>Currency</span>
+                                <span>{t('commission.rules.currency')}</span>
 
                                 <select
                                     value={currencyId}
@@ -377,7 +423,7 @@ export default function CommissionRuleManagement({
                                     }
                                 >
                                     <option value={0}>
-                                        Select currency
+                                        {t('commission.rules.selectCurrency')}
                                     </option>
 
                                     {currencyQuery.data?.results.map(item => (
@@ -386,7 +432,9 @@ export default function CommissionRuleManagement({
                                             key={item.id}
                                             value={item.id}
                                         >
-                                            {item.code} - {item.name_en}
+                                            {item.code} - {language === 'fa'
+                                                ? item.name_fa || item.name_en
+                                                : item.name_en}
                                         </option>
 
                                     ))}
@@ -397,7 +445,7 @@ export default function CommissionRuleManagement({
 
                             <label className="space-y-2">
 
-                                <span>Direction</span>
+                                <span>{t('commission.rules.direction')}</span>
 
                                 <select
                                     value={direction}
@@ -409,11 +457,11 @@ export default function CommissionRuleManagement({
                                     }
                                 >
                                     <option value="incoming">
-                                        Incoming
+                                        {t('commission.rules.incoming')}
                                     </option>
 
                                     <option value="outgoing">
-                                        Outgoing
+                                        {t('commission.rules.outgoing')}
                                     </option>
                                 </select>
 
@@ -421,11 +469,12 @@ export default function CommissionRuleManagement({
 
                             <label className="space-y-2">
 
-                                <span>Minimum amount</span>
+                                <span>{t('commission.rules.minimumAmount')}</span>
 
                                 <input
                                     required
                                     inputMode="decimal"
+                                    dir="ltr"
                                     className={inputClass}
                                     value={minimumAmount}
                                     onChange={event =>
@@ -437,12 +486,13 @@ export default function CommissionRuleManagement({
 
                             <label className="space-y-2">
 
-                                <span>Maximum amount</span>
+                                <span>{t('commission.rules.maximumAmount')}</span>
 
                                 <input
                                     inputMode="decimal"
+                                    dir="ltr"
                                     className={inputClass}
-                                    placeholder="Leave empty for unlimited"
+                                    placeholder={t('commission.rules.unlimitedPlaceholder')}
                                     value={maximumAmount}
                                     onChange={event =>
                                         setMaximumAmount(event.target.value)
@@ -453,11 +503,12 @@ export default function CommissionRuleManagement({
 
                             <label className="space-y-2">
 
-                                <span>Commission amount</span>
+                                <span>{t('commission.rules.commissionAmount')}</span>
 
                                 <input
                                     required
                                     inputMode="decimal"
+                                    dir="ltr"
                                     className={inputClass}
                                     value={commissionAmount}
                                     onChange={event =>
@@ -470,13 +521,13 @@ export default function CommissionRuleManagement({
                         </div>
 
                         {currencyQuery.isPending && (
-                            <p>Loading currencies...</p>
+                            <p>{t('commission.rules.loadingCurrencies')}</p>
                         )}
 
                         {currencyQuery.isError && (
 
                             <p role="alert" className="text-red-500">
-                                {getApiErrorMessage(currencyQuery.error)}
+                                {messageText(getApiErrorMessage(currencyQuery.error))}
                             </p>
 
                         )}
@@ -492,11 +543,11 @@ export default function CommissionRuleManagement({
                                     setCurrencyId(0);
                                 }}
                             >
-                                Previous currencies
+                                {t('commission.rules.previousCurrencies')}
                             </button>
 
                             <span className="text-sm">
-                                Page {currencyPage}
+                                {t('commission.rules.currencyPage', { page: currencyPage })}
                             </span>
 
                             <button
@@ -508,15 +559,13 @@ export default function CommissionRuleManagement({
                                     setCurrencyId(0);
                                 }}
                             >
-                                Next currencies
+                                {t('commission.rules.nextCurrencies')}
                             </button>
 
                         </div>
 
                         <p className="text-sm opacity-70">
-                            Minimum amount is inclusive.
-                            Maximum amount is exclusive.
-                            Leave the maximum empty for an unlimited range.
+                            {t('commission.rules.rangeHelp')}
                         </p>
 
                         <button
@@ -524,7 +573,7 @@ export default function CommissionRuleManagement({
                             className={buttonClass}
                             disabled={!currency || currencyQuery.isError}
                         >
-                            Create rule
+                            {t('commission.rules.createRule')}
                         </button>
 
                     </fieldset>
@@ -537,7 +586,7 @@ export default function CommissionRuleManagement({
 
                 <label className="space-y-2">
 
-                    <span>Direction filter</span>
+                    <span>{t('commission.rules.directionFilter')}</span>
 
                     <select
                         value={directionFilter}
@@ -549,16 +598,16 @@ export default function CommissionRuleManagement({
                             setPage(1);
                         }}
                     >
-                        <option value="">All directions</option>
-                        <option value="incoming">Incoming</option>
-                        <option value="outgoing">Outgoing</option>
+                        <option value="">{t('commission.rules.allDirections')}</option>
+                        <option value="incoming">{t('commission.rules.incoming')}</option>
+                        <option value="outgoing">{t('commission.rules.outgoing')}</option>
                     </select>
 
                 </label>
 
                 <label className="space-y-2">
 
-                    <span>Rule status</span>
+                    <span>{t('commission.rules.ruleStatus')}</span>
 
                     <select
                         value={statusFilter}
@@ -571,9 +620,9 @@ export default function CommissionRuleManagement({
                             setPage(1);
                         }}
                     >
-                        <option value="all">All rules</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+                        <option value="all">{t('commission.rules.allRules')}</option>
+                        <option value="active">{t('commission.rules.active')}</option>
+                        <option value="inactive">{t('commission.rules.inactive')}</option>
                     </select>
 
                 </label>
@@ -583,7 +632,7 @@ export default function CommissionRuleManagement({
             {rulesQuery.isPending && (
 
                 <p role="status">
-                    Loading commission rules...
+                    {t('commission.rules.loadingRules')}
                 </p>
 
             )}
@@ -593,7 +642,7 @@ export default function CommissionRuleManagement({
                 <div role="alert" className="space-y-3 text-red-500">
 
                     <p>
-                        {getApiErrorMessage(rulesQuery.error)}
+                        {messageText(getApiErrorMessage(rulesQuery.error))}
                     </p>
 
                     <button
@@ -601,7 +650,7 @@ export default function CommissionRuleManagement({
                         className={secondaryButton}
                         onClick={() => setPage(1)}
                     >
-                        Return to first page
+                        {t('commission.rules.firstPage')}
                     </button>
 
                 </div>
@@ -613,12 +662,12 @@ export default function CommissionRuleManagement({
                 <>
 
                     <p className="text-sm">
-                        Total rules: {rules.count}
+                        {t('commission.rules.totalRules', { count: rules.count })}
                     </p>
 
                     <div className="overflow-x-auto rounded-lg border border-slate-500/30">
 
-                        <table className="w-full whitespace-nowrap text-left text-sm">
+                        <table className="w-full whitespace-nowrap text-start text-sm">
 
                             <thead className={
                                 darkMode
@@ -629,21 +678,21 @@ export default function CommissionRuleManagement({
                                 <tr>
 
                                     {[
-                                        'Currency',
-                                        'Direction',
-                                        'Minimum',
-                                        'Maximum',
-                                        'Commission',
-                                        'Status',
-                                        'Created by',
-                                        ...(canManage ? ['Actions'] : []),
+                                        'commission.rules.currency',
+                                        'commission.rules.direction',
+                                        'commission.rules.minimum',
+                                        'commission.rules.maximum',
+                                        'commission.rules.commission',
+                                        'commission.rules.status',
+                                        'commission.rules.createdBy',
+                                        ...(canManage ? ['commission.rules.actions'] : []),
                                     ].map(label => (
 
                                         <th
                                             key={label}
                                             className="px-4 py-3 font-semibold"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -666,7 +715,7 @@ export default function CommissionRuleManagement({
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {rule.direction}
+                                            {t('commission.rules.' + rule.direction)}
                                         </td>
 
                                         <td className="px-4 py-3">
@@ -674,7 +723,7 @@ export default function CommissionRuleManagement({
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {rule.maximum_amount ?? 'Unlimited'}
+                                            {rule.maximum_amount ?? t('commission.rules.unlimited')}
                                         </td>
 
                                         <td className="px-4 py-3 font-semibold">
@@ -691,8 +740,8 @@ export default function CommissionRuleManagement({
                                                     : 'text-slate-500'
                                             }>
                                                 {rule.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
+                                                    ? t('commission.rules.active')
+                                                    : t('commission.rules.inactive')}
                                             </span>
 
                                         </td>
@@ -715,7 +764,7 @@ export default function CommissionRuleManagement({
                                                             void deactivateRule(rule)
                                                         }
                                                     >
-                                                        Deactivate
+                                                        {t('commission.rules.deactivate')}
                                                     </button>
 
                                                 ) : '-'}
@@ -736,7 +785,7 @@ export default function CommissionRuleManagement({
                                             colSpan={canManage ? 8 : 7}
                                             className="p-8 text-center"
                                         >
-                                            No commission rules found.
+                                            {t('commission.rules.empty')}
                                         </td>
 
                                     </tr>
@@ -763,11 +812,14 @@ export default function CommissionRuleManagement({
                                 setPage(value => Math.max(1, value - 1))
                             }
                         >
-                            Previous
+                            {t('commission.rules.previous')}
                         </button>
 
                         <span className="text-sm">
-                            Page {rules.page} of {rules.total_pages}
+                            {t('commission.rules.pagination', {
+                                page: rules.page,
+                                totalPages: rules.total_pages,
+                            })}
                         </span>
 
                         <button
@@ -782,7 +834,7 @@ export default function CommissionRuleManagement({
                                 setPage(value => value + 1)
                             }
                         >
-                            Next
+                            {t('commission.rules.next')}
                         </button>
 
                     </div>

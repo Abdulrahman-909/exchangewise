@@ -1,4 +1,6 @@
-﻿import { useRef, useState } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+
+import { useRef, useState } from 'react';
 
 import { useAuth } from '../../../hooks/useAuth';
 
@@ -85,6 +87,8 @@ function ExchangeForm({
     userId,
     darkMode,
 }: Props & { userId: number }) {
+
+    const { t, direction, date, status, errorText } = useExchangeLocalization();
 
     const [initialRecovery] = useState(
         () => readRecovery(userId),
@@ -394,10 +398,10 @@ function ExchangeForm({
         }
 
         const message = [
-            `Confirm ${transactionType.toUpperCase()} exchange?`,
-            `Receive: ${preview.incoming_amount} ${preview.incoming_currency}`,
-            `Pay: ${preview.outgoing_amount} ${preview.outgoing_currency}`,
-            `Register: ${session.register_code}`,
+            t('exchangeTx.confirmPrompt', { type: status(transactionType) }),
+            t('exchangeTx.receiveValue', { amount: preview.incoming_amount, currency: preview.incoming_currency }),
+            t('exchangeTx.payValue', { amount: preview.outgoing_amount, currency: preview.outgoing_currency }),
+            t('exchangeTx.registerValue', { register: session.register_code }),
         ].join('\n');
 
         if (!window.confirm(message)) {
@@ -415,21 +419,21 @@ function ExchangeForm({
     }
 
     return (
-        <div className="space-y-5" dir="ltr">
+        <div className="space-y-5" dir={direction}>
 
             <h2 className="text-xl font-bold">
-                New currency exchange
+                {t('exchangeTx.title')}
             </h2>
 
             {error && (
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {errorText(error)}
                 </p>
             )}
 
             {recoveryError && (
                 <p role="alert" className="text-red-500">
-                    {recoveryError}
+                    {errorText(recoveryError)}
                 </p>
             )}
 
@@ -437,28 +441,25 @@ function ExchangeForm({
                 <div className="space-y-2 rounded-lg border border-amber-500 p-4">
 
                     <h3 className="font-semibold">
-                        Pending exchange recovery
+                        {t('exchangeTx.pendingRecovery')}
                     </h3>
 
                     <p className="break-all text-sm">
-                        Reference: {pending.reference}
+                        {t('exchangeTx.referenceValue', { reference: pending.reference })}
                     </p>
 
                     <p>
-                        {pending.transaction_type.toUpperCase()}
+                        {status(pending.transaction_type)}
                         {' - '}
                         {pending.base_amount}
                     </p>
 
                     <p className="text-sm">
-                        Session #{pending.session_id}
-                        {' | '}
-                        Rate #{pending.exchange_rate_id}
+                        {t('exchangeTx.sessionRate', { session: pending.session_id, rate: pending.exchange_rate_id })}
                     </p>
 
                     <p className="text-sm">
-                        Verify the transaction history before
-                        creating another exchange.
+                        {t('exchangeTx.verifyHistory')}
                     </p>
 
                     <button
@@ -467,13 +468,13 @@ function ExchangeForm({
                         disabled={busy || Boolean(recoveryError)}
                         onClick={() => {
                             if (window.confirm(
-                                'Retry the original exchange reference?',
+                                t('exchangeTx.retryPrompt'),
                             )) {
                                 void execute(pending);
                             }
                         }}
                     >
-                        Retry original transaction
+                        {t('exchangeTx.retryOriginal')}
                     </button>
 
                 </div>
@@ -502,8 +503,8 @@ function ExchangeForm({
                             }}
                         >
                             {type === 'buy'
-                                ? 'Buy currency'
-                                : 'Sell currency'}
+                                ? t('exchangeTx.buyCurrency')
+                                : t('exchangeTx.sellCurrency')}
                         </button>
 
                     ))}
@@ -514,7 +515,7 @@ function ExchangeForm({
 
                     <label className="space-y-2">
 
-                        <span>Cash session</span>
+                        <span>{t('exchangeTx.cashSession')}</span>
 
                         <select
                             className={inputClass}
@@ -527,7 +528,7 @@ function ExchangeForm({
                         >
 
                             <option value={0}>
-                                Select open session
+                                {t('exchangeTx.selectSession')}
                             </option>
 
                             {sessions.map(item => (
@@ -537,7 +538,7 @@ function ExchangeForm({
                                 >
                                     {item.register_code}
                                     {' - '}
-                                    {item.business_date}
+                                    {date(item.business_date)}
                                 </option>
                             ))}
 
@@ -547,7 +548,7 @@ function ExchangeForm({
 
                     <label className="space-y-2">
 
-                        <span>Currency pair</span>
+                        <span>{t('exchangeTx.currencyPair')}</span>
 
                         <select
                             className={inputClass}
@@ -559,7 +560,7 @@ function ExchangeForm({
                         >
 
                             <option value={0}>
-                                Select currency pair
+                                {t('exchangeTx.selectPair')}
                             </option>
 
                             {rates.map(item => (
@@ -580,13 +581,14 @@ function ExchangeForm({
                     <label className="space-y-2">
 
                         <span>
-                            Base amount
+                            {t('exchangeTx.baseAmount')}
                             {' '}
                             {rate?.base_currency_code ?? ''}
                         </span>
 
                         <input
                             className={inputClass}
+                            dir="ltr"
                             inputMode="decimal"
                             maxLength={26}
                             value={amount}
@@ -601,10 +603,11 @@ function ExchangeForm({
 
                     <label className="space-y-2">
 
-                        <span>Applied rate</span>
+                        <span>{t('exchangeTx.appliedRate')}</span>
 
                         <input
                             className={inputClass}
+                            dir="ltr"
                             readOnly
                             value={
                                 rate
@@ -621,19 +624,17 @@ function ExchangeForm({
 
                 {rate && (
                     <p className="text-sm">
-                        Rate per {rate.unit_quantity}
-                        {' '}
-                        {rate.base_currency_code}
+                        {t('exchangeTx.ratePer', { quantity: rate.unit_quantity, currency: rate.base_currency_code })}
                     </p>
                 )}
 
                 {outgoingAccount && (
                     <p className="text-sm">
-                        Available outgoing balance:
+                        {t('exchangeTx.availableBalance')}
                         {' '}
                         {balanceQuery.data
                             ? formatMoney(balanceQuery.data.balance)
-                            : 'Unavailable'}
+                            : t('exchangeTx.unavailable')}
                         {' '}
                         {outgoingAccount.currency}
                     </p>
@@ -641,7 +642,7 @@ function ExchangeForm({
 
                 <label className="block space-y-2">
 
-                    <span>Notes (optional)</span>
+                    <span>{t('exchangeTx.optionalNotes')}</span>
 
                     <textarea
                         className={inputClass}
@@ -661,7 +662,7 @@ function ExchangeForm({
                     disabled={!dataReady || !rate || !amount.trim()}
                     onClick={() => void calculate()}
                 >
-                    Calculate exchange
+                    {t('exchangeTx.calculate')}
                 </button>
 
             </fieldset>
@@ -675,7 +676,7 @@ function ExchangeForm({
                         <div>
 
                             <p className="text-sm">
-                                Register receives
+                                {t('exchangeTx.receives')}
                             </p>
 
                             <p className="text-2xl font-bold text-emerald-500">
@@ -689,7 +690,7 @@ function ExchangeForm({
                         <div>
 
                             <p className="text-sm">
-                                Register pays
+                                {t('exchangeTx.pays')}
                             </p>
 
                             <p className="text-2xl font-bold">
@@ -703,8 +704,7 @@ function ExchangeForm({
                     </div>
 
                     <p className="text-sm">
-                        Final balance and rate validation
-                        will be performed by the server.
+                        {t('exchangeTx.finalValidation')}
                     </p>
 
                     <button
@@ -718,7 +718,7 @@ function ExchangeForm({
                         }
                         onClick={() => void confirmExchange()}
                     >
-                        Confirm exchange
+                        {t('exchangeTx.confirm')}
                     </button>
 
                 </div>
@@ -729,10 +729,10 @@ function ExchangeForm({
                 <div className="space-y-2 rounded-lg border border-emerald-500 p-4">
 
                     <h3 className="font-bold text-emerald-500">
-                        Exchange recorded successfully
+                        {t('exchangeTx.success')}
                     </h3>
 
-                    <p>Transaction #{result.id}</p>
+                    <p>{t('exchangeTx.transactionNumber', { id: result.id })}</p>
 
                     <p>
                         {formatMoney(result.base_amount)}
@@ -745,15 +745,15 @@ function ExchangeForm({
                     </p>
 
                     <p className="text-sm">
-                        Incoming journal: {result.incoming_journal_number}
+                        {t('exchangeTx.incomingJournalValue', { number: result.incoming_journal_number })}
                     </p>
 
                     <p className="text-sm">
-                        Outgoing journal: {result.outgoing_journal_number}
+                        {t('exchangeTx.outgoingJournalValue', { number: result.outgoing_journal_number })}
                     </p>
 
                     <p className="break-all text-sm">
-                        Reference: {result.reference}
+                        {t('exchangeTx.referenceValue', { reference: result.reference })}
                     </p>
 
                 </div>

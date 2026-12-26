@@ -1,4 +1,12 @@
-﻿import {
+import { useAppLanguage } from '../../../i18n';
+
+import { userDirectoryErrorKeys } from '../../../i18n/userDirectoryResources';
+
+import { userFormErrorKeys } from '../../../i18n/userFormResources';
+
+import { userAccessErrorKeys } from '../../../i18n/userAccessResources';
+
+import {
     useRef,
     useState,
 } from 'react';
@@ -44,6 +52,8 @@ export default function UserAccessActions({
     onBusyChange,
 }: UserAccessActionsProps) {
 
+    const { t, direction } = useAppLanguage();
+
     const busy = useRef(false);
 
     const [action, setAction] =
@@ -60,6 +70,16 @@ export default function UserAccessActions({
 
     const [error, setError] =
         useState('');
+
+    const errorKey =
+        userAccessErrorKeys[error]
+        ?? userFormErrorKeys[error]
+        ?? userDirectoryErrorKeys[error];
+
+    const displayedError =
+        typeof errorKey === 'string'
+            ? t(errorKey)
+            : error;
 
     const protectedAccount =
         user.is_protected || user.id === actorId;
@@ -264,10 +284,10 @@ export default function UserAccessActions({
 
     return (
 
-        <section className="space-y-4 border-t border-slate-500/30 pt-5">
+        <section dir={direction} className="space-y-4 border-t border-slate-500/30 pt-5">
 
             <h3 className="text-lg font-bold">
-                Account access management
+                {t('users.access.title')}
             </h3>
 
             <div className="flex flex-wrap gap-3">
@@ -278,7 +298,7 @@ export default function UserAccessActions({
                     onClick={() => selectAction('role')}
                     className={buttonClass}
                 >
-                    Change role
+                    {t('users.access.changeRole')}
                 </button>
 
                 <button
@@ -293,8 +313,8 @@ export default function UserAccessActions({
                 >
 
                     {user.is_active
-                        ? 'Deactivate account'
-                        : 'Activate account'}
+                        ? t('users.access.deactivate')
+                        : t('users.access.activate')}
 
                 </button>
 
@@ -304,7 +324,7 @@ export default function UserAccessActions({
                     onClick={() => selectAction('password')}
                     className={buttonClass}
                 >
-                    Reset password
+                    {t('users.access.resetPassword')}
                 </button>
 
             </div>
@@ -320,17 +340,17 @@ export default function UserAccessActions({
                     <h4 className="font-semibold">
 
                         {action === 'role'
-                            ? 'Change user role'
+                            ? t('users.access.changeRoleTitle')
                             : action === 'status'
                                 ? user.is_active
-                                    ? 'Confirm account deactivation'
-                                    : 'Confirm account activation'
-                                : 'Reset user password'}
+                                    ? t('users.access.confirmDeactivation')
+                                    : t('users.access.confirmActivation')
+                                : t('users.access.resetPasswordTitle')}
 
                     </h4>
 
                     <p className="text-sm opacity-70">
-                        Target account: {user.username}
+                        {t('users.access.targetAccount', { username: user.username })}
                     </p>
 
                     <fieldset
@@ -344,7 +364,7 @@ export default function UserAccessActions({
 
                                 <label className="block max-w-md space-y-2">
 
-                                    <span>New role</span>
+                                    <span>{t('users.access.newRole')}</span>
 
                                     <select
                                         value={nextRole}
@@ -363,7 +383,7 @@ export default function UserAccessActions({
                                                 key={role}
                                                 value={role}
                                             >
-                                                {roleLabel(role)}
+                                                {t(`users.roles.${role}`, { defaultValue: roleLabel(role) })}
                                             </option>
 
                                         ))}
@@ -375,7 +395,7 @@ export default function UserAccessActions({
                                 {nextRole === 'owner' && (
 
                                     <p className="rounded-lg border border-amber-500/40 p-3 text-sm text-amber-500">
-                                        The owner role grants full application administration access.
+                                        {t('users.access.ownerWarning')}
                                     </p>
 
                                 )}
@@ -389,8 +409,8 @@ export default function UserAccessActions({
                             <p className="rounded-lg border border-amber-500/40 p-3 text-sm text-amber-500">
 
                                 {user.is_active
-                                    ? 'This account will lose access to ExchangeWise. Existing financial records will be preserved.'
-                                    : 'This user will be allowed to log in again. Previously invalidated sessions will remain invalid.'}
+                                    ? t('users.access.deactivationWarning')
+                                    : t('users.access.activationWarning')}
 
                             </p>
 
@@ -402,7 +422,7 @@ export default function UserAccessActions({
 
                                 <label className="space-y-2">
 
-                                    <span>New password</span>
+                                    <span>{t('users.access.newPassword')}</span>
 
                                     <input
                                         type="password"
@@ -418,7 +438,7 @@ export default function UserAccessActions({
 
                                 <label className="space-y-2">
 
-                                    <span>Confirm new password</span>
+                                    <span>{t('users.access.confirmPassword')}</span>
 
                                     <input
                                         type="password"
@@ -438,8 +458,7 @@ export default function UserAccessActions({
 
                         <p className="text-sm opacity-70">
 
-                            Existing authenticated sessions will be invalidated
-                            after a successful change.
+                            {t('users.access.sessionWarning')}
 
                         </p>
 
@@ -455,7 +474,7 @@ export default function UserAccessActions({
                             />
 
                             <span>
-                                I confirm this operation for {user.username}.
+                                {t('users.access.confirmation', { username: user.username })}
                             </span>
 
                         </label>
@@ -468,7 +487,7 @@ export default function UserAccessActions({
                             role="alert"
                             className="rounded-lg border border-red-500/40 p-3 text-sm text-red-500"
                         >
-                            {error}
+                            {displayedError}
                         </p>
 
                     )}
@@ -493,8 +512,8 @@ export default function UserAccessActions({
                         >
 
                             {pending
-                                ? 'Processing...'
-                                : 'Confirm operation'}
+                                ? t('users.access.processing')
+                                : t('users.access.confirmOperation')}
 
                         </button>
 
@@ -504,7 +523,7 @@ export default function UserAccessActions({
                             onClick={() => selectAction(null)}
                             className={buttonClass}
                         >
-                            Cancel
+                            {t('users.form.cancel')}
                         </button>
 
                     </div>

@@ -1,3 +1,5 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { remittanceRegistrationErrorKeys } from '../../../i18n/remittanceRegistrationResources';
 import { currentKabulBusinessDate } from '../../../lib/remittanceDates';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -139,6 +141,29 @@ function RegistrationForm({
     userId,
     darkMode,
 }: Props & { userId: number }) {
+
+    const {
+        t,
+        direction: layoutDirection,
+        date,
+        errorText: commonErrorText,
+    } = useExchangeLocalization();
+
+    function errorText(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                remittanceRegistrationErrorKeys,
+                message,
+            )
+        ) {
+            return t(
+                remittanceRegistrationErrorKeys[message],
+            );
+        }
+
+        return commonErrorText(message);
+    }
 
     const [initialRecovery] = useState(
         () => readRecovery(userId),
@@ -600,11 +625,23 @@ function RegistrationForm({
             }
 
             if (!window.confirm([
-                `Register ${direction.toUpperCase()} remittance?`,
-                `Partner: ${account?.partner_name}`,
-                `Customer amount: ${preview.customer_amount} ${preview.currency_code}`,
-                `Payout: ${preview.payout_amount} ${preview.currency_code}`,
-                'Verify the final recorded amounts after submission.',
+                t('remittance.registration.confirmRegister', {
+                    direction: t(
+                        'remittance.read.' + direction,
+                    ),
+                }),
+                t('remittance.registration.confirmPartner', {
+                    partner: account?.partner_name ?? '',
+                }),
+                t('remittance.registration.confirmCustomer', {
+                    amount: preview.customer_amount,
+                    currency: preview.currency_code,
+                }),
+                t('remittance.registration.confirmPayout', {
+                    amount: preview.payout_amount,
+                    currency: preview.currency_code,
+                }),
+                t('remittance.registration.confirmVerify'),
             ].join('\n'))) {
                 return;
             }
@@ -696,29 +733,29 @@ function RegistrationForm({
 
     return (
         <section
-            dir="ltr"
+            dir={layoutDirection}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
             <h2 className="text-xl font-bold">
-                New remittance
+                {t('remittance.registration.title')}
             </h2>
 
             {error && (
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {errorText(error)}
                 </p>
             )}
 
             {warning && (
                 <p role="alert" className="text-amber-600">
-                    {warning}
+                    {errorText(warning)}
                 </p>
             )}
 
             {recoveryError && (
                 <p role="alert" className="text-red-500">
-                    {recoveryError}
+                    {errorText(recoveryError)}
                 </p>
             )}
 
@@ -727,16 +764,23 @@ function RegistrationForm({
                 <div className="space-y-3 rounded-lg border border-amber-500 p-4">
 
                     <h3 className="font-bold">
-                        Pending remittance recovery
+                        {t('remittance.registration.pendingRecovery')}
                     </h3>
 
                     <p>
-                        Operation: {pending.action}
+                        {t('remittance.registration.operation', {
+                            action: t(
+                                'remittance.registration.action.'
+                                + pending.action,
+                            ),
+                        })}
                     </p>
 
                     {'reference' in pending && (
                         <p className="break-all text-sm">
-                            Reference: {pending.reference}
+                            {t('remittance.registration.reference', {
+                                reference: pending.reference,
+                            })}
                         </p>
                     )}
 
@@ -746,7 +790,7 @@ function RegistrationForm({
                         disabled={busy}
                         onClick={() => void recover()}
                     >
-                        Verify with backend
+                        {t('remittance.registration.verifyBackend')}
                     </button>
 
                     {canRetry && (
@@ -759,7 +803,7 @@ function RegistrationForm({
                                 if (
                                     originalPayload.current &&
                                     window.confirm(
-                                        'Retry the original transaction reference?',
+                                        t('remittance.registration.retryConfirm'),
                                     )
                                 ) {
 
@@ -770,14 +814,13 @@ function RegistrationForm({
                                 }
                             }}
                         >
-                            Retry original request
+                            {t('remittance.registration.retryRequest')}
                         </button>
                     )}
 
                     {recoveryResult?.state === 'unresolved' && (
                         <p role="alert">
-                            The operation is not yet resolved.
-                            Do not submit a new transaction.
+                            {t('remittance.registration.unresolved')}
                         </p>
                     )}
 
@@ -788,7 +831,7 @@ function RegistrationForm({
                         <>
 
                             <p>
-                                Review the recovered record before continuing.
+                                {t('remittance.registration.reviewRecovered')}
                             </p>
 
                             <RemittanceDetailPanel
@@ -802,7 +845,7 @@ function RegistrationForm({
                                 disabled={busy}
                                 onClick={acknowledgeRecovery}
                             >
-                                Acknowledge reviewed record
+                                {t('remittance.registration.acknowledge')}
                             </button>
 
                         </>
@@ -844,8 +887,8 @@ function RegistrationForm({
                                 }}
                             >
                                 {item === 'incoming'
-                                    ? 'Incoming remittance'
-                                    : 'Outgoing remittance'}
+                                    ? t('remittance.registration.incoming')
+                                    : t('remittance.registration.outgoing')}
                             </button>
 
                         ))}
@@ -854,7 +897,7 @@ function RegistrationForm({
 
                     <label className="block space-y-2">
 
-                        <span>Partner currency account</span>
+                        <span>{t('remittance.registration.partnerAccount')}</span>
 
                         <select
                             className={inputClass}
@@ -867,7 +910,7 @@ function RegistrationForm({
                                 setSessionId(0);
                             }}
                         >
-                            <option value={0}>Select account</option>
+                            <option value={0}>{t('remittance.registration.selectAccount')}</option>
 
                             {accountQuery.data?.results.map(item => (
 
@@ -886,12 +929,12 @@ function RegistrationForm({
                     </label>
 
                     {accountQuery.isPending && (
-                        <p>Loading partner accounts...</p>
+                        <p>{t('remittance.registration.loadingAccounts')}</p>
                     )}
 
                     {accountQuery.isError && (
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(accountQuery.error)}
+                            {errorText(getApiErrorMessage(accountQuery.error))}
                         </p>
                     )}
 
@@ -908,11 +951,11 @@ function RegistrationForm({
                                 setPreview(null);
                             }}
                         >
-                            Previous accounts
+                            {t('remittance.registration.previousAccounts')}
                         </button>
 
                         <span className="text-sm">
-                            Page {accountPage}
+                            {t('remittance.registration.page', { page: accountPage })}
                         </span>
 
                         <button
@@ -926,15 +969,14 @@ function RegistrationForm({
                                 setPreview(null);
                             }}
                         >
-                            Next accounts
+                            {t('remittance.registration.nextAccounts')}
                         </button>
 
                     </div>
 
                     {accountQuery.data?.count === 0 && (
                         <p className="text-amber-600">
-                            Create an active partner currency account
-                            in Partner Management first.
+                            {t('remittance.registration.createAccount')}
                         </p>
                     )}
 
@@ -942,7 +984,7 @@ function RegistrationForm({
 
                         <label className="block space-y-2">
 
-                            <span>Open cash session</span>
+                            <span>{t('remittance.registration.cashSession')}</span>
 
                             <select
                                 value={sessionId}
@@ -953,14 +995,14 @@ function RegistrationForm({
                                 }
                             >
 
-                                <option value={0}>Select cash session</option>
+                                <option value={0}>{t('remittance.registration.selectSession')}</option>
 
                                 {eligibleSessions.map(item => (
 
                                     <option key={item.id} value={item.id}>
                                         {item.register_code}
                                         {' - '}
-                                        {item.business_date}
+                                        {date(item.business_date)}
                                     </option>
 
                                 ))}
@@ -969,7 +1011,7 @@ function RegistrationForm({
 
                             {sessionId > 0 && !cashReady && (
                                 <span className="block text-sm text-amber-600">
-                                    An eligible session and opening cash count are required.
+                                    {t('remittance.registration.sessionRequired')}
                                 </span>
                             )}
 
@@ -980,7 +1022,7 @@ function RegistrationForm({
                     <div className="grid gap-4 sm:grid-cols-2">
 
                         <label className="space-y-2">
-                            <span>Sender name</span>
+                            <span>{t('remittance.registration.senderName')}</span>
                             <input
                                 required
                                 maxLength={150}
@@ -991,7 +1033,7 @@ function RegistrationForm({
                         </label>
 
                         <label className="space-y-2">
-                            <span>Receiver name</span>
+                            <span>{t('remittance.registration.receiverName')}</span>
                             <input
                                 required
                                 maxLength={150}
@@ -1002,9 +1044,10 @@ function RegistrationForm({
                         </label>
 
                         <label className="space-y-2">
-                            <span>Sender phone</span>
+                            <span>{t('remittance.registration.senderPhone')}</span>
                             <input
                                 type="tel"
+                                dir="ltr"
                                 maxLength={30}
                                 className={inputClass}
                                 value={senderPhone}
@@ -1013,9 +1056,10 @@ function RegistrationForm({
                         </label>
 
                         <label className="space-y-2">
-                            <span>Receiver phone</span>
+                            <span>{t('remittance.registration.receiverPhone')}</span>
                             <input
                                 type="tel"
+                                dir="ltr"
                                 maxLength={30}
                                 className={inputClass}
                                 value={receiverPhone}
@@ -1024,7 +1068,7 @@ function RegistrationForm({
                         </label>
 
                         <label className="space-y-2">
-                            <span>External reference</span>
+                            <span>{t('remittance.registration.externalReference')}</span>
                             <input
                                 required={direction === 'incoming'}
                                 maxLength={100}
@@ -1035,10 +1079,13 @@ function RegistrationForm({
                         </label>
 
                         <label className="space-y-2">
-                            <span>Amount {account?.currency ?? ''}</span>
+                            <span>{t('remittance.registration.amount', {
+                                currency: account?.currency ?? '',
+                            })}</span>
                             <input
                                 required
                                 inputMode="decimal"
+                                dir="ltr"
                                 className={inputClass}
                                 value={amount}
                                 onChange={event => setAmount(event.target.value)}
@@ -1047,7 +1094,7 @@ function RegistrationForm({
 
                         <label className="space-y-2">
 
-                            <span>Commission method</span>
+                            <span>{t('remittance.registration.commissionMethod')}</span>
 
                             <select
                                 className={inputClass}
@@ -1058,15 +1105,15 @@ function RegistrationForm({
                                     )
                                 }
                             >
-                                <option value="added">Added</option>
-                                <option value="deducted">Deducted</option>
+                                <option value="added">{t('remittance.registration.added')}</option>
+                                <option value="deducted">{t('remittance.registration.deducted')}</option>
                             </select>
 
                         </label>
 
                         <label className="space-y-2">
 
-                            <span>Commission mode</span>
+                            <span>{t('remittance.registration.commissionMode')}</span>
 
                             <select
                                 className={inputClass}
@@ -1077,8 +1124,8 @@ function RegistrationForm({
                                     )
                                 }
                             >
-                                <option value="automatic">Automatic</option>
-                                <option value="manual">Manual</option>
+                                <option value="automatic">{t('remittance.registration.automatic')}</option>
+                                <option value="manual">{t('remittance.registration.manual')}</option>
                             </select>
 
                         </label>
@@ -1086,9 +1133,10 @@ function RegistrationForm({
                         {commissionMode === 'manual' && (
 
                             <label className="space-y-2">
-                                <span>Manual commission</span>
+                                <span>{t('remittance.registration.manualCommission')}</span>
                                 <input
                                     inputMode="decimal"
+                                    dir="ltr"
                                     className={inputClass}
                                     value={manualCommission}
                                     onChange={event =>
@@ -1100,9 +1148,10 @@ function RegistrationForm({
                         )}
 
                         <label className="space-y-2">
-                            <span>Sender discount</span>
+                            <span>{t('remittance.registration.senderDiscount')}</span>
                             <input
                                 inputMode="decimal"
+                                dir="ltr"
                                 className={inputClass}
                                 value={senderDiscount}
                                 onChange={event => setSenderDiscount(event.target.value)}
@@ -1113,7 +1162,7 @@ function RegistrationForm({
 
                     <label className="block space-y-2">
 
-                        <span>Commission reason</span>
+                        <span>{t('remittance.registration.commissionReason')}</span>
 
                         <textarea
                             className={inputClass}
@@ -1126,7 +1175,7 @@ function RegistrationForm({
 
                     <label className="block space-y-2">
 
-                        <span>Notes</span>
+                        <span>{t('remittance.registration.notes')}</span>
 
                         <textarea
                             className={inputClass}
@@ -1143,7 +1192,7 @@ function RegistrationForm({
                         disabled={!account || accountQuery.isError}
                         onClick={() => void calculatePreview()}
                     >
-                        Calculate commission
+                        {t('remittance.registration.calculate')}
                     </button>
 
                     {preview && (
@@ -1151,29 +1200,29 @@ function RegistrationForm({
                         <div className="space-y-4 rounded-xl border border-primary/40 p-4">
 
                             <h3 className="font-bold">
-                                Commission preview
+                                {t('remittance.registration.preview')}
                             </h3>
 
                             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
                                 {[
-                                    ['Principal', preview.amount],
-                                    ['Sender commission', preview.sender_commission],
-                                    ['Receiver commission', preview.receiver_commission],
-                                    ['Discount', preview.commission_discount],
-                                    ['Total commission', preview.total_commission],
-                                    ['Customer amount', preview.customer_amount],
-                                    ['Payout amount', preview.payout_amount],
+                                    ['remittance.registration.principal', preview.amount],
+                                    ['remittance.registration.senderCommission', preview.sender_commission],
+                                    ['remittance.registration.receiverCommission', preview.receiver_commission],
+                                    ['remittance.registration.discount', preview.commission_discount],
+                                    ['remittance.registration.totalCommission', preview.total_commission],
+                                    ['remittance.registration.customerAmount', preview.customer_amount],
+                                    ['remittance.registration.payoutAmount', preview.payout_amount],
                                 ].map(([label, value]) => (
 
                                     <div key={label}>
 
                                         <dt className="text-sm opacity-70">
-                                            {label}
+                                            {t(label)}
                                         </dt>
 
                                         <dd className="font-bold">
-                                            {value} {preview.currency_code}
+                                            <bdi dir="ltr">{value} {preview.currency_code}</bdi>
                                         </dd>
 
                                     </div>
@@ -1190,7 +1239,7 @@ function RegistrationForm({
                                     !cashReady
                                 }
                             >
-                                Register remittance
+                                {t('remittance.registration.register')}
                             </button>
 
                         </div>
@@ -1206,19 +1255,18 @@ function RegistrationForm({
                 <div className="space-y-4 rounded-xl border border-emerald-500 p-5">
 
                     <h3 className="font-bold text-emerald-600">
-                        Recorded remittance
+                        {t('remittance.registration.recorded')}
                     </h3>
 
                     {recordedQuery.isError ? (
                         <p role="alert" className="text-red-600">
-                            Remittance recorded, but its current status
-                            could not be refreshed. Check remittance history.
+                            {t('remittance.registration.refreshFailed')}
                         </p>
                     ) : recordedQuery.data ? (
                         <>
                             {recordedQuery.isFetching && (
                                 <p role="status" className="text-sm">
-                                    Refreshing remittance details...
+                                    {t('remittance.registration.refreshing')}
                                 </p>
                             )}
 
@@ -1229,7 +1277,7 @@ function RegistrationForm({
                         </>
                     ) : (
                         <p role="status">
-                            Loading recorded remittance...
+                            {t('remittance.registration.loadingRecorded')}
                         </p>
                     )}
 

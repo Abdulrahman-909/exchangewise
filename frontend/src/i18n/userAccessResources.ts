@@ -1,0 +1,82 @@
+export const userAccessResources = {
+    "en": {
+        "users.access.title": "Account access management",
+        "users.access.changeRole": "Change role",
+        "users.access.resetPassword": "Reset password",
+        "users.access.ownerWarning": "The owner role grants full application administration access.",
+        "users.access.deactivate": "Deactivate account",
+        "users.access.activate": "Activate account",
+        "users.access.changeRoleTitle": "Change user role",
+        "users.access.confirmDeactivation": "Confirm account deactivation",
+        "users.access.confirmActivation": "Confirm account activation",
+        "users.access.resetPasswordTitle": "Reset user password",
+        "users.access.deactivationWarning": "This account will lose access to ExchangeWise. Existing financial records will be preserved.",
+        "users.access.activationWarning": "This user will be allowed to log in again. Previously invalidated sessions will remain invalid.",
+        "users.access.processing": "Processing...",
+        "users.access.confirmOperation": "Confirm operation",
+        "users.access.newRole": "New role",
+        "users.access.newPassword": "New password",
+        "users.access.confirmPassword": "Confirm new password",
+        "users.access.targetAccount": "Target account: {{username}}",
+        "users.access.confirmation": "I confirm this operation for {{username}}.",
+        "users.access.sessionWarning": "Existing authenticated sessions will be invalidated after a successful change.",
+        "users.access.confirmationRequired": "Confirm the requested operation first.",
+        "users.access.differentRole": "Select a different role.",
+        "users.access.roleChanged.owner": "Role changed to Owner. The user must log in again.",
+        "users.access.roleChanged.manager": "Role changed to Manager. The user must log in again.",
+        "users.access.roleChanged.accountant": "Role changed to Accountant. The user must log in again.",
+        "users.access.roleChanged.cashier": "Role changed to Cashier. The user must log in again.",
+        "users.access.roleChanged.viewer": "Role changed to Viewer. The user must log in again.",
+        "users.access.deactivated": "Account deactivated successfully.",
+        "users.access.activated": "Account activated successfully.",
+        "users.access.passwordReset": "Password reset successfully. The user must log in again."
+    },
+    "fa": {
+        "users.access.title": "\u0645\u062f\u06cc\u0631\u06cc\u062a \u062f\u0633\u062a\u0631\u0633\u06cc \u062d\u0633\u0627\u0628 \u06a9\u0627\u0631\u0628\u0631\u06cc",
+        "users.access.changeRole": "\u062a\u063a\u06cc\u06cc\u0631 \u0646\u0642\u0634",
+        "users.access.resetPassword": "\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0631\u0645\u0632 \u0639\u0628\u0648\u0631",
+        "users.access.ownerWarning": "\u0646\u0642\u0634 \u0645\u062f\u06cc\u0631 \u0633\u06cc\u0633\u062a\u0645 \u0635\u0644\u0627\u062d\u06cc\u062a \u06a9\u0627\u0645\u0644 \u0645\u062f\u06cc\u0631\u06cc\u062a \u0628\u0631\u0646\u0627\u0645\u0647 \u0631\u0627 \u0641\u0631\u0627\u0647\u0645 \u0645\u06cc\u200c\u06a9\u0646\u062f.",
+        "users.access.deactivate": "\u063a\u06cc\u0631\u0641\u0639\u0627\u0644 \u06a9\u0631\u062f\u0646 \u062d\u0633\u0627\u0628",
+        "users.access.activate": "\u0641\u0639\u0627\u0644 \u06a9\u0631\u062f\u0646 \u062d\u0633\u0627\u0628",
+        "users.access.changeRoleTitle": "\u062a\u063a\u06cc\u06cc\u0631 \u0646\u0642\u0634 \u06a9\u0627\u0631\u0628\u0631",
+        "users.access.confirmDeactivation": "\u062a\u0623\u06cc\u06cc\u062f \u063a\u06cc\u0631\u0641\u0639\u0627\u0644\u200c\u0633\u0627\u0632\u06cc \u062d\u0633\u0627\u0628",
+        "users.access.confirmActivation": "\u062a\u0623\u06cc\u06cc\u062f \u0641\u0639\u0627\u0644\u200c\u0633\u0627\u0632\u06cc \u062d\u0633\u0627\u0628",
+        "users.access.resetPasswordTitle": "\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u06a9\u0627\u0631\u0628\u0631",
+        "users.access.deactivationWarning": "\u062f\u0633\u062a\u0631\u0633\u06cc \u0627\u06cc\u0646 \u062d\u0633\u0627\u0628 \u0628\u0647 ExchangeWise \u0642\u0637\u0639 \u062e\u0648\u0627\u0647\u062f \u0634\u062f. \u0633\u0648\u0627\u0628\u0642 \u0645\u0627\u0644\u06cc \u0645\u0648\u062c\u0648\u062f \u062d\u0641\u0638 \u062e\u0648\u0627\u0647\u0646\u062f \u0634\u062f.",
+        "users.access.activationWarning": "\u0627\u06cc\u0646 \u06a9\u0627\u0631\u0628\u0631 \u062f\u0648\u0628\u0627\u0631\u0647 \u0627\u062c\u0627\u0632\u0647 \u0648\u0631\u0648\u062f \u062e\u0648\u0627\u0647\u062f \u062f\u0627\u0634\u062a. \u0646\u0634\u0633\u062a\u200c\u0647\u0627\u06cc \u0642\u0628\u0644\u0627\u064b \u0628\u0627\u0637\u0644\u200c\u0634\u062f\u0647 \u0647\u0645\u0686\u0646\u0627\u0646 \u0646\u0627\u0645\u0639\u062a\u0628\u0631 \u062e\u0648\u0627\u0647\u0646\u062f \u0645\u0627\u0646\u062f.",
+        "users.access.processing": "\u062f\u0631 \u062d\u0627\u0644 \u0627\u062c\u0631\u0627...",
+        "users.access.confirmOperation": "\u062a\u0623\u06cc\u06cc\u062f \u0639\u0645\u0644\u06cc\u0627\u062a",
+        "users.access.newRole": "\u0646\u0642\u0634 \u062c\u062f\u06cc\u062f",
+        "users.access.newPassword": "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062c\u062f\u06cc\u062f",
+        "users.access.confirmPassword": "\u062a\u0623\u06cc\u06cc\u062f \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062c\u062f\u06cc\u062f",
+        "users.access.targetAccount": "\u062d\u0633\u0627\u0628 \u0645\u0648\u0631\u062f \u0646\u0638\u0631: {{username}}",
+        "users.access.confirmation": "\u0627\u06cc\u0646 \u0639\u0645\u0644\u06cc\u0627\u062a \u0631\u0627 \u0628\u0631\u0627\u06cc {{username}} \u062a\u0623\u06cc\u06cc\u062f \u0645\u06cc\u200c\u06a9\u0646\u0645.",
+        "users.access.sessionWarning": "\u067e\u0633 \u0627\u0632 \u062a\u063a\u06cc\u06cc\u0631 \u0645\u0648\u0641\u0642\u0627\u0646\u0647\u060c \u0646\u0634\u0633\u062a\u200c\u0647\u0627\u06cc \u0627\u062d\u0631\u0627\u0632 \u0647\u0648\u06cc\u062a\u200c\u0634\u062f\u0647 \u0645\u0648\u062c\u0648\u062f \u0628\u0627\u0637\u0644 \u062e\u0648\u0627\u0647\u0646\u062f \u0634\u062f.",
+        "users.access.confirmationRequired": "\u0627\u0628\u062a\u062f\u0627 \u0639\u0645\u0644\u06cc\u0627\u062a \u0645\u0648\u0631\u062f \u0646\u0638\u0631 \u0631\u0627 \u062a\u0623\u06cc\u06cc\u062f \u06a9\u0646\u06cc\u062f.",
+        "users.access.differentRole": "\u06cc\u06a9 \u0646\u0642\u0634 \u0645\u062a\u0641\u0627\u0648\u062a \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f.",
+        "users.access.roleChanged.owner": "\u0646\u0642\u0634 \u06a9\u0627\u0631\u0628\u0631 \u0628\u0647 \u0645\u062f\u06cc\u0631 \u0633\u06cc\u0633\u062a\u0645 \u062a\u063a\u06cc\u06cc\u0631 \u06cc\u0627\u0641\u062a. \u06a9\u0627\u0631\u0628\u0631 \u0628\u0627\u06cc\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062f \u0633\u06cc\u0633\u062a\u0645 \u0634\u0648\u062f.",
+        "users.access.roleChanged.manager": "\u0646\u0642\u0634 \u06a9\u0627\u0631\u0628\u0631 \u0628\u0647 \u0645\u062f\u06cc\u0631 \u0627\u062c\u0631\u0627\u06cc\u06cc \u062a\u063a\u06cc\u06cc\u0631 \u06cc\u0627\u0641\u062a. \u06a9\u0627\u0631\u0628\u0631 \u0628\u0627\u06cc\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062f \u0633\u06cc\u0633\u062a\u0645 \u0634\u0648\u062f.",
+        "users.access.roleChanged.accountant": "\u0646\u0642\u0634 \u06a9\u0627\u0631\u0628\u0631 \u0628\u0647 \u0645\u062d\u0627\u0633\u0628 \u062a\u063a\u06cc\u06cc\u0631 \u06cc\u0627\u0641\u062a. \u06a9\u0627\u0631\u0628\u0631 \u0628\u0627\u06cc\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062f \u0633\u06cc\u0633\u062a\u0645 \u0634\u0648\u062f.",
+        "users.access.roleChanged.cashier": "\u0646\u0642\u0634 \u06a9\u0627\u0631\u0628\u0631 \u0628\u0647 \u0635\u0646\u062f\u0648\u0642\u200c\u062f\u0627\u0631 \u062a\u063a\u06cc\u06cc\u0631 \u06cc\u0627\u0641\u062a. \u06a9\u0627\u0631\u0628\u0631 \u0628\u0627\u06cc\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062f \u0633\u06cc\u0633\u062a\u0645 \u0634\u0648\u062f.",
+        "users.access.roleChanged.viewer": "\u0646\u0642\u0634 \u06a9\u0627\u0631\u0628\u0631 \u0628\u0647 \u0645\u0634\u0627\u0647\u062f\u0647\u200c\u06a9\u0646\u0646\u062f\u0647 \u062a\u063a\u06cc\u06cc\u0631 \u06cc\u0627\u0641\u062a. \u06a9\u0627\u0631\u0628\u0631 \u0628\u0627\u06cc\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062f \u0633\u06cc\u0633\u062a\u0645 \u0634\u0648\u062f.",
+        "users.access.deactivated": "\u062d\u0633\u0627\u0628 \u0645\u0648\u0641\u0642\u0627\u0646\u0647 \u063a\u06cc\u0631\u0641\u0639\u0627\u0644 \u0634\u062f.",
+        "users.access.activated": "\u062d\u0633\u0627\u0628 \u0645\u0648\u0641\u0642\u0627\u0646\u0647 \u0641\u0639\u0627\u0644 \u0634\u062f.",
+        "users.access.passwordReset": "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0645\u0648\u0641\u0642\u0627\u0646\u0647 \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0634\u062f. \u06a9\u0627\u0631\u0628\u0631 \u0628\u0627\u06cc\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062f \u0633\u06cc\u0633\u062a\u0645 \u0634\u0648\u062f."
+    }
+};
+
+export const userAccessErrorKeys: Record<string, string> = {
+    "Confirm the requested operation first.": "users.access.confirmationRequired",
+    "Select a different role.": "users.access.differentRole"
+};
+
+export const userAccessNoticeKeys: Record<string, string> = {
+    "Role changed to Owner. The user must log in again.": "users.access.roleChanged.owner",
+    "Role changed to Manager. The user must log in again.": "users.access.roleChanged.manager",
+    "Role changed to Accountant. The user must log in again.": "users.access.roleChanged.accountant",
+    "Role changed to Cashier. The user must log in again.": "users.access.roleChanged.cashier",
+    "Role changed to Viewer. The user must log in again.": "users.access.roleChanged.viewer",
+    "Account deactivated successfully.": "users.access.deactivated",
+    "Account activated successfully.": "users.access.activated",
+    "Password reset successfully. The user must log in again.": "users.access.passwordReset"
+};

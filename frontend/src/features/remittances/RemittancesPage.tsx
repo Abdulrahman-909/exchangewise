@@ -1,3 +1,4 @@
+import { useAppLanguage } from '../../i18n';
 import CommissionRuleManagement from './components/CommissionRuleManagement';
 import RemittanceRegistrationForm from './components/RemittanceRegistrationForm';
 import { ArrowLeftRight } from 'lucide-react';
@@ -21,6 +22,8 @@ interface LayoutContext {
 
 export default function RemittancesPage() {
 
+    const { t } = useAppLanguage();
+
     const { darkMode } =
         useOutletContext<LayoutContext>();
 
@@ -33,7 +36,7 @@ export default function RemittancesPage() {
 
         return (
             <p role="alert">
-                You do not have permission to view remittances.
+                {t('remittance.read.denied')}
             </p>
         );
     }
@@ -53,6 +56,8 @@ function RemittancesContent({
     darkMode: boolean;
 }) {
 
+    const { t, direction } = useAppLanguage();
+
     const panelClass = darkMode
         ? 'border-slate-700 bg-slate-900'
         : 'border-slate-200 bg-white';
@@ -62,7 +67,7 @@ function RemittancesContent({
         : 'text-slate-500';
 
     return (
-        <div className="space-y-6" dir="ltr">
+        <div className="space-y-6" dir={direction}>
 
             <section
                 className={`rounded-2xl border p-6 ${panelClass}`}
@@ -79,12 +84,11 @@ function RemittancesContent({
                     <div>
 
                         <h1 className="text-2xl font-bold">
-                            Remittance Management
+                            {t('remittance.read.management')}
                         </h1>
 
                         <p className={`mt-2 ${mutedClass}`}>
-                            Manage incoming and outgoing remittances,
-                            commissions and partner transactions.
+                            {t('remittance.read.description')}
                         </p>
 
                     </div>

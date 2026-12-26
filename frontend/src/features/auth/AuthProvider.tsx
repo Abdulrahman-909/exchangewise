@@ -74,7 +74,7 @@ export default function AuthProvider({
 
       if (status !== 401 && status !== 403) {
         setSessionError(
-          'ارتباط با سرور برقرار نشد.'
+          'auth.connectionError'
         )
       }
 
@@ -123,7 +123,7 @@ export default function AuthProvider({
         if (status !== 401 && status !== 403) {
 
           setSessionError(
-            'ارتباط با سرور برقرار نشد.'
+            'auth.connectionError'
           )
 
         }

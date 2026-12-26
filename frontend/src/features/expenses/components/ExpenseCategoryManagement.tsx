@@ -4,6 +4,7 @@ import {
 } from 'react';
 
 import type { FormEvent } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import {
     useExpenseCategories,
@@ -45,8 +46,8 @@ function kindLabel(
 ): string {
 
     return kind === 'income'
-        ? 'Income'
-        : 'Expense';
+        ? 'expense.categories.income'
+        : 'expense.categories.expense';
 }
 
 
@@ -55,6 +56,9 @@ export default function ExpenseCategoryManagement({
 }: {
     darkMode: boolean;
 }) {
+
+    const { t, direction, errorText } =
+        useExchangeLocalization();
 
     const { canManage } =
         useExpensePermissions();
@@ -185,7 +189,7 @@ export default function ExpenseCategoryManagement({
         if (!/^[A-Z0-9][A-Z0-9_-]{0,19}$/.test(code)) {
 
             setError(
-                'Enter a valid category code using up to 20 letters, numbers, underscores or hyphens.',
+                'expense.categories.invalidCode',
             );
 
             return;
@@ -194,7 +198,7 @@ export default function ExpenseCategoryManagement({
         if (!name_en) {
 
             setError(
-                'The English category name is required.',
+                'expense.categories.englishRequired',
             );
 
             return;
@@ -226,7 +230,7 @@ export default function ExpenseCategoryManagement({
                 });
 
                 setMessage(
-                    'Category updated successfully.',
+                    'expense.categories.updated',
                 );
 
             } else {
@@ -241,7 +245,7 @@ export default function ExpenseCategoryManagement({
                 });
 
                 setMessage(
-                    'Category created successfully.',
+                    'expense.categories.created',
                 );
             }
 
@@ -267,12 +271,12 @@ export default function ExpenseCategoryManagement({
 
 
     return (
-        <div className="space-y-5">
+        <div dir={direction} className="space-y-5">
 
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h2 className="text-xl font-bold">
-                    Income and Expense Categories
+                    {t('expense.categories.title')}
                 </h2>
 
                 <div className="flex flex-wrap gap-2">
@@ -285,7 +289,7 @@ export default function ExpenseCategoryManagement({
                             void categories.refetch();
                         }}
                     >
-                        Refresh
+                        {t('expense.categories.refresh')}
                     </button>
 
                     {canManage && (
@@ -295,7 +299,7 @@ export default function ExpenseCategoryManagement({
                             disabled={busy}
                             onClick={openNew}
                         >
-                            + New Category
+                            {t('expense.categories.new')}
                         </button>
                     )}
 
@@ -308,7 +312,7 @@ export default function ExpenseCategoryManagement({
                     role="status"
                     className="text-emerald-500"
                 >
-                    {message}
+                    {t(message)}
                 </p>
             )}
 
@@ -317,7 +321,10 @@ export default function ExpenseCategoryManagement({
                     role="alert"
                     className="text-red-500"
                 >
-                    {error}
+                    {error === 'expense.categories.invalidCode' ||
+                        error === 'expense.categories.englishRequired'
+                        ? t(error)
+                        : errorText(error)}
                 </p>
             )}
 
@@ -330,21 +337,22 @@ export default function ExpenseCategoryManagement({
 
                     <h3 className="font-bold">
                         {editingId
-                            ? 'Edit Category'
-                            : 'Create Category'}
+                            ? t('expense.categories.editTitle')
+                            : t('expense.categories.createTitle')}
                     </h3>
 
                     <div className="grid gap-4 md:grid-cols-2">
 
                         <label className="space-y-1">
 
-                            <span>Category code</span>
+                            <span>{t('expense.categories.categoryCode')}</span>
 
                             <input
                                 className={inputClass}
                                 required
                                 maxLength={20}
                                 disabled={busy || editingId > 0}
+                                dir="ltr"
                                 value={form.code}
                                 onChange={event =>
                                     setForm(previous => ({
@@ -358,7 +366,7 @@ export default function ExpenseCategoryManagement({
 
                         <label className="space-y-1">
 
-                            <span>Category type</span>
+                            <span>{t('expense.categories.categoryType')}</span>
 
                             <select
                                 className={inputClass}
@@ -372,11 +380,11 @@ export default function ExpenseCategoryManagement({
                                 }
                             >
                                 <option value="expense">
-                                    Expense
+                                    {t('expense.categories.expense')}
                                 </option>
 
                                 <option value="income">
-                                    Income
+                                    {t('expense.categories.income')}
                                 </option>
 
                             </select>
@@ -385,13 +393,14 @@ export default function ExpenseCategoryManagement({
 
                         <label className="space-y-1">
 
-                            <span>English name</span>
+                            <span>{t('expense.categories.englishName')}</span>
 
                             <input
                                 className={inputClass}
                                 required
                                 maxLength={150}
                                 disabled={busy}
+                                dir="ltr"
                                 value={form.name_en}
                                 onChange={event =>
                                     setForm(previous => ({
@@ -405,7 +414,7 @@ export default function ExpenseCategoryManagement({
 
                         <label className="space-y-1">
 
-                            <span>Dari name</span>
+                            <span>{t('expense.categories.dariName')}</span>
 
                             <input
                                 className={inputClass}
@@ -427,7 +436,7 @@ export default function ExpenseCategoryManagement({
 
                     <label className="block space-y-1">
 
-                        <span>Description</span>
+                        <span>{t('expense.categories.description')}</span>
 
                         <textarea
                             className={inputClass}
@@ -463,15 +472,12 @@ export default function ExpenseCategoryManagement({
                                     }
                                 />
 
-                                Category is active
+                                {t('expense.categories.activeCategory')}
 
                             </label>
 
                             <p className="text-sm opacity-70">
-                                Category code and type cannot
-                                be changed after creation.
-                                Inactive categories remain
-                                available in historical records.
+                                {t('expense.categories.editExplanation')}
                             </p>
 
                         </>
@@ -486,8 +492,8 @@ export default function ExpenseCategoryManagement({
                             className={primaryButton}
                         >
                             {busy
-                                ? 'Saving...'
-                                : 'Save Category'}
+                                ? t('expense.categories.saving')
+                                : t('expense.categories.save')}
                         </button>
 
                         <button
@@ -499,7 +505,7 @@ export default function ExpenseCategoryManagement({
                                 setError('');
                             }}
                         >
-                            Cancel
+                            {t('expense.categories.cancel')}
                         </button>
 
                     </div>
@@ -512,11 +518,11 @@ export default function ExpenseCategoryManagement({
 
                 <label className="space-y-1">
 
-                    <span>Search categories</span>
+                    <span>{t('expense.categories.search')}</span>
 
                     <input
                         className={inputClass}
-                        placeholder="Code or name"
+                        placeholder={t('expense.categories.searchPlaceholder')}
                         maxLength={150}
                         value={search}
                         onChange={event => {
@@ -529,7 +535,7 @@ export default function ExpenseCategoryManagement({
 
                 <label className="space-y-1">
 
-                    <span>Category type</span>
+                    <span>{t('expense.categories.categoryType')}</span>
 
                     <select
                         className={inputClass}
@@ -543,14 +549,14 @@ export default function ExpenseCategoryManagement({
                             setPage(1);
                         }}
                     >
-                        <option value="">All types</option>
+                        <option value="">{t('expense.categories.allTypes')}</option>
 
                         <option value="income">
-                            Income
+                            {t('expense.categories.income')}
                         </option>
 
                         <option value="expense">
-                            Expense
+                            {t('expense.categories.expense')}
                         </option>
 
                     </select>
@@ -559,7 +565,7 @@ export default function ExpenseCategoryManagement({
 
                 <label className="space-y-1">
 
-                    <span>Category status</span>
+                    <span>{t('expense.categories.categoryStatus')}</span>
 
                     <select
                         className={inputClass}
@@ -575,15 +581,15 @@ export default function ExpenseCategoryManagement({
                         }}
                     >
                         <option value="all">
-                            All statuses
+                            {t('expense.categories.allStatuses')}
                         </option>
 
                         <option value="active">
-                            Active
+                            {t('expense.categories.active')}
                         </option>
 
                         <option value="inactive">
-                            Inactive
+                            {t('expense.categories.inactive')}
                         </option>
 
                     </select>
@@ -597,11 +603,11 @@ export default function ExpenseCategoryManagement({
                 className={secondaryButton}
                 onClick={resetFilters}
             >
-                Reset Filters
+                {t('expense.categories.reset')}
             </button>
 
             {categories.isPending && (
-                <p>Loading categories...</p>
+                <p>{t('expense.categories.loading')}</p>
             )}
 
             {categories.isError && (
@@ -609,7 +615,7 @@ export default function ExpenseCategoryManagement({
                     role="alert"
                     className="text-red-500"
                 >
-                    {getApiErrorMessage(categories.error)}
+                    {errorText(getApiErrorMessage(categories.error))}
                 </p>
             )}
 
@@ -618,31 +624,31 @@ export default function ExpenseCategoryManagement({
                 <>
 
                     <p className="text-sm opacity-70">
-                        Total matching categories: {categories.data.count}
+                        {t('expense.categories.total', { count: categories.data.count })}
                     </p>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
 
                                 <tr className="border-b border-slate-500/30">
 
                                     {[
-                                        'Code',
-                                        'English name',
-                                        'Dari name',
-                                        'Type',
-                                        'Status',
-                                        'Actions',
+                                        'expense.categories.code',
+                                        'expense.categories.englishName',
+                                        'expense.categories.dariName',
+                                        'expense.categories.type',
+                                        'expense.categories.status',
+                                        'expense.categories.actions',
                                     ].map(label => (
 
                                         <th
                                             key={label}
                                             className="p-3"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -660,15 +666,15 @@ export default function ExpenseCategoryManagement({
                                         className="border-b border-slate-500/20"
                                     >
 
-                                        <td className="p-3 font-medium">
+                                        <td dir="ltr" className="p-3 font-medium">
                                             {category.code}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {category.name_en}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="rtl" className="p-3">
                                             {category.name_fa || '-'}
                                         </td>
 
@@ -681,7 +687,7 @@ export default function ExpenseCategoryManagement({
                                                         : 'bg-amber-500/10 text-amber-600'
                                                 }`}
                                             >
-                                                {kindLabel(category.kind)}
+                                                {t(kindLabel(category.kind))}
                                             </span>
 
                                         </td>
@@ -696,8 +702,8 @@ export default function ExpenseCategoryManagement({
                                                 }
                                             >
                                                 {category.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
+                                                    ? t('expense.categories.active')
+                                                    : t('expense.categories.inactive')}
                                             </span>
 
                                         </td>
@@ -714,7 +720,7 @@ export default function ExpenseCategoryManagement({
                                                     }
                                                     className="text-blue-500 disabled:opacity-40"
                                                 >
-                                                    Edit
+                                                    {t('expense.categories.edit')}
                                                 </button>
 
                                             )}
@@ -733,7 +739,7 @@ export default function ExpenseCategoryManagement({
 
                     {!categories.data.results.length && (
                         <p className="py-4 opacity-70">
-                            No categories found.
+                            {t('expense.categories.empty')}
                         </p>
                     )}
 
@@ -752,11 +758,14 @@ export default function ExpenseCategoryManagement({
                                 )
                             }
                         >
-                            Previous
+                            {t('expense.categories.previous')}
                         </button>
 
                         <span>
-                            Page {categories.data.page} of {categories.data.total_pages}
+                            {t('expense.categories.page', {
+                                page: categories.data.page,
+                                total: categories.data.total_pages,
+                            })}
                         </span>
 
                         <button
@@ -770,7 +779,7 @@ export default function ExpenseCategoryManagement({
                                 setPage(previous => previous + 1)
                             }
                         >
-                            Next
+                            {t('expense.categories.next')}
                         </button>
 
                     </div>

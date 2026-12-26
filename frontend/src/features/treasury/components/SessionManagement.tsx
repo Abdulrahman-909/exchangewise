@@ -1,3 +1,5 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { treasurySessionErrorKeys } from '../../../i18n/treasurySessionResources';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -26,6 +28,38 @@ interface Props {
 export default function SessionManagement({
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        language,
+        direction,
+        date,
+        dateTime,
+        errorText,
+    } = useExchangeLocalization();
+
+    function localizedError(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                treasurySessionErrorKeys,
+                message,
+            )
+        ) {
+            return t(treasurySessionErrorKeys[message]);
+        }
+
+        return errorText(message);
+    }
+
+    function localizedRegisterName(
+        register: { name_en: string; name_fa: string },
+    ): string {
+
+        return language === 'fa'
+            ? register.name_fa || register.name_en
+            : register.name_en || register.name_fa;
+    }
 
     const permissions = useTreasuryPermissions();
 
@@ -90,6 +124,20 @@ export default function SessionManagement({
         'inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50';
 
     const registerList = registers.data ?? [];
+
+    function sessionRegisterName(
+        registerId: number,
+        fallback: string,
+    ): string {
+
+        const register = registerList.find(
+            item => item.id === registerId,
+        );
+
+        return register
+            ? localizedRegisterName(register)
+            : fallback;
+    }
 
     const accountList = accounts.data ?? [];
 
@@ -183,7 +231,7 @@ export default function SessionManagement({
             setNotes('');
 
             setSuccess(
-                `Session opened for ${session.register_code}. Record opening cash counts before performing cash movements.`
+                session.register_code
             );
 
         } catch (error) {
@@ -199,6 +247,7 @@ export default function SessionManagement({
     return (
 
         <section
+            dir={direction}
             className={`space-y-5 rounded-2xl border p-6 ${panelClass}`}
         >
 
@@ -214,11 +263,11 @@ export default function SessionManagement({
                     <div>
 
                         <h2 className="text-lg font-bold">
-                            Cash Session Management
+                            {t('treasury.session.title')}
                         </h2>
 
                         <p className={`mt-1 text-sm ${mutedClass}`}>
-                            Manage daily register sessions.
+                            {t('treasury.session.description')}
                         </p>
 
                     </div>
@@ -239,7 +288,7 @@ export default function SessionManagement({
                         }
                     />
 
-                    Refresh
+                    {t('treasury.session.refresh')}
 
                 </button>
 
@@ -251,8 +300,7 @@ export default function SessionManagement({
                     role="alert"
                     className="rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
                 >
-                    Some session information could not be loaded.
-                    Refresh before continuing.
+                    {t('treasury.session.loadingError')}
                 </p>
 
             )}
@@ -263,7 +311,7 @@ export default function SessionManagement({
                     role="alert"
                     className="rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
                 >
-                    {error}
+                    {localizedError(error)}
                 </p>
 
             )}
@@ -274,7 +322,9 @@ export default function SessionManagement({
                     role="status"
                     className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-600"
                 >
-                    {success}
+                    {t('treasury.session.successOpened', {
+                        register: success,
+                    })}
                 </p>
 
             )}
@@ -294,15 +344,13 @@ export default function SessionManagement({
                         />
 
                         <h3 className="font-semibold">
-                            Open Cash Session
+                            {t('treasury.session.openTitle')}
                         </h3>
 
                     </div>
 
                     <p className={`text-sm ${mutedClass}`}>
-                        The business date is assigned by the server.
-                        Only configured registers without an open
-                        session can be selected.
+                        {t('treasury.session.openDescription')}
                     </p>
 
                     <fieldset
@@ -315,7 +363,7 @@ export default function SessionManagement({
 
                         <label className="space-y-1 text-sm">
 
-                            <span>Cash register</span>
+                            <span>{t('treasury.session.cashRegister')}</span>
 
                             <select
                                 required
@@ -329,7 +377,7 @@ export default function SessionManagement({
                             >
 
                                 <option value="">
-                                    Select register
+                                    {t('treasury.session.selectRegister')}
                                 </option>
 
                                 {availableRegisters.map(register => (
@@ -338,7 +386,7 @@ export default function SessionManagement({
                                         key={register.id}
                                         value={register.id}
                                     >
-                                        {register.code} - {register.name_en}
+                                        {register.code} - {localizedRegisterName(register)}
                                     </option>
 
                                 ))}
@@ -349,7 +397,7 @@ export default function SessionManagement({
 
                         <label className="space-y-1 text-sm">
 
-                            <span>Opening notes</span>
+                            <span>{t('treasury.session.openingNotes')}</span>
 
                             <textarea
                                 rows={2}
@@ -359,7 +407,7 @@ export default function SessionManagement({
                                     setNotes(event.target.value)
                                 }
                                 className={inputClass}
-                                placeholder="Optional session notes"
+                                placeholder={t('treasury.session.notesPlaceholder')}
                             />
 
                         </label>
@@ -370,8 +418,7 @@ export default function SessionManagement({
                         availableRegisters.length === 0 && (
 
                         <p className={`text-sm ${mutedClass}`}>
-                            No configured registers are currently
-                            available for opening.
+                            {t('treasury.session.noAvailableRegisters')}
                         </p>
 
                     )}
@@ -393,8 +440,8 @@ export default function SessionManagement({
                         <LockOpen size={16} />
 
                         {openSession.isPending
-                            ? 'Opening...'
-                            : 'Open Session'}
+                            ? t('treasury.session.opening')
+                            : t('treasury.session.openSession')}
 
                     </button>
 
@@ -405,13 +452,13 @@ export default function SessionManagement({
             <div>
 
                 <h3 className="mb-4 font-semibold">
-                    Active Sessions
+                    {t('treasury.session.activeSessions')}
                 </h3>
 
                 {openSessions.isPending && (
 
                     <p className={`text-sm ${mutedClass}`}>
-                        Loading active sessions...
+                        {t('treasury.session.loadingSessions')}
                     </p>
 
                 )}
@@ -420,7 +467,7 @@ export default function SessionManagement({
                     sessionList.length === 0 && (
 
                     <p className={`text-sm ${mutedClass}`}>
-                        No open cash sessions.
+                        {t('treasury.session.noOpenSessions')}
                     </p>
 
                 )}
@@ -437,11 +484,14 @@ export default function SessionManagement({
                             <div className="flex items-center justify-between gap-3">
 
                                 <h4 className="font-semibold">
-                                    {session.register_name}
+                                    {sessionRegisterName(
+                                        session.register_id,
+                                        session.register_name,
+                                    )}
                                 </h4>
 
                                 <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600">
-                                    Open
+                                    {t('treasury.session.open')}
                                 </span>
 
                             </div>
@@ -449,41 +499,37 @@ export default function SessionManagement({
                             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
 
                                 <dt className={mutedClass}>
-                                    Register code
+                                    {t('treasury.session.registerCode')}
                                 </dt>
 
                                 <dd>{session.register_code}</dd>
 
                                 <dt className={mutedClass}>
-                                    Session ID
+                                    {t('treasury.session.sessionId')}
                                 </dt>
 
                                 <dd>#{session.id}</dd>
 
                                 <dt className={mutedClass}>
-                                    Business date
+                                    {t('treasury.session.businessDate')}
                                 </dt>
 
-                                <dd dir="ltr">
-                                    {session.business_date}
+                                <dd dir={direction}>
+                                    {date(session.business_date)}
                                 </dd>
 
                                 <dt className={mutedClass}>
-                                    Opened by
+                                    {t('treasury.session.openedBy')}
                                 </dt>
 
                                 <dd>{session.opened_by}</dd>
 
                                 <dt className={mutedClass}>
-                                    Opened at
+                                    {t('treasury.session.openedAt')}
                                 </dt>
 
-                                <dd dir="ltr">
-                                    {new Date(
-                                        session.opened_at
-                                    ).toLocaleString('en-GB', {
-                                        timeZone: 'Asia/Kabul',
-                                    })}
+                                <dd dir={direction}>
+                                    {dateTime(session.opened_at)}
                                 </dd>
 
                             </dl>
@@ -507,14 +553,14 @@ export default function SessionManagement({
             <div>
 
                 <h3 className="mb-4 font-semibold">
-                    Session History
+                    {t('treasury.session.history')}
                 </h3>
 
                 <div className="mb-4 grid gap-4 md:grid-cols-2">
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Filter by register</span>
+                        <span>{t('treasury.session.filterRegister')}</span>
 
                         <select
                             value={historyRegister}
@@ -527,7 +573,7 @@ export default function SessionManagement({
                         >
 
                             <option value="">
-                                All registers
+                                {t('treasury.session.allRegisters')}
                             </option>
 
                             {registerList.map(register => (
@@ -547,10 +593,11 @@ export default function SessionManagement({
 
                     <label className="space-y-1 text-sm">
 
-                        <span>Business date</span>
+                        <span>{t('treasury.session.dateFilter')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             max={today}
                             value={historyDate}
                             onChange={event => {
@@ -579,7 +626,7 @@ export default function SessionManagement({
                 {historyDateError && (
 
                     <p role="alert" className="mb-3 text-sm text-red-500">
-                        {historyDateError}
+                        {localizedError(historyDateError)}
                     </p>
 
                 )}
@@ -590,7 +637,11 @@ export default function SessionManagement({
                         role="alert"
                         className="mb-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
                     >
-                        Session history: {getApiErrorMessage(history.error)}
+                        {t('treasury.session.historyError', {
+                            error: localizedError(
+                                getApiErrorMessage(history.error),
+                            ),
+                        })}
                     </p>
 
                 )}
@@ -598,7 +649,7 @@ export default function SessionManagement({
                 {history.isPending && (
 
                     <p className={`text-sm ${mutedClass}`}>
-                        Loading session history...
+                        {t('treasury.session.loadingHistory')}
                     </p>
 
                 )}
@@ -607,7 +658,7 @@ export default function SessionManagement({
                     history.data.length === 0 && (
 
                     <p className={`text-sm ${mutedClass}`}>
-                        No matching sessions.
+                        {t('treasury.session.noMatchingSessions')}
                     </p>
 
                 )}
@@ -624,13 +675,13 @@ export default function SessionManagement({
                                 <tr>
 
                                     {[
-                                        'Session',
-                                        'Register',
-                                        'Business date',
-                                        'Status',
-                                        'Opened by',
-                                        'Closed by',
-                                        'Discrepancy',
+                                        'treasury.session.session',
+                                        'treasury.session.register',
+                                        'treasury.session.businessDate',
+                                        'treasury.session.status',
+                                        'treasury.session.openedBy',
+                                        'treasury.session.closedBy',
+                                        'treasury.session.discrepancy',
                                     ].map(label => (
 
                                         <th
@@ -638,7 +689,7 @@ export default function SessionManagement({
                                             scope="col"
                                             className="p-3 text-start font-medium"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -669,7 +720,7 @@ export default function SessionManagement({
                                         </td>
 
                                         <td className="p-3">
-                                            {session.business_date}
+                                            {date(session.business_date)}
                                         </td>
 
                                         <td className="p-3">
@@ -680,8 +731,8 @@ export default function SessionManagement({
                                                     : mutedClass
                                             }>
                                                 {session.status === 'open'
-                                                    ? 'Open'
-                                                    : 'Closed'}
+                                                    ? t('treasury.session.open')
+                                                    : t('treasury.session.closed')}
                                             </span>
 
                                         </td>
@@ -697,10 +748,10 @@ export default function SessionManagement({
                                         <td className="p-3">
 
                                             {session.status === 'open'
-                                                ? 'Not finalized'
+                                                ? t('treasury.session.notFinalized')
                                                 : session.has_discrepancy
-                                                    ? 'Recorded'
-                                                    : 'Balanced'}
+                                                    ? t('treasury.session.recorded')
+                                                    : t('treasury.session.balanced')}
 
                                         </td>
 

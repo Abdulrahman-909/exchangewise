@@ -1,6 +1,7 @@
 import CustomerFinancialForm from './CustomerFinancialForm';
 import { useState, useRef } from 'react';
 import type { FormEvent } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import {
     useCustomerAccounts,
@@ -25,6 +26,13 @@ export default function CustomerAccountManagement({
     customer,
     darkMode,
 }: Props) {
+
+    const {
+        t,
+        direction,
+        currencyName,
+        errorText,
+    } = useExchangeLocalization();
 
     const { canManage } = useCustomerPermissions();
 
@@ -95,7 +103,7 @@ export default function CustomerAccountManagement({
 
             setSelectedId(result.id);
             setCurrencyId('');
-            setMessage('Currency account created successfully.');
+            setMessage('customer.accounts.created');
 
         } catch (err) {
 
@@ -109,11 +117,11 @@ export default function CustomerAccountManagement({
     }
 
     return (
-        <div className="space-y-6">
+        <div dir={direction} className="space-y-6">
 
             <div>
                 <h2 className="text-xl font-bold">
-                    Customer Accounts
+                    {t('customer.accounts.title')}
                 </h2>
 
                 <p className="mt-2 opacity-70">
@@ -132,13 +140,13 @@ export default function CustomerAccountManagement({
                     className="space-y-4 rounded-xl border border-slate-500/30 p-4"
                 >
                     <h3 className="font-bold">
-                        Create Currency Account
+                        {t('customer.accounts.createTitle')}
                     </h3>
 
                     <div className="flex flex-wrap items-center gap-3">
 
                         <select
-                            aria-label="Currency"
+                            aria-label={t('customer.accounts.currency')}
                             value={currencyId}
                             required
                             disabled={
@@ -154,7 +162,7 @@ export default function CustomerAccountManagement({
                             className={inputClass}
                         >
                             <option value="">
-                                Select currency
+                                {t('customer.accounts.selectCurrency')}
                             </option>
 
                             {availableCurrencies.map(currency => (
@@ -162,7 +170,7 @@ export default function CustomerAccountManagement({
                                     key={currency.id}
                                     value={currency.id}
                                 >
-                                    {currency.code} - {currency.name_en}
+                                    {currency.code} - {currencyName(currency.code, currency.name_en)}
                                 </option>
                             ))}
                         </select>
@@ -178,15 +186,15 @@ export default function CustomerAccountManagement({
                             className="rounded-lg bg-blue-600 px-4 py-3 text-white disabled:opacity-40"
                         >
                             {create.isPending
-                                ? 'Creating...'
-                                : 'Create Account'}
+                                ? t('customer.accounts.creating')
+                                : t('customer.accounts.create')}
                         </button>
 
                     </div>
 
                     {currencies.isError && (
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(currencies.error)}
+                            {errorText(getApiErrorMessage(currencies.error))}
                         </p>
                     )}
 
@@ -205,10 +213,10 @@ export default function CustomerAccountManagement({
                                 }}
                                 className="rounded border px-3 py-2 disabled:opacity-40"
                             >
-                                Previous currencies
+                                {t('customer.accounts.previousCurrencies')}
                             </button>
 
-                            <span>Page {currencyPage}</span>
+                            <span>{t('customer.accounts.currencyPage', { page: currencyPage })}</span>
 
                             <button
                                 type="button"
@@ -222,15 +230,14 @@ export default function CustomerAccountManagement({
                                 }}
                                 className="rounded border px-3 py-2 disabled:opacity-40"
                             >
-                                Next currencies
+                                {t('customer.accounts.nextCurrencies')}
                             </button>
 
                         </div>
                     )}
 
                     <p className="text-sm opacity-70">
-                        Each currency has a separate receivable
-                        and deposit ledger account.
+                        {t('customer.accounts.explanation')}
                     </p>
 
                 </form>
@@ -238,45 +245,45 @@ export default function CustomerAccountManagement({
 
             {error && (
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {errorText(error)}
                 </p>
             )}
 
             {message && (
                 <p role="status" className="text-emerald-500">
-                    {message}
+                    {t(message)}
                 </p>
             )}
 
-            {accounts.isPending && <p>Loading accounts...</p>}
+            {accounts.isPending && <p>{t('customer.accounts.loading')}</p>}
 
             {accounts.isError && (
                 <p role="alert" className="text-red-500">
-                    {getApiErrorMessage(accounts.error)}
+                    {errorText(getApiErrorMessage(accounts.error))}
                 </p>
             )}
 
             {accounts.data && (
                 <>
                     <p className="text-sm opacity-70">
-                        Total accounts: {accounts.data.count}
+                        {t('customer.accounts.total', { count: accounts.data.count })}
                     </p>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
                                 <tr className="border-b border-slate-500/30">
                                     {[
-                                        'Currency',
-                                        'Receivable Account',
-                                        'Deposit Account',
-                                        'Status',
-                                        'Actions',
+                                        'customer.accounts.currency',
+                                        'customer.accounts.receivable',
+                                        'customer.accounts.payable',
+                                        'customer.accounts.status',
+                                        'customer.accounts.actions',
                                     ].map(label => (
                                         <th key={label} className="p-3">
-                                            {label}
+                                            {t(label)}
                                         </th>
                                     ))}
                                 </tr>
@@ -296,18 +303,18 @@ export default function CustomerAccountManagement({
                                             {account.currency}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {account.receivable_account_code}
                                         </td>
 
-                                        <td className="p-3">
+                                        <td dir="ltr" className="p-3">
                                             {account.payable_account_code}
                                         </td>
 
                                         <td className="p-3">
                                             {account.is_active
-                                                ? 'Active'
-                                                : 'Inactive'}
+                                                ? t('customer.accounts.active')
+                                                : t('customer.accounts.inactive')}
                                         </td>
 
                                         <td className="p-3">
@@ -318,7 +325,7 @@ export default function CustomerAccountManagement({
                                                 }
                                                 className="text-blue-500"
                                             >
-                                                View Account
+                                                {t('customer.accounts.view')}
                                             </button>
                                         </td>
 
@@ -332,7 +339,7 @@ export default function CustomerAccountManagement({
 
                     {!accounts.data.results.length && (
                         <p className="py-4 opacity-70">
-                            No currency accounts found.
+                            {t('customer.accounts.empty')}
                         </p>
                     )}
 
@@ -343,11 +350,14 @@ export default function CustomerAccountManagement({
                             onClick={() => setPage(value => value - 1)}
                             className="rounded border px-3 py-2 disabled:opacity-40"
                         >
-                            Previous
+                            {t('customer.accounts.previous')}
                         </button>
 
                         <span>
-                            Page {accounts.data.page} of {accounts.data.total_pages}
+                            {t('customer.accounts.page', {
+                                page: accounts.data.page,
+                                total: accounts.data.total_pages,
+                            })}
                         </span>
 
                         <button
@@ -355,7 +365,7 @@ export default function CustomerAccountManagement({
                             onClick={() => setPage(value => value + 1)}
                             className="rounded border px-3 py-2 disabled:opacity-40"
                         >
-                            Next
+                            {t('customer.accounts.next')}
                         </button>
 
                     </div>

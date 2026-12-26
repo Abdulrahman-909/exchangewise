@@ -1,4 +1,6 @@
-﻿import {
+import { useAppLanguage } from '../../../i18n';
+
+import {
     useEffect,
     useRef,
     useState,
@@ -35,6 +37,7 @@ export default function ChangePasswordDialog({
 }: ChangePasswordDialogProps) {
 
     const { user, refreshUser } = useAuth();
+    const { t, direction } = useAppLanguage();
 
     const dialogRef =
         useRef<HTMLDialogElement>(null);
@@ -141,7 +144,7 @@ export default function ChangePasswordDialog({
             currentPassword.length > 4096
         ) {
 
-            setError('Enter a valid current password.');
+            setError('password.currentRequired');
 
             return;
         }
@@ -153,7 +156,7 @@ export default function ChangePasswordDialog({
         ) {
 
             setError(
-                'The new password must contain between 8 and 256 characters.',
+                'password.length',
             );
 
             return;
@@ -162,7 +165,7 @@ export default function ChangePasswordDialog({
 
         if (newPassword !== confirmation) {
 
-            setError('The new passwords do not match.');
+            setError('password.mismatch');
 
             return;
         }
@@ -171,7 +174,7 @@ export default function ChangePasswordDialog({
         if (currentPassword === newPassword) {
 
             setError(
-                'The new password must differ from the current password.',
+                'password.mustDiffer',
             );
 
             return;
@@ -213,9 +216,32 @@ export default function ChangePasswordDialog({
                 setRequiresVerification(true);
             }
 
-            setError(
-                getApiErrorMessage(requestError),
-            );
+            const message = getApiErrorMessage(requestError);
+
+            if (
+                status === undefined ||
+                status === 401 ||
+                status === 403 ||
+                status >= 500
+            ) {
+
+                setError('password.uncertain');
+
+            } else if (status === 429) {
+
+                setError('auth.rateLimit');
+
+            } else if (
+                message === 'Incorrect current password.' ||
+                message === 'current_password: Incorrect current password.'
+            ) {
+
+                setError('password.incorrect');
+
+            } else {
+
+                setError(message);
+            }
 
             busyRef.current = false;
 
@@ -244,7 +270,7 @@ export default function ChangePasswordDialog({
 
         <dialog
             ref={dialogRef}
-            dir="ltr"
+            dir={direction}
             aria-labelledby="change-password-title"
             aria-modal="true"
             onCancel={(event) => {
@@ -285,7 +311,7 @@ export default function ChangePasswordDialog({
                             className="text-xl font-bold"
                         >
 
-                            Change Password
+                            {t('password.title')}
 
                         </h2>
 
@@ -293,7 +319,7 @@ export default function ChangePasswordDialog({
 
                     <button
                         type="button"
-                        aria-label="Close password dialog"
+                        aria-label={t('password.close')}
                         disabled={pending}
                         onClick={onClose}
                         className="rounded-lg p-2 hover:bg-slate-500/10 disabled:opacity-50"
@@ -308,9 +334,7 @@ export default function ChangePasswordDialog({
 
                 <div className="rounded-lg bg-blue-500/10 p-3 text-sm">
 
-                    Changing your password will invalidate your
-                    existing sessions. You will need to sign in
-                    again using your new password.
+                    {t('password.sessionNotice')}
 
                 </div>
 
@@ -327,7 +351,7 @@ export default function ChangePasswordDialog({
                             className="mb-2 block text-sm font-medium"
                         >
 
-                            Current password
+                            {t('password.current')}
 
                         </label>
 
@@ -352,7 +376,7 @@ export default function ChangePasswordDialog({
                             className="mb-2 block text-sm font-medium"
                         >
 
-                            New password
+                            {t('password.new')}
 
                         </label>
 
@@ -378,7 +402,7 @@ export default function ChangePasswordDialog({
                             className="mb-2 block text-sm font-medium"
                         >
 
-                            Confirm new password
+                            {t('password.confirm')}
 
                         </label>
 
@@ -403,7 +427,7 @@ export default function ChangePasswordDialog({
                             className="rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
                         >
 
-                            {error}
+                            {t(error, { defaultValue: error })}
 
                         </div>
 
@@ -416,8 +440,7 @@ export default function ChangePasswordDialog({
 
                             <p>
 
-                                Verify your session before attempting
-                                another password change.
+                                {t('password.verifyNotice')}
 
                             </p>
 
@@ -428,7 +451,7 @@ export default function ChangePasswordDialog({
                                 className="rounded-lg border border-amber-500 px-4 py-2 disabled:opacity-50"
                             >
 
-                                Verify Session
+                                {t('password.verify')}
 
                             </button>
 
@@ -446,7 +469,7 @@ export default function ChangePasswordDialog({
                             className="rounded-lg border border-slate-500/40 px-4 py-2 disabled:opacity-50"
                         >
 
-                            Cancel
+                            {t('password.cancel')}
 
                         </button>
 
@@ -470,8 +493,8 @@ export default function ChangePasswordDialog({
                             )}
 
                             {pending
-                                ? 'Please wait...'
-                                : 'Change Password'}
+                                ? t('password.pending')
+                                : t('password.title')}
 
                         </button>
 

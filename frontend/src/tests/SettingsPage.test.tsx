@@ -1,4 +1,8 @@
-﻿import {
+import { formatKabulDateTime } from '../lib/localization';
+
+import { changeAppLanguage } from '../i18n';
+
+import {
     afterEach,
     beforeEach,
     describe,
@@ -243,7 +247,9 @@ function apiError(
 }
 
 
-beforeEach(() => {
+beforeEach(async () => {
+
+    await changeAppLanguage('en');
 
     vi.resetAllMocks();
 
@@ -1271,4 +1277,555 @@ describe('Unsaved changes and conflict recovery', () => {
             screen.getByLabelText('Office name (English)'),
         ).toHaveClass('bg-slate-800');
     });
+});
+
+describe('Bilingual system settings', () => {
+
+    it('preserves configuration fields, currency IDs and exact revision strings during language switching', async () => {
+
+        const revision = '9007199254740993';
+
+        vi.mocked(settingsService.get)
+            .mockResolvedValue({
+                ...configuredSettings,
+                revision,
+            });
+
+        await openSettings();
+
+        await screen.findByRole('option', {
+            name: 'USD - US Dollar',
+        });
+
+        fill(
+            'Office name (English)',
+            'Updated Office',
+        );
+
+        fill(
+            'Office name (Dari)',
+            'صرافی کابل',
+        );
+
+        fill('Business address', 'Kabul, Afghanistan');
+
+        fill('Phone number', '0700123456');
+
+        fill('Email address', 'updated@example.com');
+
+        fill('Receipt footer', 'تشکر از اعتماد شما');
+
+        fill('Default currency', '2');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'تنظیمات سیستم',
+            }).closest('[dir]'),
+        ).toHaveAttribute('dir', 'rtl');
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('Updated Office');
+
+        expect(
+            screen.getByLabelText('نام صرافی (دری)'),
+        ).toHaveValue('صرافی کابل');
+
+        expect(
+            screen.getByLabelText('آدرس صرافی'),
+        ).toHaveValue('Kabul, Afghanistan');
+
+        expect(
+            screen.getByLabelText('شماره تماس'),
+        ).toHaveValue('0700123456');
+
+        expect(
+            screen.getByLabelText('آدرس ایمیل'),
+        ).toHaveValue('updated@example.com');
+
+        expect(
+            screen.getByLabelText('متن پایانی رسید'),
+        ).toHaveValue('تشکر از اعتماد شما');
+
+        expect(
+            screen.getByLabelText('اسعار پیش‌فرض'),
+        ).toHaveValue('2');
+
+        expect(
+            screen.getByRole('option', {
+                name: 'USD - دالر امریکایی',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(revision),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                formatKabulDateTime(configuredSettings.updated_at!),
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('تغییرات ذخیره‌نشده دارید.'),
+        ).toBeInTheDocument();
+
+        expect(settingsService.update)
+            .not.toHaveBeenCalled();
+
+        fireEvent.click(button('ذخیره تنظیمات'));
+
+        await screen.findByText(
+            'تنظیمات سیستم موفقانه ذخیره شد.',
+        );
+
+        expect(settingsService.update)
+            .toHaveBeenCalledWith({
+                office_name: 'Updated Office',
+                office_name_fa: 'صرافی کابل',
+                address: 'Kabul, Afghanistan',
+                phone_number: '0700123456',
+                email: 'updated@example.com',
+                receipt_footer: 'تشکر از اعتماد شما',
+                default_currency_id: 2,
+                expected_revision: revision,
+            });
+
+        await act(async () => {
+            await changeAppLanguage('en');
+        });
+
+        expect(
+            screen.getByText(
+                'System settings saved successfully.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(settingsService.update)
+            .toHaveBeenCalledTimes(1);
+    });
+
+
+    it('preserves currency pagination and selected currency identifiers', async () => {
+
+        vi.mocked(currencyService.getCurrencies)
+            .mockImplementation(async filters => ({
+                count: 2,
+                next: filters?.page === 2
+                    ? null
+                    : 'page-2',
+                previous: filters?.page === 2
+                    ? 'page-1'
+                    : null,
+                results: filters?.page === 2
+                    ? [usd]
+                    : [afn],
+            }));
+
+        await openSettings();
+
+        await screen.findByRole('option', {
+            name: 'AFN - Afghan Afghani',
+        });
+
+        fireEvent.click(button('Next currencies'));
+
+        await screen.findByRole('option', {
+            name: 'USD - US Dollar',
+        });
+
+        fill('Default currency', '2');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText('صفحه 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('اسعار پیش‌فرض'),
+        ).toHaveValue('2');
+
+        fireEvent.click(button('اسعار قبلی'));
+
+        await screen.findByRole('option', {
+            name: 'AFN - افغانی',
+        });
+
+        expect(
+            screen.getByLabelText('اسعار پیش‌فرض'),
+        ).toHaveValue('2');
+
+        expect(
+            screen.getByText('صفحه 1'),
+        ).toBeInTheDocument();
+
+        expect(settingsService.update)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('localizes inactive currency warnings without replacing the saved preference', async () => {
+
+        vi.mocked(settingsService.get)
+            .mockResolvedValue({
+                ...configuredSettings,
+                default_currency_is_active: false,
+            });
+
+        vi.mocked(currencyService.getCurrencies)
+            .mockResolvedValue({
+                count: 1,
+                next: null,
+                previous: null,
+                results: [usd],
+            });
+
+        await openSettings();
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByText(
+                /اسعار پیش‌فرض ذخیره‌شده غیرفعال است/,
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('اسعار پیش‌فرض'),
+        ).toHaveValue('1');
+
+        expect(
+            screen.getByRole('option', {
+                name: 'AFN (غیرفعال)',
+            }),
+        ).toBeInTheDocument();
+
+        expect(settingsService.update)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('preserves unsaved changes when localized discard confirmation is declined', async () => {
+
+        await openSettings();
+
+        fill(
+            'Office name (English)',
+            'Unsaved Office',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        vi.mocked(window.confirm)
+            .mockReturnValueOnce(false);
+
+        fireEvent.click(button('لغو تغییرات'));
+
+        expect(window.confirm)
+            .toHaveBeenCalledWith(
+                'آیا تغییرات ذخیره‌نشده تنظیمات را لغو می‌کنید؟',
+            );
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('Unsaved Office');
+
+        fireEvent.click(button('لغو تغییرات'));
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('Test Exchange Office');
+
+        expect(
+            screen.getByText('تغییرات ذخیره‌نشده لغو شد.'),
+        ).toBeInTheDocument();
+
+        expect(settingsService.update)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('preserves revision conflict protections and reloads using the newest revision in Dari', async () => {
+
+        vi.mocked(settingsService.update)
+            .mockRejectedValueOnce(
+                apiError(409, {
+                    code: 'settings_conflict',
+                    current_revision: '2',
+                }),
+            );
+
+        await openSettings();
+
+        fill(
+            'Office name (English)',
+            'Conflicting Office',
+        );
+
+        fireEvent.click(button('Save Settings'));
+
+        await screen.findByRole('alert');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'مدیر دیگری تنظیمات را تغییر داده است.',
+        );
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('Conflicting Office');
+
+        expect(
+            button('ذخیره تنظیمات'),
+        ).toBeDisabled();
+
+        vi.mocked(settingsService.get)
+            .mockResolvedValue({
+                ...configuredSettings,
+                office_name: 'Latest Office',
+                revision: '2',
+            });
+
+        fireEvent.click(
+            button('بارگذاری مجدد تنظیمات'),
+        );
+
+        expect(window.confirm)
+            .toHaveBeenCalledWith(
+                'بارگذاری مجدد باعث لغو تغییرات ذخیره‌نشده می‌شود. ادامه می‌دهید؟',
+            );
+
+        await screen.findByText(
+            'آخرین تنظیمات سیستم بارگذاری شد.',
+        );
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('Latest Office');
+
+        fill(
+            'نام صرافی (انگلیسی)',
+            'Updated Office',
+        );
+
+        fireEvent.click(button('ذخیره تنظیمات'));
+
+        await screen.findByText(
+            'تنظیمات سیستم موفقانه ذخیره شد.',
+        );
+
+        expect(settingsService.update)
+            .toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    expected_revision: '2',
+                    office_name: 'Updated Office',
+                }),
+            );
+
+        expect(settingsService.update)
+            .toHaveBeenCalledTimes(2);
+    });
+
+
+    it('preserves verification requirements after uncertain network failures', async () => {
+
+        vi.mocked(settingsService.update)
+            .mockRejectedValueOnce(
+                new AxiosError(
+                    'Network Error',
+                    'ERR_NETWORK',
+                ),
+            );
+
+        await openSettings();
+
+        fill(
+            'Office name (English)',
+            'Potentially Saved Office',
+        );
+
+        fireEvent.click(button('Save Settings'));
+
+        await screen.findByRole('alert');
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'ارتباط قطع شد. تازه‌سازی کنید و تکمیل عملیات را بررسی نمایید.',
+        );
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('Potentially Saved Office');
+
+        expect(
+            button('ذخیره تنظیمات'),
+        ).toBeDisabled();
+
+        expect(settingsService.update)
+            .toHaveBeenCalledTimes(1);
+    });
+
+
+    it('localizes validation errors without changing unsaved form data', async () => {
+
+        await openSettings();
+
+        fill('Office name (English)', '   ');
+
+        fireEvent.submit(
+            button('Save Settings').closest('form')!,
+        );
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Office name cannot be empty.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'نام صرافی نمی‌تواند خالی باشد.',
+        );
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toHaveValue('   ');
+
+        expect(settingsService.update)
+            .not.toHaveBeenCalled();
+    });
+
+
+    it('prevents duplicate settings submissions during language switching', async () => {
+
+        let finish!: (
+            configuration: SystemSettings,
+        ) => void;
+
+        vi.mocked(settingsService.update)
+            .mockReturnValueOnce(
+                new Promise(resolve => {
+                    finish = resolve;
+                }),
+            );
+
+        await openSettings();
+
+        fill(
+            'Office name (English)',
+            'Updated Office',
+        );
+
+        const form =
+            button('Save Settings').closest('form')!;
+
+        fireEvent.submit(form);
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            button('لطفاً منتظر باشید...'),
+        ).toBeDisabled();
+
+        expect(
+            button('بارگذاری مجدد تنظیمات'),
+        ).toBeDisabled();
+
+        expect(
+            screen.getByLabelText('نام صرافی (انگلیسی)'),
+        ).toBeDisabled();
+
+        fireEvent.submit(form);
+
+        expect(settingsService.update)
+            .toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            finish({
+                ...configuredSettings,
+                office_name: 'Updated Office',
+                revision: '2',
+            });
+        });
+
+        expect(
+            await screen.findByText(
+                'تنظیمات سیستم موفقانه ذخیره شد.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+
+    it('preserves settings access restrictions in English and Dari', async () => {
+
+        mocks.auth.mockReturnValue({
+            user: {
+                ...owner,
+                role: 'cashier',
+            },
+        });
+
+        renderPage();
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'You do not have permission to manage system settings.',
+        );
+
+        await act(async () => {
+            await changeAppLanguage('fa');
+        });
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'شما صلاحیت مدیریت تنظیمات سیستم را ندارید.',
+        );
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'ذخیره تنظیمات',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(settingsService.get)
+            .not.toHaveBeenCalled();
+
+        expect(settingsService.update)
+            .not.toHaveBeenCalled();
+
+        expect(currencyService.getCurrencies)
+            .not.toHaveBeenCalled();
+    });
+
 });

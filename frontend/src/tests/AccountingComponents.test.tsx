@@ -1,3 +1,7 @@
+import { formatBusinessDate } from '../lib/localization';
+
+import { changeAppLanguage } from '../i18n';
+
 import {
     beforeEach,
     describe,
@@ -7,6 +11,7 @@ import {
 } from 'vitest';
 
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -225,7 +230,9 @@ function openAccount(code: string) {
 }
 
 
-beforeEach(() => {
+beforeEach(async () => {
+
+    await changeAppLanguage('en');
 
     vi.clearAllMocks();
 
@@ -329,6 +336,283 @@ beforeEach(() => {
 
 
 describe('Journal Details', () => {
+
+
+    it('preserves exact currency totals during language switching', async () => {
+
+        renderDetail();
+
+        expect(
+            screen.getAllByText('Balanced'),
+        ).toHaveLength(2);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'مجموع مبالغ به تفکیک اسعار',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getAllByText('متوازن'),
+        ).toHaveLength(2);
+
+        expect(
+            screen.getAllByText('0.300000'),
+        ).toHaveLength(3);
+
+        expect(
+            screen.getAllByText('100.000001'),
+        ).toHaveLength(4);
+
+        expect(
+            screen.getByText('JE-2026-000017'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('Service income'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('test-reference'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                formatBusinessDate(journal.entry_date),
+            ),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getAllByText('Balanced'),
+        ).toHaveLength(2);
+
+        expect(
+            screen.getAllByText('100.000001'),
+        ).toHaveLength(4);
+    });
+
+
+
+    it('preserves independent currency imbalance warnings in both languages', async () => {
+
+        mocks.journal.mockReturnValue(
+            query({
+
+                ...detail,
+
+                lines: [
+
+                    makeLine(
+                        1,
+                        'AFN',
+                        '100.000000',
+                        zero,
+                    ),
+
+                    makeLine(
+                        2,
+                        'USD',
+                        zero,
+                        '100.000000',
+                    ),
+                ],
+            }),
+        );
+
+
+        renderDetail();
+
+
+        expect(
+            screen.getAllByText('Unbalanced'),
+        ).toHaveLength(2);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getAllByText('نامتوازن'),
+        ).toHaveLength(2);
+
+        expect(
+            screen.queryByText('متوازن'),
+        ).not.toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getAllByText('Unbalanced'),
+        ).toHaveLength(2);
+    });
+
+
+
+    it('translates invalid journal totals without bypassing financial safeguards', async () => {
+
+        mocks.journal.mockReturnValue(
+            query({
+
+                ...detail,
+
+                lines: [
+
+                    makeLine(
+                        1,
+                        'EUR',
+                        '0.0000001',
+                        zero,
+                    ),
+                ],
+            }),
+        );
+
+
+        const { rerender } = render(
+
+            <JournalDetailPanel
+                journalId={17}
+                onClose={vi.fn()}
+                onSelectJournal={vi.fn()}
+            />,
+        );
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Journal totals could not be calculated.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'محاسبه مجموع مبالغ سند حسابداری امکان‌پذیر نبود.',
+        );
+
+        expect(
+            screen.queryByText('متوازن'),
+        ).not.toBeInTheDocument();
+
+
+        mocks.journal.mockReturnValue(
+            query({
+
+                ...detail,
+
+                lines: [
+
+                    makeLine(
+                        1,
+                        null,
+                        '10.000000',
+                        zero,
+                    ),
+                ],
+            }),
+        );
+
+
+        rerender(
+
+            <JournalDetailPanel
+                journalId={17}
+                onClose={vi.fn()}
+                onSelectJournal={vi.fn()}
+            />,
+        );
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'محاسبه مجموع مبالغ سند حسابداری امکان‌پذیر نبود.',
+        );
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'مجموع مبالغ به تفکیک اسعار',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+
+
+    it('preserves original journal identifiers in translated reversal links', async () => {
+
+        mocks.journal.mockReturnValue(
+            query({
+
+                ...detail,
+
+                reversal_of: 12,
+            }),
+        );
+
+
+        const { onSelectJournal } =
+            renderDetail();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText(
+                /معکوس‌کننده سند حسابداری شماره 12/,
+            ),
+        ).toBeInTheDocument();
+
+
+        clickButton('مشاهده سند اصلی');
+
+
+        expect(
+            onSelectJournal,
+        ).toHaveBeenCalledTimes(1);
+
+        expect(
+            onSelectJournal,
+        ).toHaveBeenCalledWith(12);
+
+        expect(
+            mocks.journal,
+        ).toHaveBeenLastCalledWith(17);
+    });
+
+
 
     it('loads the selected journal and displays its metadata', () => {
 
@@ -502,6 +786,395 @@ describe('Journal Details', () => {
 
 
 describe('General Journal History', () => {
+
+
+    it('preserves journal filters during language switching', async () => {
+
+        render(<JournalHistory darkMode={false} />);
+
+
+        changeField('Journal status', 'posted');
+
+        changeField('Transaction source', 'treasury');
+
+        changeField('Ledger account', '8');
+
+        changeField('From date', '2026-12-01');
+
+        changeField('To date', '2026-12-23');
+
+        changeField('Ordering', 'entry_date,id');
+
+        changeField('Search journals', '  Service income  ');
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByLabelText('وضعیت سند حسابداری'),
+        ).toHaveValue('posted');
+
+        expect(
+            screen.getByLabelText('منبع معامله'),
+        ).toHaveValue('treasury');
+
+        expect(
+            screen.getByLabelText('حساب دفتر کل'),
+        ).toHaveValue('8');
+
+        expect(
+            screen.getByLabelText('از تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-01');
+
+        expect(
+            screen.getByLabelText('تا تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-23');
+
+        expect(
+            screen.getByLabelText('ترتیب نمایش'),
+        ).toHaveValue('entry_date,id');
+
+        expect(
+            screen.getByLabelText('جستجوی اسناد حسابداری'),
+        ).toHaveValue('  Service income  ');
+
+
+        expect(
+            mocks.journals,
+        ).toHaveBeenLastCalledWith({
+
+            page: 1,
+
+            ordering: '-entry_date,-id',
+        });
+
+
+        clickButton('تطبیق فیلترها');
+
+
+        const expected: JournalFilters = {
+
+            page: 1,
+
+            ordering: 'entry_date,id',
+
+            status: 'posted',
+
+            source_type: 'treasury',
+
+            account: 8,
+
+            date_from: '2026-12-01',
+
+            date_to: '2026-12-23',
+
+            search: 'Service income',
+        };
+
+
+        expect(
+            mocks.journals,
+        ).toHaveBeenLastCalledWith(expected);
+
+
+        clickButton('بعدی');
+
+
+        expect(
+            mocks.journals,
+        ).toHaveBeenLastCalledWith({
+
+            ...expected,
+
+            page: 2,
+        });
+
+        expect(
+            screen.getByText('صفحه 2'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText('Page 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            mocks.journals,
+        ).toHaveBeenLastCalledWith({
+
+            ...expected,
+
+            page: 2,
+        });
+    });
+
+
+
+    it('translates existing journal date validation without applying invalid dates', async () => {
+
+        render(<JournalHistory darkMode={false} />);
+
+
+        changeField('From date', '2026-12-24');
+
+        changeField('To date', '2026-12-23');
+
+        clickButton('Apply Filters');
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'The start date cannot be after the end date.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'تاریخ آغاز نمی‌تواند بعد از تاریخ پایان باشد.',
+        );
+
+        expect(
+            screen.getByLabelText('از تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-24');
+
+        expect(
+            mocks.journals,
+        ).toHaveBeenLastCalledWith({
+
+            page: 1,
+
+            ordering: '-entry_date,-id',
+        });
+
+
+        clickButton('پاک کردن فیلترها');
+
+
+        expect(
+            screen.queryByRole('alert'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('از تاریخ (میلادی)'),
+        ).toHaveValue('');
+    });
+
+
+
+    it('preserves selected journal details during bilingual history navigation', async () => {
+
+        render(<JournalHistory darkMode={false} />);
+
+
+        clickButton('View');
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Journal Details',
+            }),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        const heading = screen.getByRole('heading', {
+            name: 'جزئیات سند حسابداری',
+        });
+
+
+        const section = within(
+            heading.closest('section')!,
+        );
+
+
+        expect(
+            mocks.journal,
+        ).toHaveBeenLastCalledWith(17);
+
+        expect(
+            section.getByText('JE-2026-000017'),
+        ).toBeInTheDocument();
+
+        expect(
+            section.getByText('ثبت نهایی‌شده'),
+        ).toBeInTheDocument();
+
+        expect(
+            section.getByText('خزانه'),
+        ).toBeInTheDocument();
+
+        expect(
+            section.getByText('Service income'),
+        ).toBeInTheDocument();
+
+        expect(
+            section.getAllByText('متوازن'),
+        ).toHaveLength(2);
+
+        expect(
+            section.getAllByText('100.000001'),
+        ).toHaveLength(4);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'Journal Details',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            mocks.journal,
+        ).toHaveBeenLastCalledWith(17);
+
+
+        clickButton('Close');
+
+
+        expect(
+            screen.queryByRole('heading', {
+                name: 'Journal Details',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+
+
+    it('localizes empty journal results and preserves backend errors', async () => {
+
+        mocks.journals.mockReturnValue(
+            query({
+
+                count: 0,
+
+                next: null,
+
+                previous: null,
+
+                results: [],
+            }),
+        );
+
+
+        const { rerender } = render(
+            <JournalHistory darkMode={false} />,
+        );
+
+
+        expect(
+            screen.getByText('No journals found.'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText(
+                'هیچ سند حسابداری یافت نشد.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'تعداد مجموعی اسناد حسابداری: 0',
+            ),
+        ).toBeInTheDocument();
+
+
+        mocks.journals.mockReturnValue({
+
+            ...query(undefined),
+
+            isError: true,
+
+            error: new Error(
+                'Journal history retrieval failed.',
+            ),
+        });
+
+
+        mocks.allAccounts.mockReturnValue({
+
+            ...query(undefined),
+
+            isError: true,
+        });
+
+
+        rerender(
+            <JournalHistory darkMode={false} />,
+        );
+
+
+        expect(
+            screen.getByText(
+                'بارگذاری فیلترهای حسابات دفتر کل امکان‌پذیر نبود.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'Journal history retrieval failed.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('حساب دفتر کل'),
+        ).toBeDisabled();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText(
+                'Ledger account filters could not be loaded.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'Journal history retrieval failed.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+
 
     it('loads journals using the default newest-first ordering', () => {
 
@@ -694,6 +1367,493 @@ describe('General Journal History', () => {
 
 
 describe('Chart of Accounts', () => {
+
+
+    it('preserves account filters during language switching', async () => {
+
+        render(<ChartOfAccounts darkMode={false} />);
+
+        changeField('Account type', 'asset');
+
+        changeField('Currency', '2');
+
+        changeField('Account status', 'false');
+
+        changeField('Account level', 'true');
+
+        changeField('Search accounts', '  Cash  ');
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'چارت حسابات',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('نوع حساب'),
+        ).toHaveValue('asset');
+
+        expect(
+            screen.getByLabelText('اسعار'),
+        ).toHaveValue('2');
+
+        expect(
+            screen.getByLabelText('وضعیت حساب'),
+        ).toHaveValue('false');
+
+        expect(
+            screen.getByLabelText('سطح حساب'),
+        ).toHaveValue('true');
+
+        expect(
+            screen.getByLabelText('جستجوی حسابات'),
+        ).toHaveValue('  Cash  ');
+
+
+        clickButton('تطبیق فیلترها');
+
+
+        const expected: AccountFilters = {
+
+            page: 1,
+
+            ordering: 'code',
+
+            account_type: 'asset',
+
+            currency: 2,
+
+            is_active: false,
+
+            is_postable: true,
+
+            search: 'Cash',
+        };
+
+
+        expect(
+            mocks.accounts,
+        ).toHaveBeenLastCalledWith(expected);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            mocks.accounts,
+        ).toHaveBeenLastCalledWith(expected);
+
+        expect(
+            screen.getByLabelText('Account type'),
+        ).toHaveValue('asset');
+
+        expect(
+            screen.getByLabelText('Account status'),
+        ).toHaveValue('false');
+    });
+
+
+
+    it('preserves selected accounts historical dates and exact balances in both languages', async () => {
+
+        render(<ChartOfAccounts darkMode={false} />);
+
+        openAccount('1100-EUR');
+
+
+        expect(
+            screen.getByText('200.000000'),
+        ).toBeInTheDocument();
+
+
+        changeField(
+            'Balance as of',
+            '2026-12-22',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'جزئیات حساب',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            mocks.account,
+        ).toHaveBeenLastCalledWith(8);
+
+        expect(
+            mocks.balance,
+        ).toHaveBeenLastCalledWith(8, undefined);
+
+        expect(
+            screen.getByLabelText('بیلانس تا تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-22');
+
+        expect(
+            screen.getByText('550.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('350.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('200.000000'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مجموع بدهکار'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('مجموع بستانکار'),
+        ).toBeInTheDocument();
+
+
+        clickButton('تطبیق تاریخ');
+
+
+        expect(
+            mocks.balance,
+        ).toHaveBeenLastCalledWith(
+            8,
+            '2026-12-22',
+        );
+
+        expect(
+            screen.getAllByText('0.000000'),
+        ).toHaveLength(3);
+
+        expect(
+            screen.getByText(
+                'بیلانس تا تاریخ '
+                    + formatBusinessDate('2026-12-22')
+                    + ' - حساب با ماهیت بدهکار',
+            ),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            mocks.balance,
+        ).toHaveBeenLastCalledWith(
+            8,
+            '2026-12-22',
+        );
+
+        expect(
+            screen.getByLabelText('Balance as of'),
+        ).toHaveValue('2026-12-22');
+
+        expect(
+            screen.getAllByText('0.000000'),
+        ).toHaveLength(3);
+
+
+        clickButton('Current Balance');
+
+
+        expect(
+            mocks.balance,
+        ).toHaveBeenLastCalledWith(
+            8,
+            undefined,
+        );
+
+        expect(
+            screen.getByText('200.000000'),
+        ).toBeInTheDocument();
+    });
+
+
+
+    it('preserves account grouping restrictions during language switching', async () => {
+
+        render(<ChartOfAccounts darkMode={false} />);
+
+        openAccount('1100');
+
+
+        expect(
+            mocks.balance,
+        ).toHaveBeenLastCalledWith(
+            0,
+            undefined,
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText(
+                /این حساب یک گروه حسابات است/,
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByText('بیلانس حساب'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'تطبیق تاریخ',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            mocks.account,
+        ).toHaveBeenLastCalledWith(5);
+
+        expect(
+            mocks.balance,
+        ).toHaveBeenLastCalledWith(
+            0,
+            undefined,
+        );
+
+
+        expect(
+            mocks.balance.mock.calls.every(
+                ([id]) => id === 0,
+            ),
+        ).toBe(true);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText(
+                /This account is a grouping account/,
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByText('Account balance'),
+        ).not.toBeInTheDocument();
+    });
+
+
+
+    it('preserves applied account filters during bilingual pagination', async () => {
+
+        render(<ChartOfAccounts darkMode={false} />);
+
+        changeField('Account type', 'asset');
+
+        changeField('Search accounts', 'Cash');
+
+        clickButton('Apply Filters');
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        const nextButtons = screen.getAllByRole('button', {
+            name: 'بعدی',
+        });
+
+
+        fireEvent.click(
+            nextButtons[nextButtons.length - 1],
+        );
+
+
+        const expected: AccountFilters = {
+
+            page: 2,
+
+            ordering: 'code',
+
+            account_type: 'asset',
+
+            search: 'Cash',
+        };
+
+
+        expect(
+            mocks.accounts,
+        ).toHaveBeenLastCalledWith(expected);
+
+        expect(
+            screen.getByText('صفحه 2'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText('Page 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('Search accounts'),
+        ).toHaveValue('Cash');
+
+        expect(
+            mocks.accounts,
+        ).toHaveBeenLastCalledWith(expected);
+    });
+
+
+
+    it('localizes empty and loading states while preserving unknown backend errors', async () => {
+
+        mocks.accounts.mockReturnValue({
+
+            ...query(undefined),
+
+            isPending: true,
+
+            isFetching: true,
+        });
+
+
+        const { rerender } = render(
+            <ChartOfAccounts darkMode={false} />,
+        );
+
+
+        expect(
+            screen.getByText('Loading accounts...'),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByText(
+                'در حال بارگذاری حسابات...',
+            ),
+        ).toBeInTheDocument();
+
+
+        mocks.accounts.mockReturnValue(
+            query({
+
+                count: 0,
+
+                next: null,
+
+                previous: null,
+
+                results: [],
+            }),
+        );
+
+
+        rerender(
+            <ChartOfAccounts darkMode={false} />,
+        );
+
+
+        expect(
+            screen.getByText('هیچ حسابی یافت نشد.'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText('تعداد مجموعی حسابات: 0'),
+        ).toBeInTheDocument();
+
+
+        mocks.accounts.mockReturnValue({
+
+            ...query(undefined),
+
+            isError: true,
+
+            error: new Error(
+                'Ledger account retrieval failed.',
+            ),
+        });
+
+
+        mocks.currencies.mockReturnValue({
+
+            ...query(undefined),
+
+            isError: true,
+        });
+
+
+        rerender(
+            <ChartOfAccounts darkMode={false} />,
+        );
+
+
+        expect(
+            screen.getByText(
+                'بارگذاری فیلترهای اسعار امکان‌پذیر نبود.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'Ledger account retrieval failed.',
+            ),
+        ).toBeInTheDocument();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText(
+                'Currency filters could not be loaded.',
+            ),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText(
+                'Ledger account retrieval failed.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+
 
     it('displays posting accounts and account groups separately', () => {
 

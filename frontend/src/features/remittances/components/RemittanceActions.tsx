@@ -1,3 +1,6 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
+import { remittanceRegistrationErrorKeys } from '../../../i18n/remittanceRegistrationResources';
+import { remittanceActionMessageKeys } from '../../../i18n/remittanceActionResources';
 import { currentKabulBusinessDate } from '../../../lib/remittanceDates';
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -99,11 +102,38 @@ export default function RemittanceActions(props: Props) {
 }
 
 
+const localizedMessageKeys: Record<string, string> = {
+    ...remittanceRegistrationErrorKeys,
+    ...remittanceActionMessageKeys,
+};
+
+
 function ActionForm({
     detail,
     darkMode,
     userId,
 }: Props & { userId: number }) {
+
+    const {
+        t,
+        direction: layoutDirection,
+        date,
+        errorText,
+    } = useExchangeLocalization();
+
+    function messageText(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                localizedMessageKeys,
+                message,
+            )
+        ) {
+            return t(localizedMessageKeys[message]);
+        }
+
+        return errorText(message);
+    }
 
     const { canManage } =
         useRemittancePermissions();
@@ -502,12 +532,24 @@ function ActionForm({
                 : detail.customer_amount;
 
         if (!window.confirm([
-            `Confirm ${action} of remittance #${detail.number}?`,
-            `Partner: ${detail.partner_name}`,
+            t('remittance.action.confirmAction', {
+                action: t(
+                    'remittance.registration.action.' + action,
+                ),
+                number: detail.number,
+            }),
+            t('remittance.action.confirmPartner', {
+                partner: detail.partner_name,
+            }),
             ...(needsCash
                 ? [
-                    `Cash amount: ${cashAmount} ${detail.currency_code}`,
-                    `Register: ${session?.register_code}`,
+                    t('remittance.action.confirmAmount', {
+                        amount: cashAmount,
+                        currency: detail.currency_code,
+                    }),
+                    t('remittance.action.confirmRegister', {
+                        register: session?.register_code ?? '',
+                    }),
                 ]
                 : []),
         ].join('\n'))) {
@@ -560,16 +602,19 @@ function ActionForm({
 
 
     return (
-        <div className="space-y-4 rounded-xl border border-slate-500/30 p-4">
+        <div
+            dir={layoutDirection}
+            className="space-y-4 rounded-xl border border-slate-500/30 p-4"
+        >
 
             <h4 className="font-bold">
-                Remittance operations
+                {t('remittance.action.title')}
             </h4>
 
             {error && (
 
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {messageText(error)}
                 </p>
 
             )}
@@ -577,7 +622,7 @@ function ActionForm({
             {storageError && (
 
                 <p role="alert" className="text-red-500">
-                    {storageError}
+                    {messageText(storageError)}
                 </p>
 
             )}
@@ -585,7 +630,7 @@ function ActionForm({
             {message && (
 
                 <p role="status" className="text-emerald-600">
-                    {message}
+                    {messageText(message)}
                 </p>
 
             )}
@@ -595,8 +640,7 @@ function ActionForm({
                 <div className="space-y-3 rounded-lg border border-amber-500 p-3">
 
                     <p className="text-sm">
-                        An operation requires verification.
-                        Review the recovery panel above before continuing.
+                        {t('remittance.action.recoveryWarning')}
                     </p>
 
                     {retryRequest && (
@@ -608,7 +652,7 @@ function ActionForm({
                             onClick={() => {
 
                                 if (window.confirm(
-                                    'Retry the original operation without changing its reference?',
+                                    t('remittance.action.retryConfirm'),
                                 )) {
 
                                     void execute(
@@ -618,7 +662,7 @@ function ActionForm({
                                 }
                             }}
                         >
-                            Retry original operation
+                            {t('remittance.action.retry')}
                         </button>
 
                     )}
@@ -630,8 +674,7 @@ function ActionForm({
             {detail.status !== 'pending' ? (
 
                 <p className="text-sm opacity-70">
-                    This remittance is finalized.
-                    No further financial operations are available.
+                    {t('remittance.action.finalized')}
                 </p>
 
             ) : (
@@ -650,7 +693,7 @@ function ActionForm({
 
                         <label className="block space-y-2">
 
-                            <span>Operation</span>
+                            <span>{t('remittance.action.operation')}</span>
 
                             <select
                                 value={action}
@@ -668,18 +711,18 @@ function ActionForm({
 
                                 {detail.direction === 'incoming' ? (
                                     <option value="payout">
-                                        Pay recipient
+                                        {t('remittance.action.payRecipient')}
                                     </option>
                                 ) : (
                                     <option value="confirm">
-                                        Confirm partner payout
+                                        {t('remittance.action.confirmPartnerPayout')}
                                     </option>
                                 )}
 
                                 <option value="cancel">
                                     {detail.direction === 'outgoing'
-                                        ? 'Cancel and refund'
-                                        : 'Cancel remittance'}
+                                        ? t('remittance.action.cancelRefund')
+                                        : t('remittance.action.cancelRemittance')}
                                 </option>
 
                             </select>
@@ -691,7 +734,7 @@ function ActionForm({
                             <div className="space-y-3">
 
                                 <p className="font-semibold">
-                                    Cash to pay:
+                                    {t('remittance.action.cashToPay')}
                                     {' '}
                                     {action === 'payout'
                                         ? detail.payout_amount
@@ -702,7 +745,7 @@ function ActionForm({
 
                                 <label className="block space-y-2">
 
-                                    <span>Open cash session</span>
+                                    <span>{t('remittance.action.cashSession')}</span>
 
                                     <select
                                         className={inputClass}
@@ -715,7 +758,7 @@ function ActionForm({
                                     >
 
                                         <option value={0}>
-                                            Select cash session
+                                            {t('remittance.action.selectSession')}
                                         </option>
 
                                         {sessions.map(item => (
@@ -726,7 +769,7 @@ function ActionForm({
                                             >
                                                 {item.register_code}
                                                 {' - '}
-                                                {item.business_date}
+                                                {date(item.business_date)}
                                             </option>
 
                                         ))}
@@ -738,7 +781,7 @@ function ActionForm({
                                 {balanceQuery.data && (
 
                                     <p className="text-sm">
-                                        Register balance:
+                                        {t('remittance.action.registerBalance')}
                                         {' '}
                                         {balanceQuery.data.balance}
                                         {' '}
@@ -749,8 +792,7 @@ function ActionForm({
 
                                 {sessionId > 0 && !cashReady && (
                                     <p className="text-sm text-amber-600">
-                                        An open session, configured currency account
-                                        and opening count are required.
+                                        {t('remittance.action.cashRequirements')}
                                     </p>
                                 )}
 
@@ -762,10 +804,10 @@ function ActionForm({
 
                             <span>
                                 {action === 'payout'
-                                    ? 'Payout notes'
+                                    ? t('remittance.action.payoutNotes')
                                     : action === 'confirm'
-                                        ? 'Partner confirmation'
-                                        : 'Cancellation reason'}
+                                        ? t('remittance.action.partnerConfirmation')
+                                        : t('remittance.action.cancelReason')}
                             </span>
 
                             <textarea
@@ -796,8 +838,7 @@ function ActionForm({
                                 />
 
                                 <span>
-                                    I confirm that the partner has not paid
-                                    the recipient.
+                                    {t('remittance.action.unpaidCheckbox')}
                                 </span>
 
                             </label>
@@ -815,10 +856,10 @@ function ActionForm({
                         >
 
                             {action === 'payout'
-                                ? 'Pay recipient'
+                                ? t('remittance.action.payRecipient')
                                 : action === 'confirm'
-                                    ? 'Confirm payout'
-                                    : 'Confirm cancellation'}
+                                    ? t('remittance.action.confirmPayout')
+                                    : t('remittance.action.confirmCancellation')}
 
                         </button>
 

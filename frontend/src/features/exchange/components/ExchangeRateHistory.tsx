@@ -1,4 +1,6 @@
-﻿import { useState } from 'react'
+import { useLocalizedFormatting } from '../../../i18n/useLocalizedFormatting'
+
+import { useState } from 'react'
 
 import {
   History,
@@ -27,26 +29,13 @@ function formatRate(value: string): string {
 }
 
 
-function formatDate(value: string): string {
-
-  return new Intl.DateTimeFormat(
-    'fa-AF-u-ca-persian',
-    {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Kabul',
-    }
-  ).format(new Date(value))
-
-}
 
 
 export default function ExchangeRateHistory({
   darkMode,
 }: ExchangeRateHistoryProps) {
+
+  const { t, direction, dateTime } = useLocalizedFormatting()
 
   const [page, setPage] = useState(1)
 
@@ -88,7 +77,7 @@ export default function ExchangeRateHistory({
 
         <span className={`text-sm ${mutedClass}`}>
 
-          تعداد نرخ‌های ثبت شده: {data?.count ?? 0}
+          {t('exchangeRate.historyCount', { count: data?.count ?? 0 })}
 
         </span>
 
@@ -104,7 +93,7 @@ export default function ExchangeRateHistory({
             className={isFetching ? 'animate-spin' : ''}
           />
 
-          تازه‌سازی
+          {t('exchangeRate.refresh')}
 
         </button>
 
@@ -124,18 +113,18 @@ export default function ExchangeRateHistory({
 
           <Search
             size={18}
-            className={`absolute right-3 top-3 ${mutedClass}`}
+            className={`absolute start-3 top-3 ${mutedClass}`}
           />
 
           <input
             type="search"
-            aria-label="جستجوی تاریخچه نرخ‌ها"
+            aria-label={t('exchangeRate.searchHistory')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
             }}
-            placeholder="جستجو بر اساس اسعار یا ملاحظات..."
-            className={`w-full rounded-lg border py-3 pr-10 pl-4 outline-none focus:border-primary ${
+            placeholder={t('exchangeRate.searchPlaceholder')}
+            className={`w-full rounded-lg border py-3 ps-10 pe-4 outline-none focus:border-primary ${
               darkMode
                 ? 'border-slate-700 bg-slate-800'
                 : 'border-slate-200 bg-white'
@@ -149,7 +138,7 @@ export default function ExchangeRateHistory({
           className="rounded-lg bg-primary px-5 py-3 text-white"
         >
 
-          جستجو
+          {t('exchangeRate.search')}
 
         </button>
 
@@ -165,7 +154,7 @@ export default function ExchangeRateHistory({
             className="rounded-lg border border-slate-400 px-4 py-3"
           >
 
-            پاک کردن
+            {t('exchangeRate.clear')}
 
           </button>
 
@@ -185,7 +174,7 @@ export default function ExchangeRateHistory({
             className="animate-spin text-primary"
           />
 
-          در حال دریافت تاریخچه نرخ‌ها...
+          {t('exchangeRate.loadingHistory')}
 
         </div>
 
@@ -203,7 +192,7 @@ export default function ExchangeRateHistory({
 
           <p className="text-red-500">
 
-            دریافت تاریخچه نرخ‌ها موفق نشد.
+            {t('exchangeRate.historyError')}
 
           </p>
 
@@ -213,7 +202,7 @@ export default function ExchangeRateHistory({
             className="rounded-lg bg-primary px-4 py-2 text-white"
           >
 
-            تلاش دوباره
+            {t('exchangeRate.retry')}
 
           </button>
 
@@ -227,7 +216,7 @@ export default function ExchangeRateHistory({
 
           <p>
 
-            هیچ نرخی یافت نشد.
+            {t('exchangeRate.noHistory')}
 
           </p>
 
@@ -244,19 +233,19 @@ export default function ExchangeRateHistory({
               <tr>
 
                 {[
-                  'جفت اسعار',
-                  'واحد',
-                  'نرخ خرید',
-                  'نرخ فروش',
-                  'زمان نرخ',
-                  'ثبت کننده',
-                  'ملاحظات',
+                  t('exchangeRate.currencyPair'),
+                  t('exchangeRate.unit'),
+                  t('exchangeRate.buyRate'),
+                  t('exchangeRate.sellRate'),
+                  t('exchangeRate.effectiveAt'),
+                  t('exchangeRate.createdBy'),
+                  t('exchangeRate.notes'),
                 ].map((heading) => (
 
                   <th
                     key={heading}
                     scope="col"
-                    className="px-4 py-4 text-right font-semibold"
+                    className="px-4 py-4 text-start font-semibold"
                   >
 
                     {heading}
@@ -337,7 +326,7 @@ export default function ExchangeRateHistory({
 
                   <td className={`px-4 py-4 ${mutedClass}`}>
 
-                    {formatDate(rate.effective_at)}
+                    {dateTime(rate.effective_at)}
 
                   </td>
 
@@ -380,16 +369,16 @@ export default function ExchangeRateHistory({
             className="flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-2 text-primary disabled:opacity-40"
           >
 
-            <ChevronRight size={16} />
+            <ChevronRight size={16} className={direction === 'ltr' ? 'rotate-180' : undefined} />
 
-            قبلی
+            {t('exchangeRate.previous')}
 
           </button>
 
 
           <span className={mutedClass}>
 
-            صفحه {page}
+            {t('exchangeRate.page', { page: page })}
 
           </span>
 
@@ -401,9 +390,9 @@ export default function ExchangeRateHistory({
             className="flex items-center gap-1 rounded-lg border border-primary/30 px-3 py-2 text-primary disabled:opacity-40"
           >
 
-            بعدی
+            {t('exchangeRate.next')}
 
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} className={direction === 'ltr' ? 'rotate-180' : undefined} />
 
           </button>
 

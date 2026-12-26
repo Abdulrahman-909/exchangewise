@@ -70,11 +70,41 @@ for currency exchange businesses.
     ├── tests/
     └── .github/
 
+## Language Support
+
+ExchangeWise supports English and Dari throughout its application interface.
+
+- Dari is the default application language.
+- English and Dari can be switched without restarting the application.
+- Right-to-left (RTL) and left-to-right (LTR) layouts.
+- Persistent language preferences.
+- Localized business dates and Kabul timestamps.
+- Bilingual financial reports, printing and CSV exports.
+- Financial values, currency codes and account identifiers retain their original precision and meaning.
+
 ## Development Status
 
 Currently under development.
 
-Milestone: M14 - Dashboard
+**Completed milestone: M15 - Bilingual English and Dari Localization**
+
+### Verification
+
+| Verification | Result |
+|---|---|
+| Backend regression tests | 2,152 passed |
+| Frontend regression tests | 758 passed |
+| Frontend test suites | 46 passed |
+| Production frontend build | Passed |
+| ESLint | Passed |
+| Manual bilingual interface verification | Passed |
+
+Total automated tests passed: **2,910**.
+
+### Remaining Milestones
+
+- M16 - Offline LAN deployment, backup and recovery.
+- M17 - Final system audit and production release.
 
 Not yet approved for production financial operations.
 

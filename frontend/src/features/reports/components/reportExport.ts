@@ -1,3 +1,10 @@
+import type { AppLanguage } from '../../../i18n';
+
+import {
+    reportCsvDariHeaders,
+    reportCsvDariValues,
+} from '../../../i18n/reportExportResources';
+
 import type {
     FinancialReport,
     CurrencyReport,
@@ -33,6 +40,36 @@ const columns = [
 type Column = typeof columns[number][0];
 
 type CsvRow = Partial<Record<Column, string>>;
+
+
+const localizedColumns = new Set<Column>([
+    'report',
+    'currency_status',
+    'include_empty',
+    'section',
+    'account_type',
+    'normal_balance',
+    'metric',
+    'status',
+]);
+
+
+function localizeCsvLabel(
+    value: string,
+    language: AppLanguage,
+    labels: Readonly<Record<string, string>>,
+): string {
+
+    if (
+        language !== 'fa' ||
+        !Object.prototype.hasOwnProperty.call(labels, value)
+    ) {
+
+        return value;
+    }
+
+    return labels[value] ?? value;
+}
 
 
 const moneyColumns = new Set<Column>([
@@ -133,6 +170,7 @@ function balanceStatus(
 
 export function buildFinancialReportCsv(
     report: FinancialReport,
+    language: AppLanguage = 'en',
 ): string {
 
     const rows: CsvRow[] = [];
@@ -451,7 +489,17 @@ export function buildFinancialReportCsv(
 
 
     const header = columns
-        .map(([, label]) => escapeCell(label))
+        .map(([, label]) =>
+
+            escapeCell(
+                localizeCsvLabel(
+                    label,
+                    language,
+                    reportCsvDariHeaders,
+                ),
+            ),
+
+        )
         .join(',');
 
     const body = rows.map(row =>
@@ -459,7 +507,14 @@ export function buildFinancialReportCsv(
         columns.map(([key]) =>
 
             escapeCell(
-                row[key] ?? '',
+                localizedColumns.has(key)
+                    ? localizeCsvLabel(
+                        row[key] ?? '',
+                        language,
+                        reportCsvDariValues,
+                    )
+                    : row[key] ?? '',
+
                 moneyColumns.has(key),
             ),
 
@@ -493,9 +548,16 @@ export function financialReportFilename(
 
 export function downloadFinancialReportCsv(
     report: FinancialReport,
+    language: AppLanguage =
+        document.documentElement.lang.toLowerCase().startsWith('fa')
+            ? 'fa'
+            : 'en',
 ): void {
 
-    const csv = buildFinancialReportCsv(report);
+    const csv = buildFinancialReportCsv(
+        report,
+        language,
+    );
 
     const blob = new Blob(
 
@@ -568,6 +630,20 @@ export function printFinancialReport(
 
         const printDocument = printWindow.document;
 
+        const language =
+            source.getAttribute('lang')
+            || document.documentElement.lang
+            || 'en';
+
+        const direction =
+            source.getAttribute('dir')
+            || document.documentElement.dir;
+
+        printDocument.documentElement.lang = language;
+
+        printDocument.documentElement.dir =
+            direction === 'rtl' ? 'rtl' : 'ltr';
+
         printDocument.title =
             financialReportFilename(report);
 
@@ -584,7 +660,7 @@ export function printFinancialReport(
                 margin: 20px;
                 background: #ffffff;
                 color: #111827;
-                font: 12px Arial, sans-serif;
+                font: 12px Tahoma, Arial, sans-serif;
             }
 
             h1, h2, h3, h4 {
@@ -644,7 +720,7 @@ export function printFinancialReport(
             th, td {
                 border: 1px solid #d1d5db;
                 padding: 6px;
-                text-align: left;
+                text-align: start;
                 overflow-wrap: anywhere;
                 white-space: normal;
             }

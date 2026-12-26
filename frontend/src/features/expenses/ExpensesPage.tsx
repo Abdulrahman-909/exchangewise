@@ -1,6 +1,7 @@
 import ExpenseTransactionHistory from './components/ExpenseTransactionHistory';
 import ExpenseFinancialForm from './components/ExpenseFinancialForm';
 import { useOutletContext } from 'react-router-dom';
+import { useAppLanguage } from '../../i18n';
 import { Wallet } from 'lucide-react';
 
 import { useAuth } from '../../hooks/useAuth';
@@ -17,6 +18,8 @@ interface LayoutContext {
 
 export default function ExpensesPage() {
 
+    const { t } = useAppLanguage();
+
     const { darkMode } =
         useOutletContext<LayoutContext>();
 
@@ -29,7 +32,7 @@ export default function ExpensesPage() {
 
         return (
             <p role="alert">
-                You do not have permission to view expenses.
+                {t('expense.categories.permissionDenied')}
             </p>
         );
     }
@@ -49,6 +52,8 @@ function ExpensesContent({
     darkMode: boolean;
 }) {
 
+    const { t, direction } = useAppLanguage();
+
     const panelClass = darkMode
         ? 'border-slate-700 bg-slate-900'
         : 'border-slate-200 bg-white';
@@ -58,7 +63,7 @@ function ExpensesContent({
         : 'text-slate-500';
 
     return (
-        <div className="space-y-6">
+        <div dir={direction} className="space-y-6">
 
             <section
                 className={`rounded-2xl border p-6 ${panelClass}`}
@@ -73,13 +78,11 @@ function ExpensesContent({
                     <div>
 
                         <h1 className="text-2xl font-bold">
-                            Income and Expense Management
+                            {t('expense.categories.pageTitle')}
                         </h1>
 
                         <p className={`mt-2 ${mutedClass}`}>
-                            Manage operating expenses,
-                            other income and categorized
-                            financial transactions.
+                            {t('expense.categories.pageDescription')}
                         </p>
 
                     </div>

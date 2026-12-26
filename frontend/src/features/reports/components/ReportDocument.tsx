@@ -1,3 +1,4 @@
+import { useLocalizedFormatting } from '../../../i18n/useLocalizedFormatting';
 import type { ReactNode } from 'react';
 
 import { formatMoney } from '../../../lib/treasuryMoney';
@@ -26,6 +27,8 @@ function Metrics({
     currency: string;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -38,7 +41,7 @@ function Metrics({
                 >
 
                     <p className="text-sm opacity-70">
-                        {label}
+                        {t(label)}
                     </p>
 
                     <p className="mt-2 break-words text-xl font-bold tabular-nums">
@@ -69,6 +72,8 @@ function Reconciliation({
     currency: string;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <div className={`rounded-lg border p-3 ${
@@ -78,11 +83,16 @@ function Reconciliation({
         }`}>
 
             <p className="font-semibold">
-                {balanced ? 'Balanced' : 'Out of balance'}
+                {balanced
+                    ? t('reports.document.balanced')
+                    : t('reports.document.unbalanced')}
             </p>
 
             <p className="mt-1 text-sm">
-                Difference: {formatMoney(difference)} {currency}
+                {t('reports.document.difference', {
+                    amount: formatMoney(difference),
+                    currency,
+                })}
             </p>
 
         </div>
@@ -104,6 +114,8 @@ function ReportTable({
     }[];
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <div className="space-y-3">
@@ -114,7 +126,7 @@ function ReportTable({
 
             <div className="overflow-x-auto">
 
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-start text-sm">
 
                     <thead>
 
@@ -127,7 +139,7 @@ function ReportTable({
                                     scope="col"
                                     className="whitespace-nowrap p-3"
                                 >
-                                    {header}
+                                    {t(header)}
                                 </th>
 
                             ))}
@@ -168,7 +180,7 @@ function ReportTable({
                                     colSpan={headers.length}
                                     className="p-6 text-center opacity-70"
                                 >
-                                    No matching accounts.
+                                    {t('reports.document.emptyAccounts')}
                                 </td>
 
                             </tr>
@@ -195,6 +207,11 @@ function CurrencySection({
     children: ReactNode;
 }) {
 
+    const {
+        t,
+        currencyName,
+    } = useLocalizedFormatting();
+
     return (
 
         <section className="space-y-5 rounded-xl border border-slate-500/30 p-5">
@@ -202,13 +219,13 @@ function CurrencySection({
             <div>
 
                 <h3 className="text-xl font-bold">
-                    {report.currency} - {report.currency_name}
+                    {report.currency} - {currencyName(report.currency, report.currency_name)}
                 </h3>
 
                 {!report.currency_is_active && (
 
                     <p className="mt-1 text-sm text-amber-500">
-                        Inactive currency - historical reporting
+                        {t('reports.document.inactiveCurrency')}
                     </p>
 
                 )}
@@ -229,6 +246,8 @@ function TrialBalanceSection({
     report: TrialBalanceCurrency;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <CurrencySection report={report}>
@@ -236,10 +255,10 @@ function TrialBalanceSection({
             <Metrics
                 currency={report.currency}
                 values={[
-                    ['Total posted debits', report.total_posted_debit],
-                    ['Total posted credits', report.total_posted_credit],
-                    ['Total debit balance', report.total_debit_balance],
-                    ['Total credit balance', report.total_credit_balance],
+                    ['reports.document.totalPostedDebit', report.total_posted_debit],
+                    ['reports.document.totalPostedCredit', report.total_posted_credit],
+                    ['reports.document.totalDebitBalance', report.total_debit_balance],
+                    ['reports.document.totalCreditBalance', report.total_credit_balance],
                 ]}
             />
 
@@ -250,22 +269,26 @@ function TrialBalanceSection({
             />
 
             <ReportTable
-                title={`Trial balance accounts (${report.account_count})`}
+                title={t('reports.document.trialAccounts', {
+                    count: report.account_count,
+                })}
                 headers={[
-                    'Code',
-                    'Account',
-                    'Type',
-                    'Total debit',
-                    'Total credit',
-                    'Debit balance',
-                    'Credit balance',
+                    'reports.document.code',
+                    'reports.document.account',
+                    'reports.document.type',
+                    'reports.document.totalDebit',
+                    'reports.document.totalCredit',
+                    'reports.document.debitBalance',
+                    'reports.document.creditBalance',
                 ]}
                 rows={report.accounts.map(account => ({
                     id: account.account_id,
                     cells: [
                         account.account_code,
                         account.account_name,
-                        account.account_type,
+                        t('accounting.accounts.type.' + account.account_type, {
+                            defaultValue: account.account_type,
+                        }),
                         formatMoney(account.total_debit),
                         formatMoney(account.total_credit),
                         formatMoney(account.debit_balance),
@@ -286,6 +309,8 @@ function ProfitLossSection({
     report: ProfitLossCurrency;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <CurrencySection report={report}>
@@ -293,9 +318,9 @@ function ProfitLossSection({
             <Metrics
                 currency={report.currency}
                 values={[
-                    ['Total revenue', report.total_revenue],
-                    ['Total expenses', report.total_expenses],
-                    ['Net profit', report.net_profit],
+                    ['reports.document.totalRevenue', report.total_revenue],
+                    ['reports.document.totalExpenses', report.total_expenses],
+                    ['reports.document.netProfit', report.net_profit],
                 ]}
             />
 
@@ -308,40 +333,40 @@ function ProfitLossSection({
             }`}>
 
                 {report.result === 'profit'
-                    ? 'Profit'
+                    ? t('reports.document.profit')
                     : report.result === 'loss'
-                        ? 'Loss'
-                        : 'Break-even'}
+                        ? t('reports.document.loss')
+                        : t('reports.document.breakEven')}
 
             </p>
 
             {[
                 {
-                    title: 'Revenue accounts',
+                    title: 'reports.document.revenueAccounts',
                     accounts: report.revenue_accounts,
                 },
                 {
-                    title: 'Expense accounts',
+                    title: 'reports.document.expenseAccounts',
                     accounts: report.expense_accounts,
                 },
             ].map(section => (
 
                 <ReportTable
                     key={section.title}
-                    title={section.title}
+                    title={t(section.title)}
                     headers={[
-                        'Code',
-                        'Account',
-                        'Total debit',
-                        'Total credit',
-                        'Net amount',
+                        'reports.document.code',
+                        'reports.document.account',
+                        'reports.document.totalDebit',
+                        'reports.document.totalCredit',
+                        'reports.document.netAmount',
                     ]}
                     rows={section.accounts.map(account => ({
                         id: account.account_id,
                         cells: [
                             account.account_code,
                             account.account_name +
-                                (!account.is_active ? ' (Inactive)' : ''),
+                                (!account.is_active ? ' (' + t('reports.document.inactive') + ')' : ''),
                             formatMoney(account.total_debit),
                             formatMoney(account.total_credit),
                             formatMoney(account.amount),
@@ -363,6 +388,8 @@ function BalanceSheetSection({
     report: BalanceSheetCurrency;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <CurrencySection report={report}>
@@ -370,12 +397,12 @@ function BalanceSheetSection({
             <Metrics
                 currency={report.currency}
                 values={[
-                    ['Total assets', report.total_assets],
-                    ['Total liabilities', report.total_liabilities],
-                    ['Recorded equity', report.recorded_equity],
-                    ['Unclosed earnings', report.unclosed_earnings],
-                    ['Total equity', report.total_equity],
-                    ['Liabilities and equity', report.total_liabilities_and_equity],
+                    ['reports.document.totalAssets', report.total_assets],
+                    ['reports.document.totalLiabilities', report.total_liabilities],
+                    ['reports.document.recordedEquity', report.recorded_equity],
+                    ['reports.document.unclosedEarnings', report.unclosed_earnings],
+                    ['reports.document.totalEquity', report.total_equity],
+                    ['reports.document.liabilitiesEquity', report.total_liabilities_and_equity],
                 ]}
             />
 
@@ -387,34 +414,36 @@ function BalanceSheetSection({
 
             {[
                 {
-                    title: 'Asset accounts',
+                    title: 'reports.document.assetAccounts',
                     accounts: report.asset_accounts,
                 },
                 {
-                    title: 'Liability accounts',
+                    title: 'reports.document.liabilityAccounts',
                     accounts: report.liability_accounts,
                 },
                 {
-                    title: 'Equity accounts',
+                    title: 'reports.document.equityAccounts',
                     accounts: report.equity_accounts,
                 },
             ].map(section => (
 
                 <ReportTable
                     key={section.title}
-                    title={section.title}
+                    title={t(section.title)}
                     headers={[
-                        'Code',
-                        'Account',
-                        'Normal balance',
-                        'Amount',
+                        'reports.document.code',
+                        'reports.document.account',
+                        'reports.document.normalBalance',
+                        'reports.document.amount',
                     ]}
                     rows={section.accounts.map(account => ({
                         id: account.account_id,
                         cells: [
                             account.account_code,
                             account.account_name,
-                            account.normal_balance,
+                            t('accounting.accounts.side.' + account.normal_balance, {
+                                defaultValue: account.normal_balance,
+                            }),
                             formatMoney(account.amount),
                         ],
                     }))}
@@ -423,15 +452,15 @@ function BalanceSheetSection({
             ))}
 
             <h4 className="font-semibold">
-                Unclosed earnings breakdown
+                {t('reports.document.unclosedBreakdown')}
             </h4>
 
             <Metrics
                 currency={report.currency}
                 values={[
-                    ['Accumulated revenue', report.accumulated_revenue],
-                    ['Accumulated expenses', report.accumulated_expenses],
-                    ['Unclosed earnings', report.unclosed_earnings],
+                    ['reports.document.accumulatedRevenue', report.accumulated_revenue],
+                    ['reports.document.accumulatedExpenses', report.accumulated_expenses],
+                    ['reports.document.unclosedEarnings', report.unclosed_earnings],
                 ]}
             />
 
@@ -447,42 +476,43 @@ function DailyReportSection({
     report: DailyReportCurrency;
 }) {
 
+    const { t } = useLocalizedFormatting();
+
     return (
 
         <CurrencySection report={report}>
 
             <h4 className="font-semibold">
-                Daily cash ledger summary
+                {t('reports.document.dailyCashSummary')}
             </h4>
 
             <Metrics
                 currency={report.currency}
                 values={[
-                    ['Opening cash', report.opening_cash],
-                    ['Cash debits', report.cash_debit],
-                    ['Cash credits', report.cash_credit],
-                    ['Net cash movement', report.net_cash_movement],
-                    ['Closing cash', report.closing_cash],
+                    ['reports.document.openingCash', report.opening_cash],
+                    ['reports.document.cashDebits', report.cash_debit],
+                    ['reports.document.cashCredits', report.cash_credit],
+                    ['reports.document.netCashMovement', report.net_cash_movement],
+                    ['reports.document.closingCash', report.closing_cash],
                 ]}
             />
 
             <p className="text-sm opacity-70">
-                Cash debits and credits include internal cash transfers.
-                These are ledger balances, not physical cash counts.
+                {t('reports.document.cashExplanation')}
             </p>
 
             <h4 className="font-semibold">
-                Daily financial performance
+                {t('reports.document.dailyPerformance')}
             </h4>
 
             <Metrics
                 currency={report.currency}
                 values={[
-                    ['Total revenue', report.total_revenue],
-                    ['Total expenses', report.total_expenses],
-                    ['Net profit', report.net_profit],
-                    ['Journal debits', report.total_debit],
-                    ['Journal credits', report.total_credit],
+                    ['reports.document.totalRevenue', report.total_revenue],
+                    ['reports.document.totalExpenses', report.total_expenses],
+                    ['reports.document.netProfit', report.net_profit],
+                    ['reports.document.journalDebits', report.total_debit],
+                    ['reports.document.journalCredits', report.total_credit],
                 ]}
             />
 
@@ -493,27 +523,31 @@ function DailyReportSection({
             />
 
             <p className="text-sm opacity-70">
-                Accounts with daily movements: {report.movement_account_count}
+                {t('reports.document.movementCount', {
+                    count: report.movement_account_count,
+                })}
             </p>
 
             <ReportTable
-                title={`Account movements (${report.account_count})`}
+                title={t('reports.document.accountMovements', {
+                    count: report.account_count,
+                })}
                 headers={[
-                    'Code',
-                    'Account',
-                    'Opening balance',
-                    'Debit',
-                    'Credit',
-                    'Net movement',
-                    'Closing balance',
+                    'reports.document.code',
+                    'reports.document.account',
+                    'reports.document.openingBalance',
+                    'reports.document.debit',
+                    'reports.document.credit',
+                    'reports.document.netMovement',
+                    'reports.document.closingBalance',
                 ]}
                 rows={report.accounts.map(account => ({
                     id: account.account_id,
                     cells: [
                         account.account_code,
                         account.account_name +
-                            (account.is_cash ? ' (Cash)' : '') +
-                            (!account.is_active ? ' (Inactive)' : ''),
+                            (account.is_cash ? ' (' + t('reports.document.cash') + ')' : '') +
+                            (!account.is_active ? ' (' + t('reports.document.inactive') + ')' : ''),
                         formatMoney(account.opening_balance),
                         formatMoney(account.total_debit),
                         formatMoney(account.total_credit),
@@ -535,12 +569,24 @@ export default function ReportDocument({
     report: FinancialReport;
 }) {
 
+    const {
+        t,
+        language,
+        direction,
+        date,
+    } = useLocalizedFormatting();
+
     const period =
         report.report_type === 'profit_and_loss'
-            ? `${report.date_from} to ${report.date_to}`
+            ? t('reports.document.periodRange', {
+                from: date(report.date_from),
+                to: date(report.date_to),
+            })
             : report.report_type === 'daily_financial_report'
-                ? report.report_date
-                : `As of ${report.as_of}`;
+                ? date(report.report_date)
+                : t('reports.document.asOf', {
+                    date: date(report.as_of),
+                });
 
     let content: ReactNode;
 
@@ -601,24 +647,38 @@ export default function ReportDocument({
 
     return (
 
-        <article className="space-y-5" id="financial-report-document">
+        <article
+            className="space-y-5"
+            id="financial-report-document"
+            lang={language}
+            dir={direction}
+        >
 
             <header className="space-y-2 border-b border-slate-500/30 pb-4">
 
                 <h2 className="text-2xl font-bold">
-                    {reportTitles[report.report_type]}
+                    {t('reports.type.' + report.report_type, {
+                        defaultValue: reportTitles[report.report_type],
+                    })}
                 </h2>
 
                 <p className="text-sm opacity-70">
-                    Reporting period: {period}
+                    {t('reports.document.reportingPeriod', { period })}
                 </p>
 
                 <p className="text-sm opacity-70">
-                    Currency: {report.currency_code ?? 'All currencies'}
+                    {t('reports.document.currency', {
+                        currency: report.currency_code
+                            ?? t('reports.document.allCurrencies'),
+                    })}
                 </p>
 
                 <p className="text-sm opacity-70">
-                    Unused accounts: {report.include_empty ? 'Included' : 'Excluded'}
+                    {t('reports.document.unusedAccounts', {
+                        status: report.include_empty
+                            ? t('reports.document.included')
+                            : t('reports.document.excluded'),
+                    })}
                 </p>
 
             </header>
@@ -626,8 +686,7 @@ export default function ReportDocument({
             {report.currency_count > 1 && (
 
                 <p className="text-sm opacity-70">
-                    Amounts are reported separately in their original currencies.
-                    No currency conversion has been applied.
+                    {t('reports.document.currencySeparation')}
                 </p>
 
             )}
@@ -641,8 +700,8 @@ export default function ReportDocument({
                 }`}>
 
                     {report.is_balanced
-                        ? 'All reported currencies are balanced.'
-                        : 'An accounting difference requires review.'}
+                        ? t('reports.document.allBalanced')
+                        : t('reports.document.reviewDifference')}
 
                 </p>
 
@@ -650,7 +709,7 @@ export default function ReportDocument({
 
             {report.currencies.length === 0 && (
 
-                <p>No currencies available for this report.</p>
+                <p>{t('reports.document.emptyCurrencies')}</p>
 
             )}
 

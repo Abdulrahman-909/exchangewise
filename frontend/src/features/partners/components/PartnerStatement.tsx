@@ -1,4 +1,5 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 
 import { usePartnerStatement } from '../../../hooks/usePartners';
 import { formatMoney } from '../../../lib/treasuryMoney';
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export default function PartnerStatement({ accountId }: Props) {
+
+    const { t, direction, date, errorText } = useExchangeLocalization();
 
     const [page, setPage] = useState(1);
     const [dateFrom, setDateFrom] = useState('');
@@ -22,15 +25,16 @@ export default function PartnerStatement({ accountId }: Props) {
     });
 
     return (
-        <div className="space-y-4">
+        <div dir={direction} className="space-y-4">
 
-            <h3 className="text-lg font-bold">Account Statement</h3>
+            <h3 className="text-lg font-bold">{t('partner.statement.title')}</h3>
 
             <div className="flex flex-wrap items-center gap-4">
                 <label className="space-y-1 text-sm">
-                    <span>From</span>
+                    <span>{t('partner.statement.from')}</span>
                     <input
                         type="date"
+                        dir="ltr"
                         value={dateFrom}
                         onChange={event => {
                             setDateFrom(event.target.value);
@@ -41,9 +45,10 @@ export default function PartnerStatement({ accountId }: Props) {
                 </label>
 
                 <label className="space-y-1 text-sm">
-                    <span>To</span>
+                    <span>{t('partner.statement.to')}</span>
                     <input
                         type="date"
+                        dir="ltr"
                         value={dateTo}
                         onChange={event => {
                             setDateTo(event.target.value);
@@ -57,35 +62,35 @@ export default function PartnerStatement({ accountId }: Props) {
                     onClick={() => void statement.refetch()}
                     className="rounded-lg border px-4 py-2"
                 >
-                    Refresh
+                    {t('partner.statement.refresh')}
                 </button>
             </div>
 
-            {statement.isPending && <p>Loading statement...</p>}
+            {statement.isPending && <p role="status">{t('partner.statement.loading')}</p>}
 
             {statement.isError && (
-                <p className="text-red-500">
-                    {getApiErrorMessage(statement.error)}
+                <p role="alert" className="text-red-500">
+                    {errorText(getApiErrorMessage(statement.error))}
                 </p>
             )}
 
             {statement.data && (
                 <>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
                             <thead>
                                 <tr className="border-b border-slate-500/30">
                                     {[
-                                        'Date',
-                                        'Journal',
-                                        'Account',
-                                        'Source',
-                                        'Debit',
-                                        'Credit',
-                                        'Description',
+                                        'partner.statement.date',
+                                        'partner.statement.journal',
+                                        'partner.statement.account',
+                                        'partner.statement.source',
+                                        'partner.statement.debit',
+                                        'partner.statement.credit',
+                                        'partner.statement.description',
                                     ].map(label => (
                                         <th key={label} className="p-3">
-                                            {label}
+                                            {t(label)}
                                         </th>
                                     ))}
                                 </tr>
@@ -97,14 +102,18 @@ export default function PartnerStatement({ accountId }: Props) {
                                         key={line.id}
                                         className="border-b border-slate-500/20"
                                     >
-                                        <td className="p-3">{line.entry_date}</td>
-                                        <td className="p-3">{line.journal_number}</td>
-                                        <td className="p-3">{line.account_type}</td>
+                                        <td className="p-3">{date(line.entry_date)}</td>
+                                        <td dir="ltr" className="p-3">{line.journal_number}</td>
+                                        <td className="p-3">{t('partner.statement.account.' + line.account_type, { defaultValue: line.account_type })}</td>
                                         <td className="p-3">
-                                            {line.source_type} ({line.journal_status})
+                                            {t('partner.statement.source.' + line.source_type, {
+                                                defaultValue: line.source_type,
+                                            })} ({t('partner.statement.status.' + line.journal_status, {
+                                                defaultValue: line.journal_status,
+                                            })})
                                         </td>
-                                        <td className="p-3">{formatMoney(line.debit)}</td>
-                                        <td className="p-3">{formatMoney(line.credit)}</td>
+                                        <td dir="ltr" className="p-3">{formatMoney(line.debit)}</td>
+                                        <td dir="ltr" className="p-3">{formatMoney(line.credit)}</td>
                                         <td className="p-3">{line.description || '-'}</td>
                                     </tr>
                                 ))}
@@ -114,7 +123,7 @@ export default function PartnerStatement({ accountId }: Props) {
 
                     {!statement.data.results.length && (
                         <p className="py-4 opacity-70">
-                            No journal entries found.
+                            {t('partner.statement.empty')}
                         </p>
                     )}
 
@@ -124,11 +133,14 @@ export default function PartnerStatement({ accountId }: Props) {
                             onClick={() => setPage(value => value - 1)}
                             className="rounded border px-3 py-2 disabled:opacity-40"
                         >
-                            Previous
+                            {t('partner.statement.previous')}
                         </button>
 
                         <span>
-                            Page {statement.data.page} of {statement.data.total_pages}
+                            {t('partner.statement.page', {
+                                page: statement.data.page,
+                                total: statement.data.total_pages,
+                            })}
                         </span>
 
                         <button
@@ -136,7 +148,7 @@ export default function PartnerStatement({ accountId }: Props) {
                             onClick={() => setPage(value => value + 1)}
                             className="rounded border px-3 py-2 disabled:opacity-40"
                         >
-                            Next
+                            {t('partner.statement.next')}
                         </button>
                     </div>
                 </>

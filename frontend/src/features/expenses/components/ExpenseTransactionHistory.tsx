@@ -1,3 +1,4 @@
+import { useExchangeLocalization } from '../../../i18n/useExchangeLocalization';
 import ExpenseReversalForm from './ExpenseReversalForm';
 import { useState } from 'react';
 
@@ -22,37 +23,43 @@ import type {
 
 function operationLabel(
     operation: ExpenseOperation,
+    t: ReturnType<typeof useExchangeLocalization>['t'],
 ): string {
 
     switch (operation) {
 
         case 'income':
-            return 'Income';
+            return t('expense.history.income');
 
         case 'expense':
-            return 'Expense';
+            return t('expense.history.expense');
 
         case 'reversal':
-            return 'Reversal';
+            return t('expense.history.reversal');
     }
 }
 
 
 function transactionStatus(
     transaction: ExpenseTransaction,
+    t: ReturnType<typeof useExchangeLocalization>['t'],
 ): string {
 
     if (transaction.reversal_of_id) {
 
-        return `Reversal of #${transaction.reversal_of_id}`;
+        return t('expense.history.reversalOf', {
+            id: transaction.reversal_of_id,
+        });
     }
 
     if (transaction.reversal_transaction_id) {
 
-        return `Reversed by #${transaction.reversal_transaction_id}`;
+        return t('expense.history.reversedBy', {
+            id: transaction.reversal_transaction_id,
+        });
     }
 
-    return 'Recorded';
+    return t('expense.history.recorded');
 }
 
 
@@ -69,6 +76,13 @@ export default function ExpenseTransactionHistory({
 }: {
     darkMode: boolean;
 }) {
+
+    const {
+        t,
+        language,
+        date,
+        errorText,
+    } = useExchangeLocalization();
 
     const [draft, setDraft] =
         useState<ExpenseTransactionFilters>({
@@ -125,7 +139,7 @@ export default function ExpenseTransactionHistory({
         ) {
 
             setError(
-                'The start date cannot be after the end date.',
+                'expense.history.invalidDates',
             );
 
             return;
@@ -182,7 +196,7 @@ export default function ExpenseTransactionHistory({
             <div className="flex flex-wrap items-center justify-between gap-3">
 
                 <h2 className="text-xl font-bold">
-                    Income and Expense History
+                    {t('expense.history.title')}
                 </h2>
 
                 <button
@@ -199,7 +213,7 @@ export default function ExpenseTransactionHistory({
                         }
                     }}
                 >
-                    Refresh
+                    {t('expense.history.refresh')}
                 </button>
 
             </div>
@@ -218,7 +232,7 @@ export default function ExpenseTransactionHistory({
 
                     <label className="space-y-1">
 
-                        <span>Operation</span>
+                        <span>{t('expense.history.operation')}</span>
 
                         <select
                             className={inputClass}
@@ -240,19 +254,19 @@ export default function ExpenseTransactionHistory({
                             }}
                         >
                             <option value="">
-                                All operations
+                                {t('expense.history.allOperations')}
                             </option>
 
                             <option value="income">
-                                Income
+                                {t('expense.history.income')}
                             </option>
 
                             <option value="expense">
-                                Expense
+                                {t('expense.history.expense')}
                             </option>
 
                             <option value="reversal">
-                                Reversal
+                                {t('expense.history.reversal')}
                             </option>
 
                         </select>
@@ -261,7 +275,7 @@ export default function ExpenseTransactionHistory({
 
                     <label className="space-y-1">
 
-                        <span>Category type</span>
+                        <span>{t('expense.history.categoryKind')}</span>
 
                         <select
                             className={inputClass}
@@ -284,15 +298,15 @@ export default function ExpenseTransactionHistory({
                         >
 
                             <option value="">
-                                All category types
+                                {t('expense.history.allCategoryKinds')}
                             </option>
 
                             <option value="income">
-                                Income
+                                {t('expense.history.income')}
                             </option>
 
                             <option value="expense">
-                                Expense
+                                {t('expense.history.expense')}
                             </option>
 
                         </select>
@@ -303,7 +317,7 @@ export default function ExpenseTransactionHistory({
 
                         <label className="block space-y-1">
 
-                            <span>Currency</span>
+                            <span>{t('expense.history.currency')}</span>
 
                             <select
                                 className={inputClass}
@@ -321,7 +335,7 @@ export default function ExpenseTransactionHistory({
                             >
 
                                 <option value="">
-                                    All currencies
+                                    {t('expense.history.allCurrencies')}
                                 </option>
 
                                 {currencies.data?.results.map(currency => (
@@ -357,11 +371,13 @@ export default function ExpenseTransactionHistory({
                                     setCurrencyPage(value => value - 1);
                                 }}
                             >
-                                Previous
+                                {t('expense.history.previous')}
                             </button>
 
                             <span>
-                                Page {currencyPage}
+                                {t('expense.history.currencyPage', {
+                                    page: currencyPage,
+                                })}
                             </span>
 
                             <button
@@ -380,7 +396,7 @@ export default function ExpenseTransactionHistory({
                                     setCurrencyPage(value => value + 1);
                                 }}
                             >
-                                Next
+                                {t('expense.history.next')}
                             </button>
 
                         </div>
@@ -389,10 +405,11 @@ export default function ExpenseTransactionHistory({
 
                     <label className="space-y-1">
 
-                        <span>From date</span>
+                        <span>{t('expense.history.fromDate')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             className={inputClass}
                             value={draft.date_from ?? ''}
                             onChange={event =>
@@ -410,10 +427,11 @@ export default function ExpenseTransactionHistory({
 
                     <label className="space-y-1">
 
-                        <span>To date</span>
+                        <span>{t('expense.history.toDate')}</span>
 
                         <input
                             type="date"
+                            dir="ltr"
                             className={inputClass}
                             value={draft.date_to ?? ''}
                             onChange={event =>
@@ -431,7 +449,7 @@ export default function ExpenseTransactionHistory({
 
                     <label className="space-y-1">
 
-                        <span>Rows per page</span>
+                        <span>{t('expense.history.pageSize')}</span>
 
                         <select
                             className={inputClass}
@@ -466,11 +484,11 @@ export default function ExpenseTransactionHistory({
 
                 <label className="block space-y-1">
 
-                    <span>Search transactions</span>
+                    <span>{t('expense.history.search')}</span>
 
                     <input
                         className={inputClass}
-                        placeholder="Category, external reference, journal or notes"
+                        placeholder={t('expense.history.searchPlaceholder')}
                         maxLength={150}
                         value={draft.search ?? ''}
                         onChange={event =>
@@ -492,7 +510,7 @@ export default function ExpenseTransactionHistory({
                         type="submit"
                         className="rounded-lg bg-blue-600 px-4 py-2 text-white"
                     >
-                        Apply Filters
+                        {t('expense.history.apply')}
                     </button>
 
                     <button
@@ -500,7 +518,7 @@ export default function ExpenseTransactionHistory({
                         className={secondaryButton}
                         onClick={resetFilters}
                     >
-                        Reset Filters
+                        {t('expense.history.reset')}
                     </button>
 
                 </div>
@@ -510,7 +528,7 @@ export default function ExpenseTransactionHistory({
             {error && (
 
                 <p role="alert" className="text-red-500">
-                    {error}
+                    {t(error)}
                 </p>
 
             )}
@@ -518,21 +536,21 @@ export default function ExpenseTransactionHistory({
             {currencies.isError && (
 
                 <p role="alert" className="text-red-500">
-                    Currency filters could not be loaded.
+                    {t('expense.history.currencyError')}
                 </p>
 
             )}
 
             {transactions.isPending && (
 
-                <p>Loading transactions...</p>
+                <p>{t('expense.history.loading')}</p>
 
             )}
 
             {transactions.isError && (
 
                 <p role="alert" className="text-red-500">
-                    {getApiErrorMessage(transactions.error)}
+                    {errorText(getApiErrorMessage(transactions.error))}
                 </p>
 
             )}
@@ -543,36 +561,38 @@ export default function ExpenseTransactionHistory({
 
                     <p className="text-sm opacity-70">
 
-                        Total matching transactions: {transactions.data.count}
+                        {t('expense.history.total', {
+                            count: transactions.data.count,
+                        })}
 
                     </p>
 
                     <div className="overflow-x-auto">
 
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full text-start text-sm">
 
                             <thead>
 
                                 <tr className="border-b border-slate-500/30">
 
                                     {[
-                                        'ID',
-                                        'Date',
-                                        'Operation',
-                                        'Category',
-                                        'Amount',
-                                        'Cash movement',
-                                        'Register',
-                                        'Journal',
-                                        'Status',
-                                        'Details',
+                                        'expense.history.id',
+                                        'expense.history.date',
+                                        'expense.history.operation',
+                                        'expense.history.category',
+                                        'expense.history.amount',
+                                        'expense.history.cashMovement',
+                                        'expense.history.register',
+                                        'expense.history.journal',
+                                        'expense.history.status',
+                                        'expense.history.details',
                                     ].map(label => (
 
                                         <th
                                             key={label}
                                             className="whitespace-nowrap p-3"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </th>
 
                                     ))}
@@ -599,15 +619,18 @@ export default function ExpenseTransactionHistory({
                                         </td>
 
                                         <td className="whitespace-nowrap p-3">
-                                            {transaction.business_date}
+                                            {date(transaction.business_date)}
                                         </td>
 
                                         <td className="p-3">
-                                            {operationLabel(transaction.operation)}
+                                            {operationLabel(transaction.operation, t)}
                                         </td>
 
                                         <td className="p-3">
-                                            {transaction.category_name_en}
+                                            {language === 'fa'
+                                                ? transaction.category_name_fa
+                                                    || transaction.category_name_en
+                                                : transaction.category_name_en}
                                         </td>
 
                                         <td className="whitespace-nowrap p-3 font-medium">
@@ -622,8 +645,8 @@ export default function ExpenseTransactionHistory({
                                         }`}>
 
                                             {transaction.cash_operation === 'cash_in'
-                                                ? 'Cash In'
-                                                : 'Cash Out'}
+                                                ? t('expense.history.cashIn')
+                                                : t('expense.history.cashOut')}
 
                                         </td>
 
@@ -636,7 +659,7 @@ export default function ExpenseTransactionHistory({
                                         </td>
 
                                         <td className="whitespace-nowrap p-3">
-                                            {transactionStatus(transaction)}
+                                            {transactionStatus(transaction, t)}
                                         </td>
 
                                         <td className="p-3">
@@ -650,7 +673,7 @@ export default function ExpenseTransactionHistory({
                                                     )
                                                 }
                                             >
-                                                View
+                                                {t('expense.history.view')}
                                             </button>
 
                                         </td>
@@ -668,7 +691,7 @@ export default function ExpenseTransactionHistory({
                     {!transactions.data.results.length && (
 
                         <p className="py-4 opacity-70">
-                            No transactions found.
+                            {t('expense.history.empty')}
                         </p>
 
                     )}
@@ -685,12 +708,15 @@ export default function ExpenseTransactionHistory({
                                 )
                             }
                         >
-                            Previous
+                            {t('expense.history.previous')}
                         </button>
 
                         <span>
 
-                            Page {transactions.data.page} of {transactions.data.total_pages}
+                            {t('expense.history.page', {
+                                page: transactions.data.page,
+                                total: transactions.data.total_pages,
+                            })}
 
                         </span>
 
@@ -704,7 +730,7 @@ export default function ExpenseTransactionHistory({
                                 )
                             }
                         >
-                            Next
+                            {t('expense.history.next')}
                         </button>
 
                     </div>
@@ -722,7 +748,7 @@ export default function ExpenseTransactionHistory({
                     <div className="flex flex-wrap items-center justify-between gap-3">
 
                         <h3 className="text-lg font-bold">
-                            Transaction Details
+                            {t('expense.history.detailTitle')}
                         </h3>
 
                         <button
@@ -732,21 +758,21 @@ export default function ExpenseTransactionHistory({
                                 setSelectedId(0)
                             }
                         >
-                            Close
+                            {t('expense.history.close')}
                         </button>
 
                     </div>
 
                     {detail.isPending && (
 
-                        <p>Loading transaction details...</p>
+                        <p>{t('expense.history.loadingDetails')}</p>
 
                     )}
 
                     {detail.isError && (
 
                         <p role="alert" className="text-red-500">
-                            {getApiErrorMessage(detail.error)}
+                            {errorText(getApiErrorMessage(detail.error))}
                         </p>
 
                     )}
@@ -784,112 +810,106 @@ function ExpenseTransactionDetails({
     transaction: ExpenseTransaction;
 }) {
 
+    const { t, date, dateTime } = useExchangeLocalization();
+
     const fields: [string, string][] = [
 
         [
-            'Transaction ID',
+            'expense.history.transactionId',
             `#${transaction.id}`,
         ],
 
         [
-            'Operation',
-            operationLabel(transaction.operation),
+            'expense.history.operation',
+            operationLabel(transaction.operation, t),
         ],
 
         [
-            'Status',
-            transactionStatus(transaction),
+            'expense.history.status',
+            transactionStatus(transaction, t),
         ],
 
         [
-            'Category code',
+            'expense.history.categoryCode',
             transaction.category_code,
         ],
 
         [
-            'Category',
+            'expense.history.categoryEnglish',
             transaction.category_name_en,
         ],
 
         [
-            'Dari category name',
+            'expense.history.categoryDari',
             transaction.category_name_fa || '-',
         ],
 
         [
-            'Category type',
+            'expense.history.categoryKind',
             transaction.category_kind === 'income'
-                ? 'Income'
-                : 'Expense',
+                ? t('expense.history.income')
+                : t('expense.history.expense'),
         ],
 
         [
-            'Amount',
+            'expense.history.amount',
             `${formatMoney(transaction.amount)} ${transaction.currency_code}`,
         ],
 
         [
-            'Cash movement',
+            'expense.history.cashMovement',
             transaction.cash_operation === 'cash_in'
-                ? 'Cash In'
-                : 'Cash Out',
+                ? t('expense.history.cashIn')
+                : t('expense.history.cashOut'),
         ],
 
         [
-            'Cash register',
+            'expense.history.cashRegister',
             transaction.register_code,
         ],
 
         [
-            'Cash session',
+            'expense.history.cashSession',
             `#${transaction.session_id}`,
         ],
 
         [
-            'Cash transaction',
+            'expense.history.cashTransaction',
             `#${transaction.cash_transaction_id}`,
         ],
 
         [
-            'Journal',
+            'expense.history.journal',
             transaction.journal_number,
         ],
 
         [
-            'Business date',
-            transaction.business_date,
+            'expense.history.businessDate',
+            date(transaction.business_date),
         ],
 
         [
-            'External reference',
+            'expense.history.externalReference',
             transaction.external_reference || '-',
         ],
 
         [
-            'Operator',
+            'expense.history.operator',
             transaction.created_by,
         ],
 
         [
-            'Transaction reference',
+            'expense.history.reference',
             transaction.reference,
         ],
 
         [
-            'Recorded at (Kabul)',
-            new Intl.DateTimeFormat('en-GB', {
-
-                timeZone: 'Asia/Kabul',
-
-                dateStyle: 'medium',
-
-                timeStyle: 'short',
-
-            }).format(new Date(transaction.created_at)),
+            'expense.history.recordedAt',
+            dateTime(transaction.created_at),
         ],
 
         [
-            'Notes',
+            'expense.history.notes',
             transaction.notes || '-',
         ],
     ];
@@ -906,7 +926,7 @@ function ExpenseTransactionDetails({
                 >
 
                     <dt className="text-sm opacity-70">
-                        {label}
+                        {t(label)}
                     </dt>
 
                     <dd className="mt-1 break-words font-medium">
