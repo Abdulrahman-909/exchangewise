@@ -1,3 +1,5 @@
+import { useExchangeLocalization } from '../../i18n/useExchangeLocalization';
+import { reportPageErrorKeys } from '../../i18n/reportPageResources';
 import { useState } from 'react';
 
 import { useOutletContext } from 'react-router-dom';
@@ -62,6 +64,8 @@ interface LayoutContext {
 
 export default function ReportsPage() {
 
+    const { t } = useExchangeLocalization();
+
     const { darkMode } =
         useOutletContext<LayoutContext>();
 
@@ -75,7 +79,7 @@ export default function ReportsPage() {
         return (
 
             <p role="alert">
-                You do not have permission to view financial reports.
+                {t('reports.page.permissionDenied')}
             </p>
 
         );
@@ -97,6 +101,29 @@ function ReportsContent({
 }: {
     darkMode: boolean;
 }) {
+
+    const {
+        t,
+        currencyName,
+        errorText,
+    } = useExchangeLocalization();
+
+    function reportErrorText(message: string): string {
+
+        if (
+            Object.prototype.hasOwnProperty.call(
+                reportPageErrorKeys,
+                message,
+            )
+        ) {
+
+            return t(reportPageErrorKeys[message], {
+                defaultValue: message,
+            });
+        }
+
+        return errorText(message);
+    }
 
     const [reportType, setReportType] =
         useState<ReportType>('trial_balance');
@@ -189,7 +216,7 @@ function ReportsContent({
             if (!dateFrom || !dateTo) {
 
                 setValidationError(
-                    'Select both report dates.',
+                    'reports.page.bothDatesRequired',
                 );
 
                 return;
@@ -198,7 +225,7 @@ function ReportsContent({
             if (dateFrom > dateTo) {
 
                 setValidationError(
-                    'The start date cannot be after the end date.',
+                    'reports.page.invalidDates',
                 );
 
                 return;
@@ -225,7 +252,7 @@ function ReportsContent({
             if (!reportDate) {
 
                 setValidationError(
-                    'Select a report date.',
+                    'reports.page.reportDateRequired',
                 );
 
                 return;
@@ -248,7 +275,7 @@ function ReportsContent({
             if (!asOf) {
 
                 setValidationError(
-                    'Select an as-of date.',
+                    'reports.page.asOfRequired',
                 );
 
                 return;
@@ -358,12 +385,11 @@ function ReportsContent({
                     <div>
 
                         <h1 className="text-2xl font-bold">
-                            Financial Reports
+                            {t('reports.page.title')}
                         </h1>
 
                         <p className="mt-1 text-sm opacity-70">
-                            Review business performance, financial position
-                            and daily ledger movements.
+                            {t('reports.page.description')}
                         </p>
 
                     </div>
@@ -390,7 +416,9 @@ function ReportsContent({
                             }`}
                         >
 
-                            {reportTitles[type]}
+                            {t('reports.type.' + type, {
+                                defaultValue: reportTitles[type],
+                            })}
 
                         </button>
 
@@ -415,7 +443,7 @@ function ReportsContent({
                             <label className="block space-y-1">
 
                                 <span className="text-sm font-medium">
-                                    Currency
+                                    {t('reports.page.currency')}
                                 </span>
 
                                 <select
@@ -427,7 +455,7 @@ function ReportsContent({
                                 >
 
                                     <option value="">
-                                        All currencies
+                                        {t('reports.page.allCurrencies')}
                                     </option>
 
                                     {currencyCode &&
@@ -448,9 +476,9 @@ function ReportsContent({
                                             value={currency.code}
                                         >
 
-                                            {currency.code} - {currency.name_en}
+                                            {currency.code} - {currencyName(currency.code, currency.name_en)}
 
-                                            {!currency.is_active ? ' (Inactive)' : ''}
+                                            {!currency.is_active ? ' (' + t('reports.page.inactive') + ')' : ''}
 
                                         </option>
 
@@ -475,11 +503,11 @@ function ReportsContent({
                                     }
                                     className={buttonClass}
                                 >
-                                    Previous currencies
+                                    {t('reports.page.previousCurrencies')}
                                 </button>
 
                                 <span className="text-sm">
-                                    Page {currencyPage}
+                                    {t('reports.page.currencyPage', { page: currencyPage })}
                                 </span>
 
                                 <button
@@ -493,7 +521,7 @@ function ReportsContent({
                                     }
                                     className={buttonClass}
                                 >
-                                    Next currencies
+                                    {t('reports.page.nextCurrencies')}
                                 </button>
 
                             </div>
@@ -501,8 +529,7 @@ function ReportsContent({
                             {currenciesQuery.isError && (
 
                                 <p className="text-sm text-red-500">
-                                    Currency options could not be loaded.
-                                    Reports for all currencies remain available.
+                                    {t('reports.page.currencyError')}
                                 </p>
 
                             )}
@@ -516,11 +543,12 @@ function ReportsContent({
                                 <label className="space-y-1">
 
                                     <span className="block text-sm font-medium">
-                                        From date
+                                        {t('reports.page.fromDate')}
                                     </span>
 
                                     <input
                                         type="date"
+                                        dir="ltr"
                                         value={dateFrom}
                                         onChange={event =>
                                             setDateFrom(event.target.value)
@@ -533,11 +561,12 @@ function ReportsContent({
                                 <label className="space-y-1">
 
                                     <span className="block text-sm font-medium">
-                                        To date
+                                        {t('reports.page.toDate')}
                                     </span>
 
                                     <input
                                         type="date"
+                                        dir="ltr"
                                         value={dateTo}
                                         onChange={event =>
                                             setDateTo(event.target.value)
@@ -554,11 +583,12 @@ function ReportsContent({
                             <label className="space-y-1">
 
                                 <span className="block text-sm font-medium">
-                                    Report date
+                                    {t('reports.page.reportDate')}
                                 </span>
 
                                 <input
                                     type="date"
+                                    dir="ltr"
                                     value={reportDate}
                                     onChange={event =>
                                         setReportDate(event.target.value)
@@ -573,11 +603,12 @@ function ReportsContent({
                             <label className="space-y-1">
 
                                 <span className="block text-sm font-medium">
-                                    As of date
+                                    {t('reports.page.asOfDate')}
                                 </span>
 
                                 <input
                                     type="date"
+                                    dir="ltr"
                                     value={asOf}
                                     onChange={event =>
                                         setAsOf(event.target.value)
@@ -601,7 +632,7 @@ function ReportsContent({
                             }
                         />
 
-                        Include unused accounts
+                        {t('reports.page.includeEmpty')}
 
                     </label>
 
@@ -611,7 +642,7 @@ function ReportsContent({
                             role="alert"
                             className="text-sm text-red-500"
                         >
-                            {validationError}
+                            {t(validationError)}
                         </p>
 
                     )}
@@ -625,8 +656,8 @@ function ReportsContent({
                         >
 
                             {reportQuery.isFetching
-                                ? 'Generating report...'
-                                : 'Generate Report'}
+                                ? t('reports.page.generating')
+                                : t('reports.page.generate')}
 
                         </button>
 
@@ -635,7 +666,7 @@ function ReportsContent({
                             className={buttonClass}
                             onClick={resetFilters}
                         >
-                            Reset Filters
+                            {t('reports.page.reset')}
                         </button>
 
                     </div>
@@ -649,7 +680,7 @@ function ReportsContent({
                 <div className={`rounded-2xl border p-8 text-center ${panel}`}>
 
                     <p className="opacity-70">
-                        Select report filters and click Generate Report.
+                        {t('reports.page.instruction')}
                     </p>
 
                 </div>
@@ -662,7 +693,7 @@ function ReportsContent({
                     role="status"
                     className={`rounded-2xl border p-6 ${panel}`}
                 >
-                    Loading financial report...
+                    {t('reports.page.loading')}
                 </div>
 
             )}
@@ -674,7 +705,7 @@ function ReportsContent({
 
                     <p role="alert" className="text-red-500">
 
-                        {getApiErrorMessage(reportQuery.error)}
+                        {reportErrorText(getApiErrorMessage(reportQuery.error))}
 
                     </p>
 
@@ -685,7 +716,7 @@ function ReportsContent({
                             void reportQuery.refetch();
                         }}
                     >
-                        Retry
+                        {t('reports.page.retry')}
                     </button>
 
                 </div>
@@ -706,7 +737,7 @@ function ReportsContent({
                             className={buttonClass}
                             onClick={() => exportReport('print')}
                         >
-                            Print / Save PDF
+                            {t('reports.page.print')}
                         </button>
 
                         <button
@@ -714,7 +745,7 @@ function ReportsContent({
                             className={buttonClass}
                             onClick={() => exportReport('csv')}
                         >
-                            Export CSV
+                            {t('reports.page.csv')}
                         </button>
 
                     </div>
@@ -725,7 +756,7 @@ function ReportsContent({
                             role="alert"
                             className="mb-4 text-sm text-red-500"
                         >
-                            {exportError}
+                            {reportErrorText(exportError)}
                         </p>
 
                     )}

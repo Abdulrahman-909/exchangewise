@@ -1,4 +1,6 @@
-﻿import {
+import { changeAppLanguage } from '../i18n';
+
+import {
     beforeEach,
     describe,
     expect,
@@ -7,6 +9,7 @@
 } from 'vitest';
 
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -121,7 +124,9 @@ describe('Financial Reports Page', () => {
 
     let report: TrialBalanceReport;
 
-    beforeEach(() => {
+    beforeEach(async () => {
+
+        await changeAppLanguage('en');
 
         vi.clearAllMocks();
 
@@ -179,6 +184,583 @@ describe('Financial Reports Page', () => {
                 refetch: mocks.refetch,
             }),
         );
+    });
+
+
+
+    it('preserves report filters and generated financial data during language switching', async () => {
+
+        render(<ReportsPage />);
+
+        changeField('Currency', 'EUR');
+
+        changeField('As of date', '2026-12-23');
+
+
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'Include unused accounts',
+            }),
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('heading', {
+                name: 'گزارش‌های مالی',
+            }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole('button', {
+                name: 'بیلانس آزمایشی',
+            }),
+        ).toHaveAttribute('aria-pressed', 'true');
+
+        expect(
+            screen.getByLabelText('اسعار'),
+        ).toHaveValue('EUR');
+
+        expect(
+            screen.getByLabelText('تا تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-23');
+
+        expect(
+            screen.getByRole('checkbox', {
+                name: 'شامل حساب‌های بدون گردش',
+            }),
+        ).toBeChecked();
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith(null);
+
+
+        clickButton('تهیه گزارش');
+
+
+        const expected: ReportRequest = {
+
+            type: 'trial_balance',
+
+            filters: {
+
+                currency_code: 'EUR',
+
+                as_of: '2026-12-23',
+
+                include_empty: true,
+            },
+        };
+
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith(expected);
+
+        expect(
+            screen.getByRole('article'),
+        ).toBeInTheDocument();
+
+
+        changeField('اسعار', 'USD');
+
+        changeField('تا تاریخ (میلادی)', '2026-12-20');
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith(expected);
+
+        expect(
+            screen.getByLabelText('Currency'),
+        ).toHaveValue('USD');
+
+        expect(
+            screen.getByLabelText('As of date'),
+        ).toHaveValue('2026-12-20');
+
+        expect(
+            screen.getByRole('article'),
+        ).toHaveTextContent('1100-EUR');
+
+        expect(
+            mocks.refetch,
+        ).not.toHaveBeenCalled();
+    });
+
+
+
+    it('preserves profit and loss validation and Gregorian report filters in both languages', async () => {
+
+        render(<ReportsPage />);
+
+
+        clickButton('Profit and Loss');
+
+        changeField('Currency', 'USD');
+
+        changeField('From date', '2026-12-25');
+
+        changeField('To date', '2026-12-01');
+
+
+        clickButton('Generate Report');
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'The start date cannot be after the end date.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('button', {
+                name: 'مفاد و ضرر',
+            }),
+        ).toHaveAttribute('aria-pressed', 'true');
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'تاریخ آغاز نمی‌تواند بعد از تاریخ پایان باشد.',
+        );
+
+        expect(
+            screen.getByLabelText('از تاریخ (میلادی)'),
+        ).toHaveValue('2026-12-25');
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith(null);
+
+
+        changeField('از تاریخ (میلادی)', '2026-12-01');
+
+        changeField('تا تاریخ (میلادی)', '2026-12-25');
+
+
+        clickButton('تهیه گزارش');
+
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith({
+
+            type: 'profit_and_loss',
+
+            filters: {
+
+                currency_code: 'USD',
+
+                include_empty: false,
+
+                date_from: '2026-12-01',
+
+                date_to: '2026-12-25',
+            },
+        });
+
+        expect(
+            screen.queryByRole('alert'),
+        ).not.toBeInTheDocument();
+    });
+
+
+
+    it('preserves currency selection and pagination in both languages', async () => {
+
+        mocks.currencies.mockImplementation(
+            ({ page }: { page: number }) => ({
+
+                data: {
+
+                    results: page === 1
+
+                        ? [{
+
+                            id: 1,
+
+                            code: 'EUR',
+
+                            name_en: 'Euro',
+
+                            is_active: true,
+                        }]
+
+                        : [{
+
+                            id: 2,
+
+                            code: 'USD',
+
+                            name_en: 'US Dollar',
+
+                            is_active: true,
+                        }],
+
+                    next: page === 1
+                        ? 'next-page'
+                        : null,
+
+                    previous: page === 2
+                        ? 'previous-page'
+                        : null,
+                },
+
+                isFetching: false,
+
+                isError: false,
+            }),
+        );
+
+
+        render(<ReportsPage />);
+
+
+        changeField('Currency', 'EUR');
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('option', {
+                name: /EUR.*یورو/,
+            }),
+        ).toBeInTheDocument();
+
+
+        clickButton('اسعار بعدی');
+
+
+        expect(
+            screen.getByLabelText('اسعار'),
+        ).toHaveValue('EUR');
+
+        expect(
+            screen.getByText('صفحه 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            mocks.currencies,
+        ).toHaveBeenLastCalledWith({
+            page: 2,
+        });
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByText('Page 2'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('Currency'),
+        ).toHaveValue('EUR');
+
+
+        clickButton('Previous currencies');
+
+
+        expect(
+            screen.getByText('Page 1'),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByLabelText('Currency'),
+        ).toHaveValue('EUR');
+    });
+
+
+
+    it('preserves report access restrictions during language switching', async () => {
+
+        mocks.permissions.mockReturnValue({
+            canView: false,
+        });
+
+
+        render(<ReportsPage />);
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'You do not have permission to view financial reports.',
+        );
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'شما صلاحیت مشاهده گزارش‌های مالی را ندارید.',
+        );
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'تهیه گزارش',
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('article'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            mocks.report,
+        ).not.toHaveBeenCalled();
+
+        expect(
+            mocks.csv,
+        ).not.toHaveBeenCalled();
+
+        expect(
+            mocks.print,
+        ).not.toHaveBeenCalled();
+    });
+
+
+
+    it('preserves generated report exports and translates existing export errors', async () => {
+
+        mocks.print.mockImplementationOnce(() => {
+
+            throw new Error(
+                'The print window was blocked.',
+            );
+        });
+
+
+        render(<ReportsPage />);
+
+        generateTrialBalance();
+
+
+        clickButton('Print / Save PDF');
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'The print window was blocked.',
+        );
+
+
+        changeField('Currency', 'USD');
+
+        changeField('As of date', '2026-12-20');
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'پنجره چاپ مسدود شده است.',
+        );
+
+        expect(
+            screen.getByRole('article'),
+        ).toBeInTheDocument();
+
+
+        clickButton('صدور CSV');
+
+
+        expect(
+            mocks.csv,
+        ).toHaveBeenCalledTimes(1);
+
+        expect(
+            mocks.csv,
+        ).toHaveBeenCalledWith(report);
+
+        expect(
+            mocks.print,
+        ).toHaveBeenCalledWith(report);
+
+        expect(
+            screen.queryByRole('alert'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.getByRole('article'),
+        ).toBeInTheDocument();
+
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith({
+
+            type: 'trial_balance',
+
+            filters: {
+
+                currency_code: 'EUR',
+
+                include_empty: false,
+
+                as_of: '2026-12-23',
+            },
+        });
+    });
+
+
+
+    it('preserves loading and error safeguards when switching report languages', async () => {
+
+        mocks.report.mockImplementation(
+            (request: ReportRequest | null) => ({
+
+                data: report,
+
+                isFetching: Boolean(request),
+
+                isError: false,
+
+                refetch: mocks.refetch,
+            }),
+        );
+
+
+        const { rerender } = render(<ReportsPage />);
+
+
+        generateTrialBalance();
+
+
+        await act(async () => {
+
+            await changeAppLanguage('fa');
+        });
+
+
+        expect(
+            screen.getByRole('status'),
+        ).toHaveTextContent(
+            'در حال بارگذاری گزارش مالی...',
+        );
+
+        expect(
+            screen.getByRole('button', {
+                name: 'در حال تهیه گزارش...',
+            }),
+        ).toBeDisabled();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'صدور CSV',
+            }),
+        ).not.toBeInTheDocument();
+
+
+        mocks.report.mockImplementation(
+            (request: ReportRequest | null) => ({
+
+                data: report,
+
+                isFetching: false,
+
+                isError: Boolean(request),
+
+                error: new Error('Request failed'),
+
+                refetch: mocks.refetch,
+            }),
+        );
+
+
+        rerender(<ReportsPage />);
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'بارگذاری گزارش مالی امکان‌پذیر نبود.',
+        );
+
+        expect(
+            screen.queryByRole('article'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            screen.queryByRole('button', {
+                name: 'چاپ / ذخیره PDF',
+            }),
+        ).not.toBeInTheDocument();
+
+
+        clickButton('تلاش دوباره');
+
+
+        expect(
+            mocks.refetch,
+        ).toHaveBeenCalledTimes(1);
+
+
+        await act(async () => {
+
+            await changeAppLanguage('en');
+        });
+
+
+        expect(
+            screen.getByRole('alert'),
+        ).toHaveTextContent(
+            'Unable to load financial report.',
+        );
+
+        expect(
+            mocks.report,
+        ).toHaveBeenLastCalledWith({
+
+            type: 'trial_balance',
+
+            filters: {
+
+                currency_code: 'EUR',
+
+                include_empty: false,
+
+                as_of: '2026-12-23',
+            },
+        });
     });
 
     it('blocks unauthenticated users', () => {
