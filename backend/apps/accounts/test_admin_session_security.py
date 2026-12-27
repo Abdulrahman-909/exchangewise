@@ -118,6 +118,79 @@ class AdminSessionSecurityTests(TestCase):
         self.assertTrue(stale.check_password("NewAuditPassword456!"))
         self.assertEqual(stale.first_name, "Updated")
 
+    def submit_admin_permissions(self, **changes):
+
+        admin_client = Client()
+        admin_client.force_login(self.actor)
+
+        user = User.objects.get(pk=self.target.pk)
+
+        data = {
+            "username": user.username,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "email": user.email,
+            "phone_number": user.phone_number,
+            "role": user.role,
+            "is_active": "on",
+            "date_joined_0": user.date_joined.strftime("%Y-%m-%d"),
+            "date_joined_1": user.date_joined.strftime("%H:%M:%S"),
+            "_save": "Save",
+        }
+
+        data.update(changes)
+
+        response = admin_client.post(
+            reverse(
+                "admin:accounts_user_change",
+                args=[user.pk],
+            ),
+            data,
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_admin_group_change_invalidates_session(self):
+
+        from django.contrib.auth.models import Group
+
+        group = Group.objects.create(name="Audit Group")
+
+        self.submit_admin_permissions(groups=[group.pk])
+
+        self.assertTrue(
+            self.target.groups.filter(pk=group.pk).exists()
+        )
+
+        self.assertEqual(
+            self.client.get(self.url).status_code,
+            403,
+        )
+
+    def test_admin_permission_change_invalidates_session(self):
+
+        from django.contrib.auth.models import Permission
+
+        permission = Permission.objects.get(
+            content_type__app_label="accounts",
+            codename="view_user",
+        )
+
+        self.submit_admin_permissions(
+            user_permissions=[permission.pk],
+        )
+
+        self.assertTrue(
+            self.target.user_permissions.filter(
+                pk=permission.pk
+            ).exists()
+        )
+
+        self.assertEqual(
+            self.client.get(self.url).status_code,
+            403,
+        )
+
     def test_admin_profile_change_preserves_session(self):
 
         self.change_user("first_name", "Updated")
