@@ -438,6 +438,22 @@ def close_cash_session(
             "the management recovery workflow."
         )
 
+    return _finalize_cash_session(
+        user=user,
+        session=session,
+        discrepancy_reason=discrepancy_reason,
+    )
+
+
+def _finalize_cash_session(
+    *,
+    user,
+    session,
+    discrepancy_reason="",
+):
+
+    from .counts import validate_required_session_counts
+
     count_results = validate_required_session_counts(
         user=user,
         session=session,
