@@ -84,22 +84,27 @@ ExchangeWise supports English and Dari throughout its application interface.
 
 ## Development Status
 
-Currently under development.
+**Milestones M00-M17 implemented.**
 
-**Completed milestone: M15 - Bilingual English and Dari Localization**
+**Release status: Release candidate - pending production acceptance.**
 
-### Verification
+ExchangeWise has completed its planned feature development,
+offline deployment implementation and scoped final system audit.
+
+### Final Regression Results
 
 | Verification | Result |
 |---|---|
-| Backend regression tests | 2,152 passed |
-| Frontend regression tests | 758 passed |
+| Backend automated tests | 2,183 passed |
+| Frontend automated tests | 758 passed |
 | Frontend test suites | 46 passed |
+| Total automated tests | 2,941 passed |
+| Failed automated tests | 0 |
 | Production frontend build | Passed |
 | ESLint | Passed |
-| Manual bilingual interface verification | Passed |
-
-Total automated tests passed: **2,910**.
+| Django configuration checks | Passed |
+| Database migration checks | Passed |
+| Python dependency consistency | Passed |
 
 ### M16 - Offline Deployment, Backup and Recovery
 
@@ -112,31 +117,44 @@ Total automated tests passed: **2,910**.
 - SHA-256 backup integrity verification.
 - One-click Windows desktop launcher.
 - Verified offline single-computer operation.
-
-| M16 Acceptance Check | Result |
-| --- | --- |
-| Frontend automated tests | 758 passed |
-| Deployment automated tests | 13 passed |
-| HTTPS authentication | Passed |
-| HTTP-to-HTTPS redirect | Passed |
-| Desktop launcher | Passed |
-| Offline operation | Passed |
-| Database backup and recovery | Passed |
-| Restored tables | 35 |
-| Restored records | 506 |
-| Database fingerprint differences | 0 |
-| Separate-device LAN testing | Pending |
-| Concurrent user acceptance | Pending |
-| External encrypted backup | Pending |
-| Final financial and security audit | Pending |
+- Successful recovery of 35 tables and 506 records, with zero
+  differences in the tested public table data fingerprints.
 
 See [Deployment Guide](deployment/README.md).
 
-### Remaining Milestones
+### M17 - Final System Audit
 
-- M17 - Final system audit and production release.
+- Financial journal integrity and reversal protection.
+- Administrative session invalidation and authorization safeguards.
+- Read-only inspection of 20 finalized journals.
+- 33 financial report reconciliation checks passed.
+- 76 account balances reconciled successfully.
+- 38 API permission combinations inspected.
+- 307 targeted concurrency and integrity regression tests passed.
+- Five additional exchange and expense concurrency tests passed.
+- Local HTTPS application and browser branding verified.
+- Complete backend and frontend regression suites passed.
 
-Not yet approved for production financial operations.
+These results describe the tested implementation and existing
+sample data. They do not constitute independent financial or
+security certification.
+
+### Known Limitations
+
+- Frontend bundle-size optimization remains deferred.
+- Django's HSTS deployment warning remains documented for
+  the current IP-address-based deployment.
+
+### Production Acceptance Requirements
+
+- Separate-device LAN connectivity and certificate verification.
+- Concurrent user acceptance testing.
+- Encrypted external backup and recovery verification.
+- Business-owner approval of accounting and operational workflows.
+- Final production deployment approval.
+
+The application is ready for controlled acceptance testing.
+It is not yet approved for live financial operations.
 
 ## License
 

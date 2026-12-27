@@ -1,4 +1,4 @@
-﻿from decimal import Decimal
+from decimal import Decimal
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -478,3 +478,177 @@ class IncomeExpenseServiceTests(IncomeExpenseFixture):
             self.balance("4300-USD"),
             Decimal("0"),
         )
+
+
+from django.contrib.auth import get_user_model
+from django.test import TransactionTestCase
+
+from apps.treasury.concurrency_test_utils import run_concurrent
+from apps.treasury.services.exceptions import InsufficientCashBalanceError
+
+
+class IncomeExpenseConcurrencyTests(TransactionTestCase):
+
+    record = IncomeExpenseServiceTests.record
+    expense = IncomeExpenseServiceTests.expense
+    reverse = IncomeExpenseServiceTests.reverse
+    balance = IncomeExpenseServiceTests.balance
+
+    def setUp(self):
+
+        super().setUp()
+
+        IncomeExpenseFixture.setUpTestData.__func__(self)
+
+        self.manager = get_user_model().objects.create_user(
+            username="concurrent_expense_manager",
+            password="TestPassword123!",
+            role="manager",
+        )
+
+    def counts(self):
+
+        return (
+            IncomeExpenseTransaction.objects.count(),
+            CashTransaction.objects.count(),
+            JournalEntry.objects.count(),
+        )
+
+    def assert_one_transaction_added(self, before):
+
+        self.assertEqual(
+            self.counts(),
+            tuple(value + 1 for value in before),
+        )
+
+    def test_concurrent_identical_expense_requests(self):
+
+        reference = uuid4()
+        owner_id = self.owner.pk
+        before = self.counts()
+
+        def worker():
+
+            user = get_user_model().objects.get(pk=owner_id)
+
+            return self.expense(
+                user=user,
+                reference=reference,
+            ).pk
+
+        first, second = run_concurrent(worker, worker)
+
+        self.assertEqual(first, second)
+
+        self.assert_one_transaction_added(before)
+
+        self.assertEqual(
+            self.balance("1100-USD"),
+            Decimal("900"),
+        )
+
+        self.assertEqual(
+            self.balance("5100-USD"),
+            Decimal("100"),
+        )
+
+    def test_concurrent_expenses_cannot_overdraw(self):
+
+        before = self.counts()
+
+        def worker(user_id):
+
+            user = get_user_model().objects.get(pk=user_id)
+
+            try:
+
+                self.expense(
+                    user=user,
+                    amount="700",
+                )
+
+                return "success"
+
+            except ExpenseValidationError as exc:
+
+                if not isinstance(
+                    exc.__cause__,
+                    InsufficientCashBalanceError,
+                ):
+                    raise
+
+                return "insufficient_cash"
+
+        results = run_concurrent(
+            lambda: worker(self.owner.pk),
+            lambda: worker(self.manager.pk),
+        )
+
+        self.assertCountEqual(
+            results,
+            ["success", "insufficient_cash"],
+        )
+
+        self.assert_one_transaction_added(before)
+
+        self.assertEqual(
+            self.balance("1100-USD"),
+            Decimal("300"),
+        )
+
+        self.assertEqual(
+            self.balance("5100-USD"),
+            Decimal("700"),
+        )
+
+    def test_concurrent_expense_reversals(self):
+
+        original = self.expense()
+        before = self.counts()
+
+        def worker(user_id):
+
+            user = get_user_model().objects.get(pk=user_id)
+
+            try:
+
+                self.reverse(
+                    original,
+                    user=user,
+                )
+
+                return "success"
+
+            except ExpenseConflictError:
+
+                return "already_reversed"
+
+        results = run_concurrent(
+            lambda: worker(self.owner.pk),
+            lambda: worker(self.manager.pk),
+        )
+
+        self.assertCountEqual(
+            results,
+            ["success", "already_reversed"],
+        )
+
+        self.assert_one_transaction_added(before)
+
+        self.assertEqual(
+            IncomeExpenseTransaction.objects.filter(
+                reversal_of_id=original.pk,
+            ).count(),
+            1,
+        )
+
+        self.assertEqual(
+            self.balance("1100-USD"),
+            Decimal("1000"),
+        )
+
+        self.assertEqual(
+            self.balance("5100-USD"),
+            Decimal("0"),
+        )
+

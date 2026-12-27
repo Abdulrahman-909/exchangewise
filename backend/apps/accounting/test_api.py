@@ -3356,6 +3356,84 @@ class JournalReversalAPITests(AccountingAPIFixtures):
             before,
         )
 
+    def create_module_journal(self, source_type):
+
+        return post_journal_entry(
+            user=self.owner,
+            description="Module journal audit fixture",
+            source_type=source_type,
+            source_reference=f"M17-F01-{source_type}",
+            lines=[
+                {
+                    "account_id": self.cash.pk,
+                    "debit": "1000.00",
+                },
+                {
+                    "account_id": self.capital.pk,
+                    "credit": "1000.00",
+                },
+            ],
+        )
+
+    def test_module_journal_reversal_api_is_rejected(self):
+
+        # Treasury requires a linked cash transaction.
+        # Its reversal protection is tested separately.
+        excluded = {"manual", "opening", "reversal", "treasury"}
+
+        for source_type in JournalEntry.SourceType.values:
+
+            if source_type in excluded:
+                continue
+
+            with self.subTest(source_type=source_type):
+
+                original = self.create_module_journal(source_type)
+
+                self.assert_reversal_rejected(
+                    original,
+                    {"reason": "Direct module reversal"},
+                )
+
+                original.refresh_from_db()
+
+                self.assertEqual(
+                    original.status,
+                    JournalEntry.Status.POSTED,
+                )
+
+    def test_module_journal_reversal_service_is_rejected(self):
+
+        from apps.accounting.services.reversal import reverse_journal_entry
+        from apps.accounting.services.exceptions import InvalidReversalError
+
+        # Treasury requires a linked cash transaction.
+        # Its reversal protection is tested separately.
+        excluded = {"manual", "opening", "reversal", "treasury"}
+
+        for source_type in JournalEntry.SourceType.values:
+
+            if source_type in excluded:
+                continue
+
+            with self.subTest(source_type=source_type):
+
+                original = self.create_module_journal(source_type)
+                before = self.ledger_snapshot()
+
+                with self.assertRaises(InvalidReversalError):
+
+                    reverse_journal_entry(
+                        user=self.owner,
+                        entry_id=original.pk,
+                        reason="Direct module reversal",
+                    )
+
+                self.assertEqual(
+                    self.ledger_snapshot(),
+                    before,
+                )
+
     def test_valid_reversal_returns_201(self):
 
         original = self.create_original()

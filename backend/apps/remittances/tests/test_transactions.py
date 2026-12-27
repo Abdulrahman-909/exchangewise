@@ -778,7 +778,12 @@ class RemittanceIntegrationTests(TransactionTestCase):
 
         before = self.counts()
 
-        with self.assertRaises(IntegrityError):
+        from apps.accounting.services.exceptions import InvalidReversalError
+
+        with self.assertRaisesMessage(
+            InvalidReversalError,
+            "Module-generated journals must be reversed",
+        ):
 
             reverse_journal_entry(
                 user=self.owner,

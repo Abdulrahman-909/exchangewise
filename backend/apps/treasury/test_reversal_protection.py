@@ -3,6 +3,11 @@ from decimal import Decimal
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+from apps.accounting.services.exceptions import InvalidReversalError
+
 from apps.accounting.models import (
     Account,
     JournalEntry,
@@ -43,8 +48,8 @@ class TreasuryReversalProtectionTests(TreasuryFixtures):
     def attempt_reversal(self, journal):
 
         with self.assertRaisesMessage(
-            IntegrityError,
-            "Treasury journals cannot be reversed directly.",
+            InvalidReversalError,
+            "Module-generated journals must be reversed",
         ):
 
             reverse_journal_entry(
@@ -61,6 +66,41 @@ class TreasuryReversalProtectionTests(TreasuryFixtures):
         )
 
         self.attempt_reversal(journal)
+
+    def test_treasury_reversal_api_rejected(self):
+
+        journal, movement = self.create_treasury_operation()
+
+        client = APIClient()
+        client.force_authenticate(user=self.owner)
+
+        response = client.post(
+            reverse(
+                "accounting:journal-reverse",
+                kwargs={"pk": journal.pk},
+            ),
+            {"reason": "Direct treasury reversal"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+        journal.refresh_from_db()
+        movement.refresh_from_db()
+
+        self.assertEqual(journal.status, "posted")
+        self.assertEqual(movement.journal_entry_id, journal.pk)
+        self.assertEqual(movement.amount, Decimal("1000.00"))
+
+        self.assertEqual(JournalEntry.objects.count(), 1)
+        self.assertEqual(JournalEntryLine.objects.count(), 2)
+        self.assertEqual(CashTransaction.objects.count(), 1)
+
+        self.assertFalse(
+            JournalEntry.objects.filter(
+                reversal_of=journal,
+            ).exists()
+        )
 
     def test_direct_status_change_rejected(self):
 

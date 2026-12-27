@@ -137,6 +137,16 @@ def reverse_journal_entry(
             "Reversal entries cannot be reversed directly."
         )
 
+    if original.source_type not in (
+        JournalEntry.SourceType.MANUAL,
+        JournalEntry.SourceType.OPENING,
+    ):
+
+        raise InvalidReversalError(
+            "Module-generated journals must be reversed "
+            "through their originating financial workflow."
+        )
+
     if reversal_date < original.entry_date:
 
         raise InvalidReversalError(
