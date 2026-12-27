@@ -6,6 +6,51 @@ in this file.
 
 ## [Unreleased]
 
+### M17 - Final System Audit and Release Preparation
+
+#### Fixed
+
+- Prevented direct reversal of module-generated financial journals.
+- Invalidated existing sessions after administrative security changes.
+- Protected newer security settings against stale administrative saves.
+- Applied ExchangeWise branding to the browser favicon.
+
+#### Added
+
+- Administrative security regression tests.
+- Concurrent exchange and expense transaction tests.
+- Shared independent-connection concurrency test helper.
+- Final financial, security and deployment acceptance documentation.
+
+#### Verified
+
+- 2,183 backend automated tests passed.
+- 758 frontend automated tests passed across 46 test suites.
+- 2,941 automated tests passed in total, with zero failures.
+- 33 financial report reconciliation checks passed.
+- 76 account balances reconciled without differences.
+- 38 API permission combinations inspected.
+- 307 targeted concurrency and integrity tests passed.
+- Five new financial concurrency tests passed.
+- Production build, ESLint and Django checks passed.
+- No missing or unapplied database migrations.
+- Local HTTPS application and authentication verified.
+
+#### Known Limitations
+
+- Frontend bundle-size optimization remains deferred.
+- HSTS deployment warning remains documented.
+
+#### Release Status
+
+- Planned development milestones M00-M17 implemented.
+- Release candidate pending operational acceptance.
+- Separate-device LAN, concurrent user and external encrypted
+  backup verification remain pending.
+- Live financial operations require final business-owner approval.
+
+
+
 
 ### M16 - Offline Deployment, Backup and Recovery
 
