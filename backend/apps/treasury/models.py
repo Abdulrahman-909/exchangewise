@@ -662,3 +662,32 @@ class CashCount(models.Model):
             f"{self.register_account.currency.code} - "
             f"{self.count_type}"
         )
+
+
+class HistoricalSessionRecovery(models.Model):
+
+    session = models.OneToOneField(
+        CashSession,
+        on_delete=models.PROTECT,
+        related_name="historical_recovery",
+    )
+
+    recovered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="recovered_cash_sessions",
+    )
+
+    reason = models.TextField(
+        max_length=1000,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"Historical recovery - Session #{self.session_id}"
