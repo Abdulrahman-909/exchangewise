@@ -296,3 +296,91 @@ class ExchangeIntegrationTests(TransactionTestCase):
 
         with self.assertRaises(IntegrityError):
             result.delete()
+
+    def test_concurrent_identical_exchange_requests(self):
+
+        from apps.treasury.concurrency_test_utils import run_concurrent
+
+        before = self.counts()
+        owner_id = self.owner.pk
+
+        def worker():
+
+            user = get_user_model().objects.get(pk=owner_id)
+
+            return self.exchange(user=user).pk
+
+        first, second = run_concurrent(worker, worker)
+
+        self.assertEqual(first, second)
+
+        self.assertEqual(
+            self.counts(),
+            (before[0] + 1, before[1] + 2, before[2] + 2),
+        )
+
+        self.assertEqual(
+            self.balance(self.usd_mapping),
+            Decimal("100"),
+        )
+
+        self.assertEqual(
+            self.balance(self.register_account),
+            Decimal("3500"),
+        )
+
+    def test_concurrent_exchanges_cannot_overdraw(self):
+
+        from apps.treasury.concurrency_test_utils import run_concurrent
+
+        manager = get_user_model().objects.create_user(
+            username="concurrent_exchange_manager",
+            password="TestPassword123!",
+            role="manager",
+        )
+
+        before = self.counts()
+
+        def worker(user_id):
+
+            user = get_user_model().objects.get(pk=user_id)
+
+            try:
+
+                self.exchange(
+                    user=user,
+                    reference=uuid4(),
+                    base_amount=Decimal("100"),
+                )
+
+                return "success"
+
+            except InsufficientCashBalanceError:
+
+                return "insufficient_cash"
+
+        results = run_concurrent(
+            lambda: worker(self.owner.pk),
+            lambda: worker(manager.pk),
+        )
+
+        self.assertCountEqual(
+            results,
+            ["success", "insufficient_cash"],
+        )
+
+        self.assertEqual(
+            self.counts(),
+            (before[0] + 1, before[1] + 2, before[2] + 2),
+        )
+
+        self.assertEqual(
+            self.balance(self.usd_mapping),
+            Decimal("100"),
+        )
+
+        self.assertEqual(
+            self.balance(self.register_account),
+            Decimal("3500"),
+        )
+
